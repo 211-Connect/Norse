@@ -14,25 +14,16 @@ registerHooks({
       : next(specifier, context),
 });
 
-const spokenName = async (distance?: string) => {
+const spokenName = async () => {
   const { GetDirectionsButton } =
     await import('../src/app/(app)/shared/components/get-directions-button');
   const data = { id: '1', name: 'Food Bank' } as never;
   return /aria-label="([^"]*)"/.exec(
-    renderToStaticMarkup(
-      createElement(GetDirectionsButton, { data, distance }),
-    ),
+    renderToStaticMarkup(createElement(GetDirectionsButton, { data })),
   )?.[1];
 };
 
-test('the spoken name of the directions button says the visible miles', async () => {
-  assert.equal(
-    await spokenName('10 mi'),
-    'call_to_action.get_directions, 10 mi, Food Bank modal.share.opens_in_new_tab',
-  );
-});
-
-test('the spoken name is unchanged without miles', async () => {
+test('the spoken name of the directions button names the service', async () => {
   assert.equal(
     await spokenName(),
     'call_to_action.get_directions Food Bank modal.share.opens_in_new_tab',

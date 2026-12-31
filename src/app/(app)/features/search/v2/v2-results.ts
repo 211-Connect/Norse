@@ -48,6 +48,7 @@ export function hitToResult(
     description: service.description ?? null,
     phone: source.phone ?? null,
     website: ensureUrlProtocol(source.url as string | undefined),
+    email: source.email ?? null,
     address: formatAddressForDisplay(location.physical_address),
     location: location.point ?? null,
     distanceMiles: hit.distance_miles ?? null,

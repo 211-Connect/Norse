@@ -100,6 +100,12 @@
     "query_at_limit": "Llegó al límite de 500 caracteres."
   },
   "call_to_action": {
+    "more_info": "Más información",
+    "less_info": "Menos información",
+    "link_copied": "Enlace copiado",
+    "address": "Dirección",
+    "phone": "Teléfono",
+    "email": "Correo electrónico",
     "click_for_more": "Haga clic para ver más",
     "tap_for_more": "Toque para ver más",
     "click_to_collapse": "Haga clic para contraer",

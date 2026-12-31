@@ -673,7 +673,7 @@ export async function buildAppConfig(
                 ? resourceDirectory.search.cardLayout
                 : englishResourceDirectory?.search.cardLayout,
             )
-          : DEFAULT_SEARCH_CARD_LAYOUT,
+          : undefined,
     },
     noindex: getTenant(resourceDirectory)?.seo?.noindex ?? false,
     canonicalHost: tenantCanonicalHost(getTenant(resourceDirectory)),
