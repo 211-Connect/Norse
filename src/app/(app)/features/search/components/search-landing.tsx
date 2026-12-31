@@ -4,11 +4,12 @@ import { primeKeyboard } from '@/app/(app)/shared/lib/prime-keyboard';
 import { useAtomValue } from 'jotai';
 import { Pencil } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MainSearchLayoutContextProvider } from '@/app/(app)/shared/components/search/main-search-layout/main-search-layout-context';
 import { NeedBox } from '@/app/(app)/shared/components/search/need-box';
+import { useEarlySearch } from '@/app/(app)/shared/components/search/use-early-search';
 import { needBoxTexts } from '@/app/(app)/shared/components/search/need-texts';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
@@ -67,6 +68,12 @@ export function SearchLanding() {
   }, [editing]);
 
   useEffect(() => setText(query), [query]);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEarlySearch({
+    value: text,
+    restore: setText,
+    submit: () => formRef.current?.requestSubmit(),
+  });
 
   const closeEdit = () => {
     setEditing(false);
@@ -191,6 +198,7 @@ export function SearchLanding() {
             )}
             <div className="flex flex-col">
               <form
+                ref={formRef}
                 className="contents"
                 hidden={compact}
                 onSubmit={submit}
@@ -218,6 +226,7 @@ export function SearchLanding() {
                   testId="landing-input"
                   listClassName="order-last"
                   submitTestId="landing-submit"
+                  holdsEarlySearch
                 />
               </form>
               <LandingLocation

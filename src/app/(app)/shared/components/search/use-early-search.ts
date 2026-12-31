@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { takeEarlySearch } from '../../lib/early-search';
+import { type EarlySearch, takeEarlySearch } from '../../lib/early-search';
 
 export function useEarlySearch({
   value,
@@ -11,18 +11,19 @@ export function useEarlySearch({
   restore: (typed: string) => void;
   submit: () => void;
 }) {
-  const [waiting, setWaiting] = useState<string | null>(null);
+  const [pending, setPending] = useState<EarlySearch | null>(null);
 
   useEffect(() => {
     const held = takeEarlySearch();
-    if (!held || held.typed === null) return;
-    restore(held.typed);
-    if (held.submit) setWaiting(held.typed);
+    if (!held) return;
+    if (held.typed !== null) restore(held.typed);
+    if (held.submit) setPending(held);
   }, []);
 
   useEffect(() => {
-    if (waiting === null || value !== waiting) return;
-    setWaiting(null);
+    if (!pending) return;
+    if (pending.typed !== null && value !== pending.typed) return;
+    setPending(null);
     submit();
-  }, [waiting, value]);
+  }, [pending, value]);
 }

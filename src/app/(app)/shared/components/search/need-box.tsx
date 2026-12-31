@@ -5,6 +5,7 @@ import { ReactNode } from 'react';
 
 import { V2_MAX_QUERY_LENGTH } from '@/app/(app)/features/search/v2/query-length';
 
+import { EARLY_SEARCH_ATTRIBUTE } from '../../lib/early-search';
 import { cn } from '../../lib/utils';
 import { AutocompleteOption } from '../ui/autocomplete';
 import { QueryLengthNote } from './query-length-note';
@@ -26,6 +27,7 @@ export function NeedBox({
   submitTestId,
   listClassName,
   onPick,
+  holdsEarlySearch = false,
 }: {
   inputId: string;
   value: string;
@@ -42,6 +44,7 @@ export function NeedBox({
   submitTestId?: string;
   listClassName?: string;
   onPick?: (option: AutocompleteOption) => void;
+  holdsEarlySearch?: boolean;
 }): ReactNode {
   const { comboboxProps, list } = useNeedSuggestions({
     inputId,
@@ -69,6 +72,7 @@ export function NeedBox({
             inputClassName,
           )}
           data-testid={testId}
+          {...(holdsEarlySearch && { [EARLY_SEARCH_ATTRIBUTE]: true })}
         />
         <button
           type="submit"
