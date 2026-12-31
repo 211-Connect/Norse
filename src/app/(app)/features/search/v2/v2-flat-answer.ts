@@ -77,76 +77,15 @@ const withoutEmpty = (value: Record<string, unknown>) =>
     Object.entries(value).filter(([, v]) => v !== '' && v != null),
   );
 
-const asLegacySource = (result: V2FlatResult): Record<string, unknown> => {
-  const hasPoint =
-    typeof result.lat === 'number' && typeof result.lng === 'number';
-  const address = withoutEmpty(result.address ?? {});
-  return withoutEmpty({
-    id: result.id,
-    name: result.service_name,
-    description: result.description,
-    summary: result.summary,
-    phone: result.phone,
-    url: result.url,
-    email: result.email,
-    schedule: result.schedule,
-    attribution: result.attribution,
-    tenant_id: result.tenant_id,
-    service_id: result.service_id,
-    service_at_location_id: result.service_at_location_id,
-    service_area_id: result.service_area_id,
-    taxonomies: result.taxonomies,
-    taxonomy_names: result.taxonomy_names,
-    facets: result.facets,
-    attribute_values: result.attribute_values,
-    priority: result.priority,
-    minimum_age: result.minimum_age,
-    maximum_age: result.maximum_age,
-    pinned: result.pinned,
-    service: withoutEmpty({
-      name: result.service_own_name,
-      description: result.service_description,
-      summary: result.service_summary,
-      alert: result.service_alert,
-      alert_start_date: result.service_alert_start_date,
-      alternate_name: result.service_alternate_name,
-      eligibility: result.eligibility,
-      application_process: result.application_process,
-    }),
-    organization: withoutEmpty({
-      id: result.organization_id,
-      name: result.organization_name,
-      alternate_name: result.organization_alternate_name,
-      description: result.organization_description,
-      summary: result.organization_summary,
-    }),
-    location: withoutEmpty({
-      name: result.location_name,
-      alternate_name: result.location_alternate_name,
-      description: result.location_description,
-      summary: result.location_summary,
-      physical_address: Object.keys(address).length ? address : undefined,
-      point: hasPoint
-        ? { type: 'Point', coordinates: [result.lng, result.lat] }
-        : undefined,
-    }),
-  });
+/** A result of the new answer keeps its own field names; only `id` is `_id`. */
+export const hitOf = ({ id, address, ...result }: V2FlatResult): V2Hit => {
+  const filled = withoutEmpty(address ?? {});
+  return {
+    ...withoutEmpty(result),
+    ...(Object.keys(filled).length > 0 && { address: filled }),
+    _id: id,
+  } as V2Hit;
 };
-
-export const legacyHitOf = (result: V2FlatResult): V2Hit => ({
-  _id: result.id,
-  _source: asLegacySource(result),
-  ...withoutEmpty({
-    matched_needs: result.matched_needs,
-    group_key: result.group_key,
-    folded: result.folded,
-    group_size: result.group_size,
-    group_total: result.group_total,
-    crisis_pin: result.crisis_pin,
-    distance_miles: result.distance_miles,
-    sort: result.sort,
-  }),
-});
 
 export function legacyBodyOf(answer: FlatAnswer): V2Response {
   const {
@@ -167,11 +106,11 @@ export function legacyBodyOf(answer: FlatAnswer): V2Response {
   return {
     ...rest,
     ...blocks,
-    ...(crisis_more && { crisis_more: crisis_more.map(legacyHitOf) }),
+    ...(crisis_more && { crisis_more: crisis_more.map(hitOf) }),
     search: {
       hits: {
         total: total_items ?? results.length,
-        hits: results.map(legacyHitOf),
+        hits: results.map(hitOf),
       },
     },
     clarification: {

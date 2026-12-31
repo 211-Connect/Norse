@@ -36,6 +36,27 @@ test('seedHits: name, organization, short text and link', () => {
   });
 });
 
+test('seedHits: a hit of the new answer is read by its own field names', () => {
+  const [hit] = seedHits(
+    response([
+      {
+        _id: 'abc 1',
+        service_name: 'Helping Hands',
+        service_own_name: 'Food Pantry',
+        service_summary: 'Free groceries.',
+        organization_alternate_name: 'Helping Hands Inc',
+      },
+    ]),
+  );
+  assert.deepEqual(hit, {
+    id: 'abc 1',
+    name: 'Food Pantry',
+    organization: 'Helping Hands Inc',
+    text: 'Free groceries.',
+    href: '/search/abc%201',
+  });
+});
+
 test('seedHits: drops nameless hits, caps the list, survives an empty or missing response', () => {
   assert.deepEqual(seedHits(null), []);
   assert.deepEqual(seedHits(response([])), []);
