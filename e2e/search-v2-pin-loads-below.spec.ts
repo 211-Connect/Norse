@@ -265,7 +265,7 @@ async function serveShortFirstPage(page: Page, { savedPins = false } = {}) {
     served.limit = Number(url.searchParams.get('limit'));
     served.pins = body.pins;
     served.hitIds = listedIds(body);
-    if (savedPins) body.pins = savedBeforePublish(body.pins);
+    if (savedPins && body.pins) body.pins = savedBeforePublish(body.pins);
     if (!isLater) {
       cutList(body, SHORT_PAGE, served.limit + served.hitIds.length);
     }
