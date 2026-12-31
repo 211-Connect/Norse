@@ -34,9 +34,12 @@ async function findResourcePinsOrigin(
         id: pin.id,
         resourceId: pin.service_at_location_id,
         name: pin.name,
-        address: formatAddressForDisplay(
-          pin.physical_address as Parameters<typeof formatAddressForDisplay>[0],
-        ),
+        address:
+          formatAddressForDisplay(
+            pin.physical_address as Parameters<
+              typeof formatAddressForDisplay
+            >[0],
+          ) ?? '',
         coordinates: pin.coordinates as [number, number],
       })) ?? null
     );

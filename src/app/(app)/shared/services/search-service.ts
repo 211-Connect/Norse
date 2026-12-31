@@ -104,7 +104,7 @@ function transformSearchHits(
 
   return hits.map((hit: any) => {
     const physicalAddress = hit._source?.location?.physical_address;
-    const mainAddress = formatAddressForDisplay(physicalAddress);
+    const mainAddress = formatAddressForDisplay(physicalAddress) ?? '';
 
     const transformedFacets = transformFacetsToArray(
       hit?._source?.facets,
