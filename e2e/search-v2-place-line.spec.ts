@@ -29,6 +29,11 @@ const CASES = [
     line: /^Results serving Seattle, Washington and places located within 5 miles$/,
   },
   {
+    name: 'a town whose name starts with a number',
+    params: { ...TOWN, location: '29 Palms, California' },
+    line: /^Results serving 29 Palms, California \+ Add a radius$/,
+  },
+  {
     name: 'an address',
     params: { ...ADDRESS, distance: '0' },
     line: /^Results serving 299 Minor Avenue North \+ Add a radius$/,

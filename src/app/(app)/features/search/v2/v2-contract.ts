@@ -878,7 +878,6 @@ function needMarksAfter(
     : marks;
 }
 
-/** What a shown need that stays unpicked says; null when it says nothing. */
 function unpickedMark(
   question: Pick<V2Question, 'kind'>,
   option: Pick<V2Option, 'preselected'>,
