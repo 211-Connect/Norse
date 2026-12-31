@@ -49,7 +49,7 @@ import { typedTownLine } from '@/app/(app)/features/search/v2/v2-typed-town';
 import { V2_MAX_QUERY_LENGTH } from '@/app/(app)/features/search/v2/query-length';
 import { suggestionPickChanges } from '@/app/(app)/features/search/v2/landing';
 import { useTrackV2Search } from '@/app/(app)/features/search/v2/use-track-v2-search';
-import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
+import { useSearchLocationPayload } from '@/app/(app)/shared/hooks/use-search-location-payload';
 
 import { useAppConfig } from '../../hooks/use-app-config';
 import { useFlag } from '../../hooks/use-flag';
@@ -78,7 +78,6 @@ import {
   searchRegionAtom,
   searchAtom,
   searchTermAtom,
-  userCoordinatesAtom,
 } from '../../store/search';
 import { LocationSearchBar } from './location-search-bar';
 import { needBoxTexts } from './need-texts';
@@ -148,7 +147,7 @@ export function SearchInlineBox({
   const placeComma = lead && isPlaceComma(lead) ? lead : null;
   const requireLocation = useFlag('requireUserLocation');
   const [locationError, setLocationError] = useState(false);
-  const userCoordinates = useAtomValue(userCoordinatesAtom);
+  const locationPayload = useSearchLocationPayload();
   const unknownPlace =
     Boolean(searchLocation) &&
     searchLocation !== params?.get('location') &&
@@ -399,11 +398,7 @@ export function SearchInlineBox({
     setCleared(false);
     navigate({
       allowEmpty: !query,
-      locationPayload: buildSearchLocationPayload(
-        searchCoordinates,
-        userCoordinates,
-        appConfig.tenantId,
-      ),
+      locationPayload: locationPayload(),
     });
     setIsBusy(false);
     if (window.matchMedia('(max-width: 767.98px)').matches) {

@@ -33,22 +33,15 @@ import {
   dropOverlayEntry,
   useCloseOnBack,
 } from '@/app/(app)/shared/lib/overlay-history';
-import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
-import { useAtomValue, useStore } from 'jotai';
+import { useSearchLocationPayload } from '@/app/(app)/shared/hooks/use-search-location-payload';
+import { useStore } from 'jotai';
 import {
   LocationCookieSnapshot,
   restoreLocationCookies,
   snapshotLocationCookies,
 } from '@/app/(app)/shared/lib/location-cookies';
 import { locationState } from '@/app/(app)/shared/lib/location-draft';
-import {
-  searchAtom,
-  searchCoordinatesAtom,
-  searchLocationGeocodeAtom,
-  searchDistanceAtom,
-  searchRegionAtom,
-  userCoordinatesAtom,
-} from '@/app/(app)/shared/store/search';
+import { searchAtom } from '@/app/(app)/shared/store/search';
 import { AiClassificationOptions } from './ai-classification-options';
 import { LocationSearchBar } from './location-search-bar';
 import { SearchDialogHeaderActions } from './search-dialog-header-actions';
@@ -106,28 +99,13 @@ export function SearchDialog({
   const appConfig = useAppConfig();
 
   const requireUserLocation = useFlag('requireUserLocation');
-  const searchCoordinates = useAtomValue(searchCoordinatesAtom);
-  const userCoordinates = useAtomValue(userCoordinatesAtom);
-  const searchLocationGeocode = useAtomValue(searchLocationGeocodeAtom);
-  const searchRegion = useAtomValue(searchRegionAtom);
-  const searchDistance = useAtomValue(searchDistanceAtom);
+  const locationPayload = useSearchLocationPayload();
   const [isLocationActive, setIsLocationActive] = useState(false);
 
   const navigateAiSearch = useNavigateAiSearch({
     setDialogOpen: setOpen,
     startTransition,
   });
-
-  /** Where the visitor searched, for the search analytics event. */
-  const locationPayload = () =>
-    buildSearchLocationPayload(
-      searchCoordinates,
-      userCoordinates,
-      appConfig.tenantId,
-      searchRegion,
-      searchLocationGeocode,
-      searchDistance,
-    );
 
   const reranking = useLatestRequest();
 

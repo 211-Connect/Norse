@@ -6,12 +6,6 @@ import {
   searchPolicy,
   searchResolverMachine,
 } from '@/app/(app)/features/search/resolver';
-import {
-  searchCoordinatesAtom,
-  searchRegionAtom,
-  userCoordinatesAtom,
-} from '@/app/(app)/shared/store/search';
-import { useAtomValue } from 'jotai';
 import type {
   AiClassificationScenario,
   AiPredictOption,
@@ -21,7 +15,7 @@ import { AiAction } from '@/app/(app)/shared/components/search/search-dialog';
 import { useNavigateClassicSearch } from './useNavigateClassicSearch';
 import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
 import { useMainSearchLayoutContext } from '@/app/(app)/shared/components/search/main-search-layout/main-search-layout-context';
-import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
+import { useSearchLocationPayload } from '@/app/(app)/shared/hooks/use-search-location-payload';
 import { useTranslation } from 'react-i18next';
 import { useNavigateAiSearch } from './useNavigateAiSearch';
 
@@ -53,9 +47,7 @@ export const useOnSearchSubmit = ({
     setDialogOpen,
     startTransition,
   });
-  const searchCoordinates = useAtomValue(searchCoordinatesAtom);
-  const userCoordinates = useAtomValue(userCoordinatesAtom);
-  const searchRegion = useAtomValue(searchRegionAtom);
+  const locationPayload = useSearchLocationPayload();
   const navigateAiSearch = useNavigateAiSearch({
     setDialogOpen,
     startTransition,
@@ -115,15 +107,7 @@ export const useOnSearchSubmit = ({
       }
 
       if (routed.value === 'navigating_classic') {
-        const locationPayload = buildSearchLocationPayload(
-          searchCoordinates,
-          userCoordinates,
-          appConfig.tenantId,
-          searchRegion,
-          search.searchLocationGeocode,
-          search.searchDistance,
-        );
-        navigateClassicSearch(locationPayload);
+        navigateClassicSearch(locationPayload());
         return;
       }
 
@@ -143,33 +127,17 @@ export const useOnSearchSubmit = ({
       });
 
       if (routed.value === 'navigating_classic') {
-        const locationPayload = buildSearchLocationPayload(
-          searchCoordinates,
-          userCoordinates,
-          appConfig.tenantId,
-          searchRegion,
-          search.searchLocationGeocode,
-          search.searchDistance,
-        );
-        navigateClassicSearch(locationPayload);
+        navigateClassicSearch(locationPayload());
         return;
       }
 
       setAiSearchScenario(routed.context.scenario);
 
       if (routed.value === 'navigating_ai') {
-        const locationPayload = buildSearchLocationPayload(
-          searchCoordinates,
-          userCoordinates,
-          appConfig.tenantId,
-          searchRegion,
-          search.searchLocationGeocode,
-          search.searchDistance,
-        );
         navigateAiSearch({
           taxonomies: predictResponse?.hsis_taxonomies,
           scenario: routed.context.scenario,
-          locationPayload,
+          locationPayload: locationPayload(),
         });
         return;
       }
@@ -192,13 +160,11 @@ export const useOnSearchSubmit = ({
       search.target,
       search.queryType,
       search.organizationId,
-      searchCoordinates,
-      searchRegion,
       setSearch,
       setDialogOpen,
       setClarifyValidationError,
       setAiSearchScenario,
-      userCoordinates,
+      locationPayload,
     ],
   );
 };
