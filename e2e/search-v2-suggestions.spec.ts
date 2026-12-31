@@ -12,6 +12,7 @@ import {
   LOCALE,
   test,
 } from './helpers';
+import { openSearchBox } from './helpers/search-box';
 import {
   AUTOCOMPLETE_TIMEOUT_MS,
   KEYBOARD_UI_STABILITY_MS,
@@ -264,8 +265,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       page,
     }) => {
       await openResults(page);
-      const input = page.getByTestId('search-inline-input');
-      await input.click();
+      const input = await openSearchBox(page);
       await input.fill('zzqxv unmatched words');
       await input.press('Enter');
       await expect
