@@ -10,6 +10,7 @@ import {
   getResultTotalNumber,
   isV2SearchEnabled,
   LOCALE,
+  siteDefaultRadius,
   submitSearchDialog,
   test,
   waitForSearchResultsSettled,
@@ -202,6 +203,19 @@ test.describe('Area search', () => {
     await openBroadSearch(page);
     await pickLocation(page, areas.address);
     await expectPointSearch(page);
+  });
+
+  // A new visitor who picks a street address wants nearby services first, not the whole country.
+  test('a picked address starts at the radius of the site', async ({
+    page,
+  }) => {
+    const miles = siteDefaultRadius();
+    await openBroadSearch(page);
+    await pickLocation(page, areas.address);
+    await expectPageUrl(page, (url) => url.searchParams.has('coords'));
+    await expect
+      .poll(() => param(page, 'distance'), { timeout: SEARCH_NAV_TIMEOUT_MS })
+      .toBe(miles === 0 ? null : String(miles));
   });
 
   test('a city with no Region yet falls back to a point search', async ({
