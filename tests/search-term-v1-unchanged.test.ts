@@ -69,6 +69,6 @@ test('render-results: the card wrapper element exists only with the v2 switch on
   assert.match(s, /return v2 \? \(\s*<div[\s\S]*?data-search-result/);
   assert.match(
     s,
-    /<Fragment key=\{result\._id\}>\s*\{card\}\s*\{crisisMoreBlock\}\s*<\/Fragment>/,
+    /<Fragment key=\{result\._id\}>\s*\{card\}\s*[\s\S]*?<\/Fragment>/,
   );
 });

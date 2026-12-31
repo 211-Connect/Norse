@@ -223,6 +223,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-crisis-lines',
+      testMatch: ['**/search-v2-crisis-lines.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-mobile-toolbar',
       testMatch: ['**/search-v2-mobile-toolbar.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
