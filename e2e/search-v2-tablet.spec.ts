@@ -884,36 +884,52 @@ for (const width of UPRIGHT) {
   });
 }
 
-// A person who drags the map to look around keeps that view when the open card
-// grows; the map must not jump back to the pin.
-test('map 834: a dragged map stays where the person left it', async ({
-  page,
-}) => {
-  await openResults(page, 834);
-  await viewButton(page, /map/i).tap();
-  await tapLowestPin(page);
-  await expectPinClearOfCard(page);
-  await page.waitForTimeout(1000);
-  const map = (await page.locator('[data-selected-pixel]').boundingBox())!;
-  const card = (await page.getByTestId('pin-card').boundingBox())!;
-  const before = await selectedPin(page);
-  const start = { x: map.x + 30, y: card.y + card.height / 2 };
-  await page.mouse.move(start.x, start.y);
-  await page.mouse.down();
-  await page.mouse.move(start.x + 40, start.y + 260, { steps: 12 });
-  await page.waitForTimeout(200);
-  await page.mouse.up();
-  await page.waitForTimeout(800);
-  const dragged = await selectedPin(page);
-  expect(dragged.y - before.y).toBeGreaterThan(150);
+const moveMap: Record<string, (page: Page) => Promise<void>> = {
+  dragged: async (page) => {
+    const map = (await page.locator('[data-selected-pixel]').boundingBox())!;
+    const card = (await page.getByTestId('pin-card').boundingBox())!;
+    const start = { x: map.x + 30, y: card.y - 40 };
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 40, start.y - 260, { steps: 12 });
+    await page.waitForTimeout(200);
+    await page.mouse.up();
+  },
+  zoomed: async (page) => {
+    const zoomIn = page.getByRole('button', { name: 'Zoom in' });
+    await zoomIn.click();
+    await page.waitForTimeout(600);
+    await zoomIn.click();
+  },
+};
 
-  const toggle = page.getByTestId('pin-card').locator('[data-card-toggle]');
-  await toggle.evaluate((button: HTMLElement) => button.click());
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  await page.waitForTimeout(1500);
-  const after = await selectedPin(page);
-  expect(Math.hypot(after.x - dragged.x, after.y - dragged.y)).toBeLessThan(8);
-});
+for (const [moved, move] of Object.entries(moveMap)) {
+  // A person who moves the map to look around keeps that view when the open
+  // card grows; the map must not jump back to the pin.
+  test(`map 834: a ${moved} map stays where the person left it`, async ({
+    page,
+  }) => {
+    await openResults(page, 834);
+    await viewButton(page, /map/i).tap();
+    await tapLowestPin(page);
+    await expectPinClearOfCard(page);
+    await page.waitForTimeout(1000);
+    const before = await selectedPin(page);
+    await move(page);
+    await page.waitForTimeout(1000);
+    const left = await selectedPin(page);
+    expect(Math.hypot(left.x - before.x, left.y - before.y)).toBeGreaterThan(
+      150,
+    );
+
+    const toggle = page.getByTestId('pin-card').locator('[data-card-toggle]');
+    await toggle.evaluate((button: HTMLElement) => button.click());
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await page.waitForTimeout(1500);
+    const after = await selectedPin(page);
+    expect(Math.hypot(after.x - left.x, after.y - left.y)).toBeLessThan(8);
+  });
+}
 
 for (const width of SIDEWAYS) {
   // A person beside the list taps a pin and can tell which one they are reading.

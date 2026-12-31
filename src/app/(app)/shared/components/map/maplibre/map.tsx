@@ -435,11 +435,14 @@ export function Map({
       .setLngLat(coordinates)
       .setDOMContent(element);
     let personMovedMap = false;
-    const keepPersonsView = () => {
-      personMovedMap = true;
+    const keepPersonsView = ({
+      originalEvent,
+    }: {
+      originalEvent?: unknown;
+    }) => {
+      personMovedMap ||= Boolean(originalEvent);
     };
-    map.on('dragstart', keepPersonsView);
-    map.on('wheel', keepPersonsView);
+    map.on('movestart', keepPersonsView);
     // The card draws after the popup opens: place it again once it has a size.
     const resized = new ResizeObserver(() => {
       popup.setLngLat(coordinates);
@@ -451,8 +454,7 @@ export function Map({
     resized.observe(element);
     popup.on('close', () => {
       resized.disconnect();
-      map.off('dragstart', keepPersonsView);
-      map.off('wheel', keepPersonsView);
+      map.off('movestart', keepPersonsView);
       if (pinCardRef.current === popup) pointerOnPinCardRef.current = false;
       setPinCard((current) => (current?.element === element ? null : current));
     });
@@ -1552,13 +1554,13 @@ export function Map({
 
   // For readers without a scroll wheel or pinch: the buttons zoom around the
   // map's centre, and count as using the map so a later fit keeps their view.
-  const zoomBy = (direction: 1 | -1) => {
+  const zoomBy = (direction: 1 | -1, originalEvent: React.MouseEvent) => {
     const map = mapLibreMap.current;
     if (!map) return;
 
     userInteractedRef.current = true;
-    if (direction > 0) map.zoomIn();
-    else map.zoomOut();
+    if (direction > 0) map.zoomIn({}, { originalEvent });
+    else map.zoomOut({}, { originalEvent });
   };
 
   return (
@@ -1615,7 +1617,7 @@ export function Map({
           >
             <button
               type="button"
-              onClick={() => zoomBy(1)}
+              onClick={(event) => zoomBy(1, event)}
               aria-label={t('map.zoom_in', { defaultValue: 'Zoom in' })}
               title={t('map.zoom_in', { defaultValue: 'Zoom in' })}
               className={ZOOM_BUTTON}
@@ -1624,7 +1626,7 @@ export function Map({
             </button>
             <button
               type="button"
-              onClick={() => zoomBy(-1)}
+              onClick={(event) => zoomBy(-1, event)}
               aria-label={t('map.zoom_out', { defaultValue: 'Zoom out' })}
               title={t('map.zoom_out', { defaultValue: 'Zoom out' })}
               className={cn(ZOOM_BUTTON, 'border-t')}
