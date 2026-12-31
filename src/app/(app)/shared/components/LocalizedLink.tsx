@@ -30,6 +30,7 @@ export const LocalizedLink = (props: LinkProps) => {
   const alreadyLocalized = isValidLocale(firstSegment);
 
   if (
+    currentLanguage &&
     currentLanguage !== appConfig.i18n.defaultLocale &&
     href.startsWith('/') &&
     !alreadyLocalized
