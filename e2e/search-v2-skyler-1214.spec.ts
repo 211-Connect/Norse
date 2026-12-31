@@ -229,7 +229,7 @@ test.describe('a press beside the open search box at 1280px', () => {
   test('the map card stays under the mouse until the release', async ({
     page,
   }) => {
-    await open(page, 'search', RESULTS);
+    await open(page, 'search', {});
     await skipUnlessV2(page);
     const row = page.getByTestId('search-toolbar-row');
     const height = async () => (await row.boundingBox())!.height;
