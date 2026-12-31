@@ -9,8 +9,10 @@ import {
 import type {
   AiClassificationScenario,
   AiPredictOption,
+  AiPredictResponse,
 } from '@/app/(app)/shared/services/ai-classification-search-service';
 import { classifySearch } from '@/app/(app)/shared/serverActions/search/classifySearch';
+import type { createLatestRequest } from '@/app/(app)/shared/lib/latest-request';
 import { AiAction } from '@/app/(app)/shared/components/search/search-dialog';
 import { useNavigateClassicSearch } from './useNavigateClassicSearch';
 import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
@@ -28,6 +30,7 @@ type Args = {
   setClarifyOptions: (options: AiPredictOption[]) => void;
   setSelectedClarifyCodes: (codes: string[]) => void;
   startTransition: TransitionStartFunction;
+  mlRequest: ReturnType<typeof createLatestRequest>;
 };
 export const useOnSearchSubmit = ({
   activeAiAction,
@@ -38,6 +41,7 @@ export const useOnSearchSubmit = ({
   setClarifyOptions,
   setSelectedClarifyCodes,
   startTransition,
+  mlRequest,
 }: Args) => {
   const appConfig = useAppConfig();
   const { i18n } = useTranslation('common');
@@ -114,36 +118,37 @@ export const useOnSearchSubmit = ({
       setActiveAiAction('predict');
       setClarifyValidationError('');
 
-      const predictResponse = await classifySearch(
-        query,
-        i18n.language,
-        appConfig.tenantId,
-      );
-
-      setActiveAiAction(null);
-      [routed] = transition(searchResolverMachine, routed, {
-        type: 'PREDICTION_RESOLVED',
-        prediction: predictResponse,
-      });
-
-      if (routed.value === 'navigating_classic') {
-        navigateClassicSearch(locationPayload());
-        return;
-      }
-
-      setAiSearchScenario(routed.context.scenario);
-
-      if (routed.value === 'navigating_ai') {
-        navigateAiSearch({
-          taxonomies: predictResponse?.hsis_taxonomies,
-          scenario: routed.context.scenario,
-          locationPayload: locationPayload(),
+      const applyPrediction = (predictResponse: AiPredictResponse | null) => {
+        setActiveAiAction(null);
+        [routed] = transition(searchResolverMachine, routed, {
+          type: 'PREDICTION_RESOLVED',
+          prediction: predictResponse,
         });
-        return;
-      }
 
-      setClarifyOptions(routed.context.clarifyOptions ?? []);
-      setSelectedClarifyCodes(routed.context.selectedCodes);
+        if (routed.value === 'navigating_classic') {
+          navigateClassicSearch(locationPayload());
+          return;
+        }
+
+        setAiSearchScenario(routed.context.scenario);
+
+        if (routed.value === 'navigating_ai') {
+          navigateAiSearch({
+            taxonomies: predictResponse?.hsis_taxonomies,
+            scenario: routed.context.scenario,
+            locationPayload: locationPayload(),
+          });
+          return;
+        }
+
+        setClarifyOptions(routed.context.clarifyOptions ?? []);
+        setSelectedClarifyCodes(routed.context.selectedCodes);
+      };
+
+      await mlRequest.run(
+        () => classifySearch(query, i18n.language, appConfig.tenantId),
+        { done: applyPrediction, failed: () => applyPrediction(null) },
+      );
     },
     [
       appConfig.search.searchEngine,
@@ -165,6 +170,7 @@ export const useOnSearchSubmit = ({
       setClarifyValidationError,
       setAiSearchScenario,
       locationPayload,
+      mlRequest,
     ],
   );
 };

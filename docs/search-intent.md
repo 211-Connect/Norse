@@ -144,6 +144,7 @@ stateDiagram-v2
   needs_prediction --> redirect_canonical: PREDICTION_RESOLVED [directScenario]
   needs_prediction --> redirect_clarify: PREDICTION_RESOLVED
   needs_prediction --> idle: PREDICTION_SETTLED
+  needs_prediction --> idle: DIALOG_CLOSED
   note right of needs_prediction: page:render-gate
   settled --> clarify_needs: always [clarifyStated]
   settled --> ready: always
