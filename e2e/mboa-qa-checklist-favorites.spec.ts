@@ -451,7 +451,7 @@ async function createListInOpenDialog(page: Page, listName: string) {
     .locator('#description')
     .fill('Created by the MBOA QA checklist e2e');
   await page.getByTestId('create-list-submit-btn').click();
-  await expect(page.getByText('List created')).toBeVisible({
+  await expect(page.locator('#name')).toHaveCount(0, {
     timeout: ASYNC_UI_TIMEOUT_MS,
   });
 }

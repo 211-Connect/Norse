@@ -177,7 +177,9 @@ host. Keep it in step with `ARCJET_ENFORCED_HOSTS` on the DO apps.
   after zooming in on a shared address (from zoom 10 on v1, 8 on v2), then,
   at street level where circles no longer overlap, a click on a list circle
   (a shared address in one test, a single resource in the other) opens its
-  popup on v1 and none on v2. The canvas has no
+  popup on v1 and none on v2. The single-resource test loads further list
+  pages until one shows. Each wheel step first leaves the map, so that a hover
+  card under the pointer does not take the wheel. The canvas has no
   DOM, so the map writes `data-zoom`, `data-shown-places` and
   `data-shown-counts` on `search-map` each time it settles, and each list
   circle's focus target (`map-point`) carries `data-resources`. Popups are
@@ -466,6 +468,9 @@ A test that is red because of the product is listed with its reason in
 It turns red when the product is fixed (then remove the entry) and when it fails
 any other way, such as a 404. A known failure counts only when a control
 search (`food`, no place) still returns results, so an outage turns it red.
+An entry with `unstable: true` is for a fault that comes and goes: a pass and
+its listed failure are both green, and any other failure is red. Use it only
+after the same code both passed and failed the check.
 Never loosen or skip a check.
 
 Two dev index copies can order equal results differently, and a new pair of
