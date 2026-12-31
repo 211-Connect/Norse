@@ -206,8 +206,9 @@ async function pinTheQuestion(
   page: Page,
   query: string,
   tickFirstAnswer = false,
+  locale = LOCALE,
 ): Promise<Locator> {
-  await page.goto(searchUrl(query), { waitUntil: 'domcontentloaded' });
+  await page.goto(searchUrl(query, locale), { waitUntil: 'domcontentloaded' });
   await waitForSearchResultsSettled(page);
   const question = page
     .getByTestId('search-refine-question')
@@ -699,4 +700,80 @@ for (const viewport of PIN_VIEWPORTS) {
       'pixels between the middle of the words and the middle of the button',
     ).toBeLessThanOrEqual(WORDS_CENTRE_TOLERANCE_PX);
   });
+}
+
+// A person who reads Spanish on a phone wants each answer in the bar above the
+// list to be a whole button. The long question left a thin slice of the first
+// answer beside the +N button.
+test('a pinned question in Spanish on a phone shows no slice of an answer', async ({
+  page,
+}) => {
+  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(searchUrl('food', 'es'));
+  await expect(page.getByTestId('resource-link').first()).toBeVisible({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+  await expect(async () => {
+    const pinned = await scrollUntilPinned(page);
+    await expect(pinned.getByTestId('refine-more-count')).toBeVisible();
+    const cut = await pinned
+      .getByTestId('option-card')
+      .filter({ visible: true })
+      .evaluateAll((cards) =>
+        cards
+          .filter((card) => {
+            const row = card.parentElement!.getBoundingClientRect();
+            const box = card.getBoundingClientRect();
+            const name = card.querySelector('[data-answer-name]')!;
+            const whole = name.cloneNode(true) as HTMLElement;
+            whole.style.cssText = 'position:absolute;width:max-content';
+            name.after(whole);
+            const isDotted =
+              whole.getBoundingClientRect().width >
+              name.getBoundingClientRect().width;
+            whole.remove();
+            return (
+              box.top < row.bottom && (isDotted || box.right > row.right + 1)
+            );
+          })
+          .map((card) => card.textContent),
+      );
+    expect(cut, 'answers that run past the end of the row').toEqual([]);
+  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+});
+
+// A person who picks an answer on a phone and then scrolls still wants the
+// whole bar on the screen: the picked answer, the +N button and Continue.
+for (const locale of ['en', 'es']) {
+  for (const query of ['food', 'food and rent']) {
+    test(`a picked answer in the ${locale} "${query}" bar on a phone keeps every button on the screen`, async ({
+      page,
+    }) => {
+      test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+      await page.setViewportSize({ width: 390, height: 844 });
+      const pinned = await pinTheQuestion(page, query, true, locale);
+      await expect(pinned.getByTestId('refine-continue')).toBeVisible();
+      await expect(async () => {
+        const past = await pinned.evaluate((bar) => {
+          const buttons = [...bar.querySelectorAll('button')].filter(
+            (button) => !button.closest('[inert]') && button.offsetWidth > 0,
+          );
+          const title = bar.querySelector('h2')!;
+          return [title, ...buttons]
+            .map((node) => ({
+              name: node.textContent,
+              left: node.getBoundingClientRect().left,
+              right: node.getBoundingClientRect().right,
+              needs: node.scrollWidth - node.clientWidth,
+            }))
+            .filter(
+              ({ left, right, needs }) =>
+                left < 0 || right > window.innerWidth || needs > 1,
+            );
+        });
+        expect(past, 'parts of the bar that do not fit').toEqual([]);
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    });
+  }
 }

@@ -1,25 +1,40 @@
 // Hand-written short tier-1 names (Lucas 2026-12-10) for tabs and chips; one word where possible.
-export const NEED_TIER1_NAMES: ReadonlyMap<string, string> = new Map([
-  ['N-HOU', 'Housing'],
-  ['N-FOD', 'Food'],
-  ['N-MON', 'Money'],
-  ['N-ESS', 'Household Items'],
-  ['N-COM', 'Phone & Internet'],
-  ['N-HLT', 'Health'],
-  ['N-DLC', 'Daily Care'],
-  ['N-MHS', 'Mental Health'],
-  ['N-SAF', 'Safety'],
-  ['N-REL', 'Family & Community'],
-  ['N-WRK', 'Work'],
-  ['N-LRN', 'Learning'],
-  ['N-TRN', 'Transportation'],
-  ['N-LEG', 'Legal'],
-  ['N-ACC', 'Finding Help'],
-  ['N-DIS', 'Disaster'],
+type OwnWords = { en: string; es: string };
+
+const TIER1_WORDS: ReadonlyMap<string, OwnWords> = new Map([
+  ['N-HOU', { en: 'Housing', es: 'Vivienda' }],
+  ['N-FOD', { en: 'Food', es: 'Comida' }],
+  ['N-MON', { en: 'Money', es: 'Dinero' }],
+  ['N-ESS', { en: 'Household Items', es: 'Artículos básicos' }],
+  ['N-COM', { en: 'Phone & Internet', es: 'Teléfono' }],
+  ['N-HLT', { en: 'Health', es: 'Salud' }],
+  ['N-DLC', { en: 'Daily Care', es: 'Cuidado' }],
+  ['N-MHS', { en: 'Mental Health', es: 'Salud mental' }],
+  ['N-SAF', { en: 'Safety', es: 'Seguridad' }],
+  ['N-REL', { en: 'Family & Community', es: 'Comunidad' }],
+  ['N-WRK', { en: 'Work', es: 'Trabajo' }],
+  ['N-LRN', { en: 'Learning', es: 'Estudios' }],
+  ['N-TRN', { en: 'Transportation', es: 'Transporte' }],
+  ['N-LEG', { en: 'Legal', es: 'Legal' }],
+  ['N-ACC', { en: 'Finding Help', es: 'Orientación' }],
+  ['N-DIS', { en: 'Disaster', es: 'Desastres' }],
+]);
+
+const tier1NamesIn = (locale: keyof OwnWords): ReadonlyMap<string, string> =>
+  new Map([...TIER1_WORDS].map(([code, words]) => [code, words[locale]]));
+
+export const NEED_TIER1_NAMES = tier1NamesIn('en');
+
+const SHORT_AREA_NAMES: ReadonlyMap<
+  string,
+  ReadonlyMap<string, string>
+> = new Map([
+  ['en', NEED_TIER1_NAMES],
+  ['es', tier1NamesIn('es')],
 ]);
 
 const shortAreaNamesIn = (language: string): ReadonlyMap<string, string> =>
-  language.startsWith('en') ? NEED_TIER1_NAMES : new Map();
+  SHORT_AREA_NAMES.get(language.slice(0, 2)) ?? new Map();
 
 export const tabNamesOf = (
   needLabels: ReadonlyMap<string, string>,
@@ -75,8 +90,6 @@ export function shortTitleOf(
     area: name.toLowerCase(),
   };
 }
-
-type OwnWords = { en: string; es: string };
 
 /** Answers whose own wording replaces the API's name everywhere they show. */
 const NEED_ANSWER_NAMES: ReadonlyMap<string, OwnWords> = new Map([
@@ -179,8 +192,10 @@ export function shortOptionName(
   language: string,
 ): string {
   const locale = language.slice(0, 2);
-  const tier2 = NEED_TIER2_SHORT_NAMES.get(option.value ?? '');
-  if (locale === 'es') return tier2?.es ?? option.label;
-  if (locale !== 'en') return option.label;
-  return tier2?.en ?? NEED_TIER1_NAMES.get(option.value ?? '') ?? option.label;
+  if (locale !== 'en' && locale !== 'es') return option.label;
+  return (
+    NEED_TIER2_SHORT_NAMES.get(option.value ?? '')?.[locale] ??
+    shortAreaNamesIn(locale).get(option.value ?? '') ??
+    option.label
+  );
 }

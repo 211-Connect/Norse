@@ -97,7 +97,7 @@ for (const width of [390, 1280]) {
       await expect(names.first()).toBeVisible({ timeout: 2000 });
     }, 'the matches menu opens').toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
     await expect(names.filter({ hasText: /^Vivienda \(/ })).toBeVisible();
-    await expect(names.filter({ hasText: /^Comida y agua \(/ })).toBeVisible();
+    await expect(names.filter({ hasText: /^Comida \(/ })).toBeVisible();
     await expect(names.filter({ hasText: /Housing|Food/ })).toHaveCount(0);
   });
 }
