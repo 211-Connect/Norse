@@ -33,6 +33,7 @@ export function useTrackV2Search() {
       queryLabel?: string;
       queryType?: string;
       eventType?: string;
+      searchedAs?: string;
       locationPayload?: Promise<Partial<SearchLocationPayload>>;
     }) =>
       trackV2Search({
@@ -47,7 +48,7 @@ export function useTrackV2Search() {
         emergency: watchEmergency(
           queryClient,
           appConfig.tenantId,
-          search.query,
+          search.searchedAs ?? search.query,
         ),
         locationPayload:
           search.locationPayload ??

@@ -306,7 +306,11 @@ export function SearchInlineBox({
   const setCleared = useSetAtom(searchClearedAtom);
   const cardHost = useAtomValue(locationCardHostAtom);
 
+  const pickAwaitingPlace =
+    useRef<ReturnType<typeof suggestionPickChanges>>(undefined);
+
   const onChange = (value: string) => {
+    pickAwaitingPlace.current = undefined;
     if (!value.trim()) setCleared(true);
     setSearchOpened(true);
     setSearch((prev) => ({
@@ -350,9 +354,15 @@ export function SearchInlineBox({
     mounted: suggestionsMounted,
     onPick: (option) => {
       closeSearch();
-      void track({ query: option.value, queryType: option.queryType });
-      if (askForRequiredLocation()) return;
-      toResults(suggestionPickChanges(option));
+      const pick = suggestionPickChanges(option);
+      const placeNeeded = askForRequiredLocation();
+      if (placeNeeded) pickAwaitingPlace.current = pick;
+      void track({
+        query: option.value,
+        queryType: option.queryType,
+        searchedAs: pickAwaitingPlace.current?.query,
+      });
+      if (!placeNeeded) toResults(pick);
     },
   });
 
@@ -360,6 +370,7 @@ export function SearchInlineBox({
   const urlSearch = params?.toString() ?? '';
   useEffect(() => {
     submitted.current = null;
+    pickAwaitingPlace.current = undefined;
   }, [urlSearch]);
 
   const submit = async (typed = false) => {
@@ -383,6 +394,7 @@ export function SearchInlineBox({
     navigate({
       allowEmpty: !query,
       placeOnly: !typed,
+      pick: pickAwaitingPlace.current,
       locationPayload: buildSearchLocationPayload(
         searchCoordinates,
         userCoordinates,

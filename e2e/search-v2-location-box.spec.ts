@@ -16,6 +16,7 @@ import {
   waitForSearchResultsSettled,
 } from './helpers';
 import {
+  AUTOCOMPLETE_TIMEOUT_MS,
   KEYBOARD_UI_STABILITY_MS,
   SEARCH_NAV_TIMEOUT_MS,
   UI_SHELL_TIMEOUT_MS,
@@ -441,6 +442,78 @@ test.describe('v2 a new place keeps the picked choices', () => {
       expect(param(page, key), key).toBe(value);
     }
     expectChoicesKept(page);
+  });
+
+  test('a suggestion picked before the place runs as picked, with the same search events', async ({
+    page,
+  }) => {
+    test.skip(!isLocationRequired(), 'tenant does not require a location');
+    await page.addInitScript(() => {
+      const searchEvents: unknown[] = [];
+      Object.assign(window, {
+        searchEvents,
+        umami: {
+          track: (event: string, data: object) => {
+            if (event.startsWith('search_')) {
+              searchEvents.push({ event, ...data });
+            }
+          },
+        },
+      });
+    });
+    const url = new URL(searchUrl());
+    url.search = new URLSearchParams({ query: tenant.broadQuery }).toString();
+    await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+    const input = page.getByTestId('search-inline-input');
+    await expect(input).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+    await page.waitForTimeout(KEYBOARD_UI_STABILITY_MS);
+    await input.click();
+    await input.fill(tenant.broadQuery.slice(0, 4));
+    const option = page
+      .getByTestId('search-need-suggestions')
+      .getByRole('option')
+      .first();
+    const label = (await option.innerText({ timeout: AUTOCOMPLETE_TIMEOUT_MS }))
+      .split('\n')[0]
+      .trim();
+    await option.click();
+    expect(param(page, 'query'), 'the place is asked first').toBe(
+      tenant.broadQuery,
+    );
+
+    const { typed, suggestion } = areas!.city!;
+    const openedField = page.locator(
+      '[data-testid="location-field"] [role="combobox"]:focus',
+    );
+    await expect(openedField).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+    await openedField.pressSequentially(typed, { delay: 100 });
+    await page.getByRole('option', { name: suggestion, exact: true }).click();
+    await expect
+      .poll(() => param(page, 'query_type'), {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      })
+      .toBe('taxonomy');
+    expect(param(page, 'query_label')).toBe(label);
+    expect(param(page, 'location')).toBe(suggestion);
+
+    const sent = () => page.evaluate(() => Reflect.get(window, 'searchEvents'));
+    await expect.poll(sent, { timeout: SEARCH_NAV_TIMEOUT_MS }).toEqual([
+      expect.objectContaining({
+        event: 'search_taxonomy',
+        query: label,
+        queryLabel: label,
+        searchCity: '',
+        session_id: expect.any(String),
+      }),
+      expect.objectContaining({
+        event: 'search_hybrid',
+        query: label,
+        queryLabel: label,
+        searchCoordinates: expect.stringMatching(/^-?[\d.]+,-?[\d.]+$/),
+        searchCity: expect.stringMatching(/./),
+        session_id: expect.any(String),
+      }),
+    ]);
   });
 
   test.describe('on the phone map', () => {

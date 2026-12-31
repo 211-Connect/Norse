@@ -150,7 +150,7 @@ export function suggestionPickChanges(option: {
   query?: string;
   queryType?: string;
   organizationId?: string;
-}): V2Changes {
+}): V2Changes & { query: string } {
   const code = option.queryType === 'taxonomy' ? option.query : undefined;
   return {
     query: code || option.value,

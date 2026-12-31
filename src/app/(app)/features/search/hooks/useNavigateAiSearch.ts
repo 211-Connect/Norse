@@ -9,9 +9,15 @@ import { persistSearchDistancePreference } from '@/app/(app)/shared/lib/search-d
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback } from 'react';
 import { withPrintableDirectoryContext } from '@/app/(app)/shared/utils/printableDirectorySearchContext';
-import { isResultsPath, toLandingUrl, withNewPlace } from '../v2/landing';
+import {
+  isResultsPath,
+  resultsUrlFor,
+  suggestionPickChanges,
+  toLandingUrl,
+  withNewPlace,
+} from '../v2/landing';
 import { isSearchOf } from '../utils/v2-query-text';
-import { withKeptAnswers } from '../v2/v2-contract';
+import { nextV2Params, withKeptAnswers } from '../v2/v2-contract';
 import { useTrackV2Search } from '../v2/use-track-v2-search';
 import { buildSearchUrl } from '../utils/buildSearchUrl';
 import {
@@ -50,6 +56,7 @@ export const useNavigateAiSearch = ({
       landing,
       allowEmpty,
       placeOnly,
+      pick,
       locationPayload,
     }: {
       scenario?: AiClassificationScenario;
@@ -58,6 +65,7 @@ export const useNavigateAiSearch = ({
       landing?: boolean;
       allowEmpty?: boolean;
       placeOnly?: boolean;
+      pick?: ReturnType<typeof suggestionPickChanges>;
       locationPayload: Promise<SearchLocationPayload>;
     }) => {
       const query = (search.query || search.searchTerm || '').trim();
@@ -93,7 +101,12 @@ export const useNavigateAiSearch = ({
         ? `${built}${built.includes('?') ? '&' : '?'}${extra}`
         : built;
       let url = withExtra;
-      if (samePageSearch) {
+      if (pick) {
+        url = resultsUrlFor(
+          withNewPlace(nextV2Params(pageParams, pick), built),
+          appConfig.search.searchEngine,
+        );
+      } else if (samePageSearch) {
         url = `${pathname}?${withNewPlace(pageParams, built)}`;
       } else if (landing && !isResultsPath(pathname)) {
         url = toLandingUrl(withExtra);
@@ -112,6 +125,7 @@ export const useNavigateAiSearch = ({
             query,
             queryLabel: String(search.queryLabel ?? ''),
             eventType: 'hybrid',
+            searchedAs: pick?.query,
             locationPayload,
           });
         } else {
