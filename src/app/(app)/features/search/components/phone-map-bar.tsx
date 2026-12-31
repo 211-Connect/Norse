@@ -18,6 +18,7 @@ import {
 
 import { useNavigateAiSearch } from '../hooks';
 import { locationCardHostAtom } from '../v2/desktop-slots';
+import { FilterPanelV2Emergency } from './filter/filter-panel-v2';
 
 function UseMyLocationOnMap() {
   const searchCoordinates = useAtomValue(searchCoordinatesAtom);
@@ -54,7 +55,6 @@ export function PhoneMapBar() {
   const setView = useSetAtom(resultsViewAtom);
   const openMenu = useSetAtom(mobileMenuOpenAtom);
   const setLocationCardHost = useSetAtom(locationCardHostAtom);
-  useEffect(() => () => setLocationCardHost(null), [setLocationCardHost]);
 
   const editSearch = () => {
     flushSync(() => setView('list'));
@@ -83,6 +83,7 @@ export function PhoneMapBar() {
             {searchTerm || t('search.search_again', 'Search again')}
           </span>
         </button>
+        <FilterPanelV2Emergency />
         <button
           type="button"
           aria-label="Toggle navigation menu"

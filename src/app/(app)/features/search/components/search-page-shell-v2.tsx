@@ -38,7 +38,9 @@ function useShellTop(ref: RefObject<HTMLDivElement | null>) {
       const shell = ref.current;
       if (!shell) return;
       const box = shell.getBoundingClientRect();
-      const below = document.body.getBoundingClientRect().bottom - box.bottom;
+      const below =
+        document.body.getBoundingClientRect().bottom -
+        shell.parentElement!.getBoundingClientRect().bottom;
       shell.style.setProperty('--shell-top', `${box.top + window.scrollY}px`);
       shell.style.setProperty('--shell-bottom', `${Math.max(below, 0)}px`);
       const header = document.getElementById(HEADER_ID);
@@ -98,8 +100,10 @@ export function SearchPageShellV2({
     if (!phoneMap) return;
     const { style } = document.documentElement;
     style.overflow = 'hidden';
+    document.documentElement.dataset.phoneMap = '';
     return () => {
       style.overflow = '';
+      delete document.documentElement.dataset.phoneMap;
     };
   }, [phoneMap]);
 
@@ -122,7 +126,7 @@ export function SearchPageShellV2({
               ? 'hidden'
               : cn(
                   'max-md:contents md:z-30 md:flex md:items-start md:gap-2 md:border-b md:bg-white md:px-2.5 md:py-2 md:max-lg:sticky md:max-lg:top-[var(--stuck-header,0px)] md:max-lg:flex-col md:max-lg:items-stretch lg:relative print:hidden',
-                  'max-lg:[&_[data-slot=place-controls]:not([data-open])]:hidden lg:[&_[data-slot=place-controls]]:hidden',
+                  'max-md:[&_[data-slot=place-controls]:not([data-open])]:hidden lg:[&_[data-slot=place-controls]]:hidden',
                 )
           }
           data-testid="search-toolbar-row"
@@ -143,14 +147,14 @@ export function SearchPageShellV2({
         {phoneMap && <PhoneMapBar />}
         <div
           className={cn(
-            'max-md:contents md:relative md:flex md:min-h-0 md:flex-1 md:[--filter-col:0px] group-data-[view=expert]/view:md:[--filter-col:16rem]',
+            'max-md:contents md:relative md:flex md:min-h-0 md:flex-1 md:[--filter-col:0px] group-data-[view=expert]/view:md:[--filter-col:16rem] [--list-width:min(50%,560px)] lg:max-xl:[--list-width:60%]',
             hasFilterColumn && 'min-[1400px]:md:[--filter-col:16rem]',
           )}
         >
           {split && (
             <div
               ref={setLocationCardHost}
-              className="map-location-card absolute top-4 left-[calc(var(--filter-col)+50%+1rem)] z-20 w-fit max-w-[calc(50%-2rem)] lg:left-[calc(var(--filter-col)+min(50%,560px)+1rem)] lg:max-w-[calc(100%-var(--filter-col)-min(50%,560px)-2rem)] print:hidden"
+              className="map-location-card absolute top-4 left-[calc(var(--filter-col)+50%+1rem)] z-20 w-fit max-w-[calc(50%-2rem)] lg:left-[calc(var(--filter-col)+var(--list-width)+1rem)] lg:max-w-[calc(100%-var(--filter-col)-var(--list-width)-2rem)] print:hidden"
               data-testid="map-location-card"
             />
           )}
@@ -161,7 +165,7 @@ export function SearchPageShellV2({
             header={resultsHeader}
             footer={resultsFooter}
             className={cn(
-              'md:max-w-none lg:w-[min(50%,560px)] lg:max-w-none lg:shrink-0 xl:max-w-none print:w-full',
+              'md:max-w-none lg:w-(--list-width) lg:max-w-none lg:shrink-0 xl:max-w-none print:w-full',
               mapChosen && 'max-lg:hidden',
             )}
           />

@@ -4,17 +4,24 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import { buttonVariants } from '@/app/(app)/shared/components/ui/button';
+import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { Datum } from '../../resource/components/datum';
 import { useSearchResults } from '../context/search-results-context';
+import { useDistanceOf } from '../hooks/useDistanceOf';
 import { useFindResultPage } from '../hooks/useFindResultPage';
 import { useSearchPins } from '../hooks/useSearchPins';
 import { cardShowing } from '../v2/find-result-page';
 import { cardDescription } from '../utils/card-description';
 import { resultRank } from '../utils/result-rank';
 import { useLoadedPages } from '../v2/use-loaded-pages';
+import { DEFAULT_SEARCH_CARD_LAYOUT } from '../types/card-layout-config';
+import { CardLayoutRenderer } from './card-layout-renderer';
 import { DetailsLink } from './search-card-components/details-link';
+
+const UPRIGHT_TABLET_QUERY = '(48rem <= width < 64rem)';
 
 const rankOnCard = (cardId: string) =>
   document
@@ -24,8 +31,8 @@ const rankOnCard = (cardId: string) =>
 
 /**
  * What a phone map shows for a tapped pin: the result's number, name and
- * description, and a way to its page. A result the list has not loaded is
- * loaded into it, so both give it one number, without moving the list or map.
+ * description, and a way to its page. An upright tablet has room for the whole
+ * result card. A result the list has not loaded is loaded into it, so both give it one number, without moving the list or map.
  */
 export function PinCard({
   cardId,
@@ -39,6 +46,9 @@ export function PinCard({
   const { results, currentPage, pinsQuery } = useSearchResults();
   const { loadThrough } = useLoadedPages();
   const { pins } = useSearchPins(pinsQuery);
+  const appConfig = useAppConfig();
+  const distanceOf = useDistanceOf();
+  const isUprightTablet = useBreakpoint(UPRIGHT_TABLET_QUERY);
   const { find, urlFor, limit } = useFindResultPage();
   const pin = pins?.find((p) => p.id === cardId);
   const listedId = cardShowing(results, cardId, pin?.groupKey);
@@ -74,6 +84,31 @@ export function PinCard({
     (pin?.resourceId
       ? { _id: pin.id, id: pin.resourceId, name: pin.name ?? '' }
       : null);
+
+  if (isUprightTablet && !keepsList && result) {
+    const crisisLabel =
+      card && document.getElementById(card._id)?.dataset.crisisLabel;
+    return (
+      <div
+        data-testid="pin-card"
+        aria-busy={isFetching}
+        className="max-h-[55dvh] w-full overflow-y-auto text-left"
+        onClickCapture={(event) => {
+          if ((event.target as Element).closest('a[href]')) onLeave();
+        }}
+      >
+        <CardLayoutRenderer
+          result={result}
+          layout={appConfig.search.cardLayout ?? DEFAULT_SEARCH_CARD_LAYOUT}
+          distance={distanceOf(result)}
+          rank={rank ? Number(rank) : undefined}
+          highlight={crisisLabel ? { label: crisisLabel } : undefined}
+          compact
+          inOverlay
+        />
+      </div>
+    );
+  }
 
   return (
     <div

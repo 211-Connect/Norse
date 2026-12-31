@@ -59,6 +59,7 @@ interface CardLayoutRendererProps {
   distance?: string;
   rank?: number;
   compact?: boolean;
+  inOverlay?: boolean;
 }
 
 const withoutSeparatorsBeforeActions = (items: SearchCardLayoutConfig) =>
@@ -79,6 +80,7 @@ export function CardLayoutRenderer({
   distance,
   rank,
   compact,
+  inOverlay,
 }: CardLayoutRendererProps) {
   const appConfig = useAppConfig();
   const mapLink = useMapCardLink(result._id);
@@ -156,11 +158,12 @@ export function CardLayoutRenderer({
     <ListingAnalyticsProvider value={listingAnalytics}>
       <CompactCardContext.Provider value={Boolean(compact)}>
         <Card
-          id={result._id}
+          id={inOverlay ? undefined : result._id}
           data-testid="result-card"
-          {...mapLink}
+          {...(!inOverlay && mapLink)}
+          data-crisis-label={highlight?.label}
           onClick={(event) => {
-            mapLink.onClick?.();
+            if (!inOverlay) mapLink.onClick?.();
             if (compact) openOnClick(event);
           }}
           // The map scrolls a result here below a sticky header (see scrollToResult).

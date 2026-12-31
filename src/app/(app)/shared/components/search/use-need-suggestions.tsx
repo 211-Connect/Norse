@@ -2,9 +2,11 @@
 
 import { activeSuggestionIndex } from '@/app/(app)/features/search/v2/guide-rules';
 import {
+  CSSProperties,
   ReactNode,
   KeyboardEvent,
   useCallback,
+  useEffect,
   useMemo,
   useState,
 } from 'react';
@@ -14,6 +16,7 @@ import { useBreakpoint } from '../../hooks/use-breakpoint';
 import { AutocompleteOption } from '../ui/autocomplete';
 import { AutocompleteListbox } from '../ui/autocomplete/autocomplete-listbox';
 import { groupAutocompleteOptions } from '../ui/autocomplete/group-options';
+import { belowListMaxHeight } from '../ui/autocomplete/placement';
 import { SUGGESTION_MAX_WORDS, suggestionsForTyped } from './need-suggestions';
 import { useSearchBarOptions } from './search-bar';
 
@@ -150,6 +153,23 @@ export function useNeedSuggestions({
     !dismissed &&
     (flatOptions.length > 0 || (!busy && isLoading && value.trim()));
 
+  const [listBox, setListBox] = useState<HTMLDivElement | null>(null);
+  const [listMaxHeight, setListMaxHeight] = useState<number>();
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!listBox || !viewport) return;
+    const measure = () =>
+      setListMaxHeight(
+        belowListMaxHeight(
+          viewport.height,
+          listBox.getBoundingClientRect().top,
+        ),
+      );
+    measure();
+    viewport.addEventListener('resize', measure);
+    return () => viewport.removeEventListener('resize', measure);
+  }, [listBox]);
+
   const list: ReactNode = (
     <>
       <p className="sr-only" role="status">
@@ -158,7 +178,15 @@ export function useNeedSuggestions({
           : ''}
       </p>
       {showsList && (
-        <div data-testid="search-need-suggestions">
+        <div
+          ref={setListBox}
+          style={
+            listMaxHeight
+              ? ({ '--list-room': `${listMaxHeight}px` } as CSSProperties)
+              : undefined
+          }
+          data-testid="search-need-suggestions"
+        >
           <AutocompleteListbox
             id={listId}
             ref={null}
@@ -168,7 +196,7 @@ export function useNeedSuggestions({
             optionId={optionId}
             loading={isLoading}
             loadingLabel={t('autocomplete.loading')}
-            className="mt-1 max-h-72"
+            className="mt-1 max-h-72 md:max-xl:max-h-[min(18rem,var(--list-room,18rem))]"
             onListPointerDown={() => undefined}
             onListMouseLeave={() => setActive(-1)}
             onOptionMouseDown={(event, option) => {
