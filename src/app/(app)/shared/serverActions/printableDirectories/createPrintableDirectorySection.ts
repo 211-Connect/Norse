@@ -13,6 +13,7 @@ import {
   getPrintableDirectoryServerAccess,
   getTranslationUsageContext,
 } from '../../utils/printableDirectoryServerAccess';
+import { newestSection } from '@/app/(app)/features/printable-directories/utils/newest-section';
 
 type CreatePrintableDirectorySectionInput = {
   headingLocalized: PrintableDirectoryLocalizedValuesDto;
@@ -68,12 +69,9 @@ export async function createPrintableDirectorySection(
       return updatedDirectory;
     }
 
-    // The API appends new sections last.
-    const newestSection = [...updatedDirectory.sections].sort(
-      (first, second) => first.order - second.order,
-    )[updatedDirectory.sections.length - 1];
+    const section = newestSection(updatedDirectory.sections);
 
-    if (!newestSection) {
+    if (!section) {
       return updatedDirectory;
     }
 
@@ -82,7 +80,7 @@ export async function createPrintableDirectorySection(
         getTranslationUsageContext(access),
         async (meter) => {
           const translationUpdate = await getSectionAutoTranslationUpdate(
-            newestSection,
+            section,
             updatedDirectory.primaryLanguage,
             updatedDirectory.locales,
             meter,
@@ -94,7 +92,7 @@ export async function createPrintableDirectorySection(
 
           const translatedResponse =
             await printableDirectoriesApiClient.printableDirectoryControllerUpdateSection(
-              { id: directoryId, sectionId: newestSection.id },
+              { id: directoryId, sectionId: section.id },
               translationUpdate,
               { cache: 'no-store', headers },
             );

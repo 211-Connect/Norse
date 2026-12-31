@@ -17,7 +17,7 @@ import { Badge } from '@/app/(app)/shared/components/ui/badge';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { Pin } from 'lucide-react';
 
-import { isPinned } from '../card-component-registry';
+import { isPinned } from '../../utils/is-pinned';
 import { useCompactCard } from './compact-card-context';
 import { useResultNavFromClick } from '../../hooks/useNavFrom';
 import { SearchCardComponentProps } from './types';

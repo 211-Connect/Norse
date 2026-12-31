@@ -49,6 +49,7 @@ import {
   withUniqueSlugRetry,
 } from '../utils';
 import { RegionSearchBadge } from './region-search-badge';
+import { newestSection } from '../utils/newest-section';
 
 const DEFAULT_ACCESS_POLICY: AccessPolicy = 'private';
 /** Per suggestion group, like the main search dialog. */
@@ -283,21 +284,14 @@ export function CreateDirectoryWizard({
           appConfig.tenantId,
         );
 
-        // The API appends new sections last.
-        const newestSection = sectionResult?.sections.reduce<
-          (typeof sectionResult.sections)[number] | undefined
-        >(
-          (latest, section) =>
-            !latest || section.order > latest.order ? section : latest,
-          undefined,
-        );
+        const section = newestSection(sectionResult?.sections ?? []);
 
-        if (sectionResult && newestSection) {
+        if (sectionResult && section) {
           directory = sectionResult;
 
           const sourceResult = await createPrintableDirectorySource({
             directoryId: directory.id,
-            sectionId: newestSection.id,
+            sectionId: section.id,
             payload: {
               type: 'query',
               query: {
@@ -318,7 +312,7 @@ export function CreateDirectoryWizard({
 
         // The directory exists either way and the rest can be added from its
         // page; say so instead of failing silently.
-        if (!sectionResult || !newestSection) {
+        if (!sectionResult || !section) {
           toast.error(
             t('unable_to_create_section', { ns: 'page-directories' }),
           );

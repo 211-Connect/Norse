@@ -10,6 +10,7 @@ import { useMarkRefinement } from '../hooks/useNavFrom';
 import { useIsV2 } from './v2-results-bridge';
 import { tabTotalAtom } from '../v2/need-tab-state';
 import { ResultTotal } from './result-total';
+import { SEARCH_RESULTS_HEADING_ID } from './filter/constants';
 
 export function ResultsPagination({ compact }: { compact?: boolean }) {
   const appConfig = useAppConfig();
@@ -42,7 +43,7 @@ export function ResultsPagination({ compact }: { compact?: boolean }) {
         activePage={currentPage}
         siblings={1}
         boundaries={1}
-        focusTargetId="search-results-heading"
+        focusTargetId={SEARCH_RESULTS_HEADING_ID}
         compact={compact}
         showFirstPage={appConfig.featureFlags.enableV2Api}
         onNavigate={(link) => markRefinement('next_page', link)}
