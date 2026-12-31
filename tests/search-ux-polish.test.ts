@@ -132,7 +132,7 @@ test('question box: a large title in the page, smaller once pinned', () => {
   const card = read(`${APP}features/search/components/search-follow-up.tsx`);
   assert.match(
     card,
-    /pin\.pinned\s*\? 'text-lg max-md:text-base'\s*: 'text-\[1\.375rem\] leading-snug'/,
+    /pinned\s*\? 'text-lg max-md:text-base'\s*: 'text-\[1\.375rem\] leading-snug'/,
   );
 });
 
@@ -228,7 +228,7 @@ test('landing close: focus goes to the home search box, after the path is home',
 
 test('refine card: a beside-results question is a short strip with Expand', () => {
   const src = read(`${APP}features/search/components/search-follow-up.tsx`);
-  assert.match(src, /const strip = beside && !pin\.pinned/);
+  assert.match(src, /const strip = shape === 'strip'/);
   assert.match(src, /data-testid="refine-expand"/);
 });
 
