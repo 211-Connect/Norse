@@ -66,6 +66,7 @@ export function useHeldHeight(ref: RefObject<HTMLElement | null>) {
     form.addEventListener('focusin', onFocusIn);
     return () => {
       cancelAnimationFrame(frame);
+      release();
       observer.disconnect();
       document.removeEventListener('pointerdown', onPointerDown, true);
       document.removeEventListener('click', endPress);

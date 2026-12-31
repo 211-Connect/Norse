@@ -221,6 +221,35 @@ for (const viewport of [DESKTOP, PHONE]) {
   });
 }
 
+// A press outside closes the open box. Nothing below the toolbar may move before the release, or the click misses.
+test.describe('a press beside the open search box at 1280px', () => {
+  test.use({ viewport: DESKTOP });
+  test.setTimeout(120_000);
+
+  test('the map card stays under the mouse until the release', async ({
+    page,
+  }) => {
+    await open(page, 'search', RESULTS);
+    await skipUnlessV2(page);
+    const row = page.getByTestId('search-toolbar-row');
+    const height = async () => (await row.boundingBox())!.height;
+    const restingHeight = await height();
+    await page.getByTestId('search-inline-input').click();
+    await page.waitForTimeout(500);
+    const openHeight = await height();
+    expect(openHeight).toBeGreaterThan(restingHeight);
+
+    const card = (await page.getByTestId('map-location-card').boundingBox())!;
+    await page.mouse.move(card.x + 4, card.y + card.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(200);
+    await expect(page.getByTestId('search-inline-input')).not.toBeFocused();
+    expect(await height()).toBe(openHeight);
+    await page.mouse.up();
+    await expect.poll(height).toBe(restingHeight);
+  });
+});
+
 test.describe('v2 question motion at 1280px', () => {
   test.use({ viewport: DESKTOP });
   test.setTimeout(120_000);
