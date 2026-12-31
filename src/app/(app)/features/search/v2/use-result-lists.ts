@@ -24,12 +24,11 @@ import {
   useV2Url,
   v2SearchQueryOptions,
 } from './use-v2-search';
+import { formatCount } from './format-count';
 import { ALL_RESULTS_TAB, totalOf, type V2Response } from './v2-contract';
 
-const countText = (
-  data: V2Response | null | undefined,
-  language: string | undefined,
-) => (data ? totalOf(data).toLocaleString(language) : null);
+const countText = (data: V2Response | null | undefined) =>
+  data ? formatCount(totalOf(data)) : null;
 
 export function useResultLists() {
   const { data, isPlaceholderData, placeBlocked } = useV2Search();
@@ -55,11 +54,8 @@ export function useResultLists() {
   });
 
   if (!open) return null;
-  const openText = countText(data, locale);
-  const otherText = countText(
-    answerOfList(kept.data as V2Response, other),
-    locale,
-  );
+  const openText = countText(data);
+  const otherText = countText(answerOfList(kept.data as V2Response, other));
   return {
     open,
     entries: listEntries(params),
