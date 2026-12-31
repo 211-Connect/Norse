@@ -134,7 +134,7 @@ for (const viewport of [
     await page.waitForLoadState('networkidle').catch(() => undefined);
 
     const loadingNames = page.locator('[data-loading]:visible');
-    const status = page.getByText('Loading filters…');
+    const status = page.getByText('Loading filters…').filter({ visible: true });
     const places = () =>
       options.evaluateAll((boxes) =>
         boxes.map((box) => JSON.stringify(box.getBoundingClientRect())),
