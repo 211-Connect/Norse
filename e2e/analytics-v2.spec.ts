@@ -685,8 +685,14 @@ test.describe('Analytics V2 events', () => {
     // The fixture's code may be a parent (LV-1600) of the one the page searches (LV-1600.1900).
     const code = new URL(page.url()).searchParams.get('query');
     expect(code).toContain(tenant.taxonomy.code);
+    const label = new URL(page.url()).searchParams.get('query_label');
+    expect(label).toBeTruthy();
     for (const row of rows) {
-      expect(row).toMatchObject({ query: code, query_type: 'taxonomy' });
+      expect(row).toMatchObject({
+        query: code,
+        query_type: 'taxonomy',
+        query_label: label,
+      });
     }
     const [first, again] = rows.slice(-2);
     if (withLocation) expect(first.place_mode).toBeTruthy();

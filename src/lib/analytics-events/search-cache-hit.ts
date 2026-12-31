@@ -24,6 +24,8 @@ const ID_MAX_LENGTH = 128;
 /** Most entries in `filters`, and the longest one, that the contract accepts. */
 const FILTERS_MAX = 50;
 const FILTER_MAX_LENGTH = 200;
+/** Longest `queryLabel` the contract accepts. */
+const QUERY_LABEL_MAX_LENGTH = 200;
 
 /**
  * Norse-API's `SearchCacheHitInputDto` (docs/analytics-events.md). Only these fields: the contract rejects
@@ -60,6 +62,8 @@ export type SearchCacheHitEvent = {
   queryType: string;
   /** Trimmed; null when empty. */
   query: string | null;
+  /** The category name shown for the code in `query` (`categoryLabel`); null unless `queryType` is `taxonomy`. */
+  queryLabel: string | null;
   /** The index language, as Norse-API reduces `accept-language` (`analyticsLocale`). */
   locale: string;
   /** serviceAtLocationId of every cached result, in order. */
@@ -143,6 +147,23 @@ function facetFilters(filters: FindResourcesQuery['filters']): string[] {
 }
 
 /**
+ * The name shown for the code of a taxonomy search, by the rules of Norse-API's `categoryLabel`
+ * (`src/analytics/v2/events/search-event.service.ts`). It comes from the page URL: a value that is too long or
+ * holds a NUL character would fail the whole event.
+ */
+function categoryLabel(queryType: string, given: unknown): string | null {
+  if (queryType !== 'taxonomy' || typeof given !== 'string') return null;
+  const label = given.replaceAll('\u0000', '').trim();
+  return (
+    label
+      .slice(0, QUERY_LABEL_MAX_LENGTH)
+      // Half of an emoji the cut went through.
+      .replace(/[\uD800-\uDBFF]$/, '')
+      .trim() || null
+  );
+}
+
+/**
  * The event for a cache hit, or null when none is sent: outside a request (no context), for a known bot
  * (Arcjet verdict `bot`), or without the original searchId (`resultsFromSearchId` would be unknown).
  */
@@ -205,6 +226,7 @@ export function searchCacheHitEvent(
     rulesVersion: null,
     queryType: params.query_type,
     query: params.query || null,
+    queryLabel: categoryLabel(params.query_type, hit.query.queryLabel),
     locale: analyticsLocale(hit.locale),
     limitedLocale: null,
     request: null,
