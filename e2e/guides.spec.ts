@@ -1,3 +1,5 @@
+import type { Route } from '@playwright/test';
+
 import { getGuidesFixtureForCurrentTenant } from './fixtures/tenants';
 import {
   chooseFirstGuideArea,
@@ -6,11 +8,16 @@ import {
   getGuideDialog,
   goHome,
   gotoGuidesPage,
+  isServerAction,
   makeGuideAndDownload,
   openGuideFromCard,
   test,
 } from './helpers';
-import { PAGE_LOAD_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
+import {
+  PAGE_LOAD_TIMEOUT_MS,
+  PRESENCE_PROBE_TIMEOUT_MS,
+  UI_SHELL_TIMEOUT_MS,
+} from './timeouts';
 
 const escapeRegExp = (text: string) =>
   text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -82,6 +89,60 @@ test.describe('Printable guides', () => {
     await expect(page).toHaveURL(/\/guides$/, {
       timeout: PAGE_LOAD_TIMEOUT_MS,
     });
+  });
+
+  test('a failed network ends the making state with an error', async ({
+    page,
+  }) => {
+    await gotoGuidesPage(page);
+    await openGuideFromCard(page, page.getByTestId('guide-card').first());
+    await chooseFirstGuideArea(page);
+    await page.route('**/*', (route) =>
+      isServerAction(route.request())
+        ? route.abort('internetdisconnected')
+        : route.fallback(),
+    );
+
+    const dialog = getGuideDialog(page);
+    await dialog.getByTestId('guide-download').click();
+    await expect(dialog.getByTestId('guide-error')).toBeVisible({
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+    await expect(dialog.getByTestId('guide-making')).toBeHidden();
+  });
+
+  test('a late result of a closed guide changes nothing', async ({ page }) => {
+    await gotoGuidesPage(page);
+    const cards = page.getByTestId('guide-card');
+    test.skip((await cards.count()) < 2, 'Needs two guides');
+    await openGuideFromCard(page, cards.first());
+    await chooseFirstGuideArea(page);
+    const held: Route[] = [];
+    await page.route('**/*', (route) =>
+      isServerAction(route.request())
+        ? void held.push(route)
+        : route.fallback(),
+    );
+
+    const dialog = getGuideDialog(page);
+    await dialog.getByTestId('guide-download').click();
+    await expect.poll(() => held.length).toBe(1);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await openGuideFromCard(page, cards.nth(1));
+    let lateDownloads = 0;
+    page.on('download', () => {
+      lateDownloads += 1;
+    });
+    const action = held[0].request();
+    await held[0].continue();
+    await (await action.response())?.finished();
+    await page.waitForTimeout(PRESENCE_PROBE_TIMEOUT_MS);
+    expect(lateDownloads).toBe(0);
+
+    await expect(dialog.getByTestId('guide-download')).toBeVisible();
+    await expect(dialog.getByTestId('guide-ready')).toBeHidden();
+    await expect(dialog.getByTestId('guide-error')).toBeHidden();
   });
 
   test('the home page shows the guides', async ({ page }) => {

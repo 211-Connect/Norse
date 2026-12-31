@@ -99,6 +99,7 @@ export type ResolverEvent =
   | { type: 'CONFIRMED'; pending: boolean }
   /** The re-rank (ml-broker), run outside the machine; null when it failed. */
   | { type: 'RERANK_RESOLVED'; taxonomies: string[] | null }
+  | { type: 'DIALOG_CLOSED' }
   /** Navigation from the dialog: refused (nothing to search) or settled (the transition ended). */
   | { type: 'NAVIGATION_REFUSED' }
   | { type: 'NAVIGATION_SETTLED' };
@@ -393,6 +394,7 @@ export const searchResolverMachine = setup({
       tags: 'page:render-gate',
       entry: 'requestRerank',
       on: {
+        DIALOG_CLOSED: { target: 'idle' },
         RERANK_RESOLVED: [
           {
             guard: 'rerankFailed',
