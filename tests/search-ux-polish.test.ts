@@ -201,7 +201,10 @@ test('landing wait: one status line, no skeleton and no buttons before the first
   assert.match(guide, /const waiting = \(!data && !error\) \|\| finished;/);
   assert.doesNotMatch(guide, /\{!data && !error && <GuideSkeleton \/>\}/);
   assert.match(guide, /showBottomBar\(\{\s*waiting,\s*showBar,/);
-  assert.match(guide, /\{data && \(showLocation \|\| card\) && \(/);
+  assert.match(
+    guide,
+    /\{data && \(step === 'location' \|\| step === 'question'\) && \(/,
+  );
 });
 
 test('guide actions: the dialog row sticks to the bottom and stays one row on a phone', () => {

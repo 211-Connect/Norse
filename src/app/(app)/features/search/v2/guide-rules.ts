@@ -24,6 +24,37 @@ export function showBottomBar({
   return !waiting && showBar && !isPending && !placeSaving;
 }
 
+export type GuideStep =
+  'location' | 'question' | 'nothing-fits' | 'loading' | 'finished';
+
+export function guideStepOf({
+  loaded,
+  isPending,
+  awaitsNewPlace,
+  crisisShown,
+  showLocation,
+  hasQuestion,
+  nothingFits,
+}: {
+  loaded: boolean;
+  isPending: boolean;
+  awaitsNewPlace: boolean;
+  crisisShown: boolean;
+  showLocation: boolean;
+  hasQuestion: boolean;
+  nothingFits: boolean;
+}): GuideStep {
+  const step = showLocation
+    ? 'location'
+    : hasQuestion
+      ? 'question'
+      : nothingFits
+        ? 'nothing-fits'
+        : 'loading';
+  const settled = loaded && !isPending && !awaitsNewPlace;
+  return settled && (crisisShown || step === 'loading') ? 'finished' : step;
+}
+
 export function excludesEverywhere({
   isStandalone,
   rankEverywhere,
