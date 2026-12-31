@@ -14,9 +14,11 @@ import {
   getPublicPageCategory,
   isShareLinkPath,
 } from './app/(app)/shared/utils/publicPageCategory';
+import { maskIp, maskIpList } from './lib/arcjet/redact';
 import { describeError, truncateBody } from './lib/describe-error';
 import { getNorseRole, servesPath } from './lib/norse-role';
 import { maskSecret, redactUrl } from './lib/redact';
+import { stripQueryAndFragment, stripUrlQueries } from './lib/url-privacy';
 import type { TenantBasicConfigResponse } from './types/tenantBasicConfig';
 import { crawlTrapMiddleware } from './middlewares/crawlTrapMiddleware';
 import { repeatedLocaleMiddleware } from './middlewares/repeatedLocaleMiddleware';
@@ -67,6 +69,17 @@ const _configuredLevel =
     process.env.NEXT_PUBLIC_LOG_LEVEL ?? (_isDev ? 'debug' : 'info')
   ] ?? EDGE_LEVELS.info;
 
+const WHOLE_URL = /^([a-z][a-z\d+.-]*:\/\/|\/)\S*$/i;
+
+function privateLogValue(_key: string, value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  if (WHOLE_URL.test(value)) return stripQueryAndFragment(value);
+  const holdsAddress = value
+    .split(',')
+    .some((part) => !['', 'x'].includes(maskIp(part)));
+  return holdsAddress ? maskIpList(value) : stripUrlQueries(value);
+}
+
 function edgeLog(
   level: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal',
   event: string,
@@ -74,14 +87,17 @@ function edgeLog(
 ) {
   if (EDGE_LEVELS[level] < _configuredLevel) return;
 
-  const entry = JSON.stringify({
-    level,
-    module: 'middleware',
-    event,
-    time: new Date().toISOString(),
-    env: process.env.NODE_ENV,
-    ...data,
-  });
+  const entry = JSON.stringify(
+    {
+      level,
+      module: 'middleware',
+      event,
+      time: new Date().toISOString(),
+      env: process.env.NODE_ENV,
+      ...data,
+    },
+    privateLogValue,
+  );
   if (level === 'error' || level === 'fatal') console.error(entry);
   else if (level === 'warn') console.warn(entry);
   else if (level === 'debug' || level === 'trace') console.debug(entry);
