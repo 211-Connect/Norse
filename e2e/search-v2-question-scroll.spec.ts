@@ -9,9 +9,9 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 const tenant = getCurrentTenant();
 
-function searchUrl(query: string): string {
+function searchUrl(query: string, locale: string = LOCALE): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-  const url = new URL(`${LOCALE}/search`, base);
+  const url = new URL(`${locale}/search`, base);
   url.searchParams.set('query', query);
   url.searchParams.set('query_type', 'text');
   url.searchParams.set('location', 'Seattle');
@@ -88,6 +88,38 @@ for (const viewport of [
         )
         .toBe(true);
     });
+  });
+}
+
+// A person with no money for food wants the open question to say so in plain
+// words, so that they see at once which answer is theirs.
+for (const width of [390, 1280]) {
+  test.describe(`food answer at ${width}px`, () => {
+    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+    test.use({ viewport: { width, height: 800 } });
+
+    for (const [locale, words] of [
+      ['en', "Can't afford food"],
+      ['es', 'No puedo pagar comida'],
+    ]) {
+      test(`the open question reads "${words}"`, async ({ page }) => {
+        await page.goto(searchUrl('food', locale));
+        const question = page
+          .getByTestId('search-refine-question')
+          .filter({ visible: true });
+        await expect(question).toHaveCount(1, {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+        const more = question.getByTestId('show-more-options');
+        const answer = question
+          .getByTestId('option-card')
+          .getByRole('button', { name: words });
+        await expect(async () => {
+          if (await more.isVisible()) await more.click();
+          await expect(answer).toBeVisible({ timeout: 1000 });
+        }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      });
+    }
   });
 }
 
