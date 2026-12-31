@@ -1,6 +1,6 @@
 import { type Page, expect } from '@playwright/test';
 
-import { UI_SHELL_TIMEOUT_MS } from '../timeouts';
+import { PRESENCE_PROBE_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from '../timeouts';
 import { isV2SearchEnabled } from './live-config';
 import { parseTrailingInteger } from './url';
 
@@ -12,10 +12,14 @@ export function getFilterContainer(page: Page) {
 
 export async function openFilters(page: Page) {
   const container = getFilterContainer(page);
-  if (isV2SearchEnabled() && !(await container.isVisible())) {
-    await page.getByTestId('toolbar-filter').click();
-  }
-  await expect(container).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+  await expect(async () => {
+    if (isV2SearchEnabled() && !(await container.isVisible())) {
+      await page
+        .getByTestId('toolbar-filter')
+        .click({ timeout: PRESENCE_PROBE_TIMEOUT_MS });
+    }
+    await expect(container).toBeVisible({ timeout: PRESENCE_PROBE_TIMEOUT_MS });
+  }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
   return container;
 }
 
