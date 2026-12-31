@@ -29,7 +29,9 @@ import {
   DialogTrigger,
 } from '@/app/(app)/shared/components/ui/dialog';
 import {} from '@/app/(app)/shared/lib/constants';
+import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { cn } from '@/app/(app)/shared/lib/utils';
+import { contactNumberOf } from '@/utils/emergency-hotlines';
 
 import { scrollToQuestionTop } from '../utils/scroll-to-question';
 import { trackQuestionAnswered, trackQuestionShown } from '../v2/v2-analytics';
@@ -113,6 +115,7 @@ export function NothingFitsCard({
   className?: string;
 }) {
   const { t } = useTranslation('common');
+  const number = contactNumberOf(useAppConfig()?.contact?.number);
   return (
     <div
       className={cn(CARD_SURFACE, 'flex flex-col gap-2 px-3 py-3', className)}
@@ -128,11 +131,11 @@ export function NothingFitsCard({
       <p className="text-sm" data-testid="refine-phone-line">
         {t('v2_or_call', 'Or call')}{' '}
         <DialButton
-          number="211"
+          number={number}
           className="font-semibold underline"
           testId="refine-call-211"
         >
-          211
+          {number}
         </DialButton>
       </p>
     </div>

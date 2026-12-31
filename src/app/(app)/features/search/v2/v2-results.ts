@@ -3,6 +3,7 @@ import type { ResultType } from '@/app/(app)/shared/store/results';
 import { transformFacetsToArray } from '@/app/(app)/shared/utils/toFacetsWithTranslation';
 import { toResultTaxonomies } from '@/app/(app)/shared/utils/toResultTaxonomies';
 import { ensureUrlProtocol } from '@/utils';
+import { contactNumberOf } from '@/utils/emergency-hotlines';
 
 import {
   crisisPinsOf,
@@ -252,7 +253,11 @@ export function resultsNoteOf(
         ? weakNoteWithHits({ weak, resultCount: matchCount })
         : undefined;
     if (weakText) {
-      return { kind: 'weak', text: weakText, number: contactNumber ?? '211' };
+      return {
+        kind: 'weak',
+        text: weakText,
+        number: contactNumberOf(contactNumber),
+      };
     }
     const nearText = nearbyNote({ nearby: data?.nearby, resultCount, page });
     if (nearText) return { kind: 'nearby', text: nearText };
