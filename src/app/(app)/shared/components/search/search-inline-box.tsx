@@ -61,6 +61,7 @@ import {
   HEADER_ID,
   LOCATION_INPUT_ID,
   SEARCH_INPUT_ID,
+  SEARCH_CONTAINER_ID,
   SEARCH_STUCK_ATTRIBUTE,
 } from '../../lib/constants';
 import { isPlaceComma, radiusLead } from '../../lib/radius-phrase';
@@ -79,6 +80,12 @@ import {
   searchAtom,
   searchTermAtom,
 } from '../../store/search';
+import {
+  HEADER_SHRINK_VAR,
+  headerShrinkFor,
+  PAGE_SCROLLS_QUERY,
+  SIDEWAYS_TABLET_QUERY,
+} from '../../lib/tablet-header';
 import { LocationSearchBar } from './location-search-bar';
 import { needBoxTexts } from './need-texts';
 import { QueryLengthNote } from './query-length-note';
@@ -202,11 +209,19 @@ export function SearchInlineBox({
   useEffect(() => {
     const phone = window.matchMedia('(max-width: 767.98px)');
     const root = document.documentElement;
+    const pageScrolls = window.matchMedia(PAGE_SCROLLS_QUERY);
+    const sideways = window.matchMedia(SIDEWAYS_TABLET_QUERY);
+    const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const read = () => {
       root.toggleAttribute(
         SEARCH_STUCK_ATTRIBUTE,
-        phone.matches && window.scrollY > 0,
+        pageScrolls.matches && window.scrollY > 0,
       );
+      const list = document.getElementById(SEARCH_CONTAINER_ID);
+      const shrink = sideways.matches
+        ? headerShrinkFor(list?.scrollTop ?? 0, lessMotion.matches)
+        : 0;
+      root.style.setProperty(HEADER_SHRINK_VAR, `${shrink}px`);
       const form = formRef.current;
       if (!form?.getClientRects().length) return setScrolledPast(false);
       const top = headerBottom();
@@ -231,6 +246,7 @@ export function SearchInlineBox({
       phone.removeEventListener('change', read);
       observer.disconnect();
       root.removeAttribute(SEARCH_STUCK_ATTRIBUTE);
+      root.style.removeProperty(HEADER_SHRINK_VAR);
     };
   }, []);
   useEffect(() => {

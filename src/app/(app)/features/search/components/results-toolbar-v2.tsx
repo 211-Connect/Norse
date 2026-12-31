@@ -70,7 +70,7 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
   if (host) {
     const bar = createPortal(
       <div
-        className="flex min-w-0 flex-wrap items-center gap-2 xl:group-has-[#search-input:focus]/view:flex-nowrap xl:group-has-[#search-input:focus]/view:items-start"
+        className="flex min-w-0 flex-wrap items-center gap-2 md:max-lg:group-data-compact/toolbar:flex-nowrap xl:group-has-[#search-input:focus]/view:flex-nowrap xl:group-has-[#search-input:focus]/view:items-start"
         data-testid="results-bar"
         onMouseDown={keepBoxFocusUntilClick}
         data-collapse-on-click
@@ -94,7 +94,7 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
             aria-hidden="true"
           />
           <div
-            className="ml-3 flex shrink-0 items-center gap-2 lg:max-xl:group-has-[#search-input:focus]/view:invisible"
+            className="ml-3 flex shrink-0 items-center gap-2 md:max-lg:group-data-compact/toolbar:hidden lg:max-xl:group-has-[#search-input:focus]/view:invisible"
             data-testid="toolbar-tools"
           >
             {tools}

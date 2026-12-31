@@ -28,6 +28,7 @@ export const USER_PREF_FONT_SIZE = 'user-pref-font-size';
 
 // Accessibility IDs
 export const HEADER_ID = 'app-header';
+export const SEARCH_CONTAINER_ID = 'search-container';
 export const SEARCH_STUCK_ATTRIBUTE = 'data-search-stuck';
 export const QUESTION_PINNED_ATTRIBUTE = 'data-question-pinned';
 export const PHONE_LOGO_BAR_STAYS = false;

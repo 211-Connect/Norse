@@ -12,7 +12,6 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ArrowUp } from 'lucide-react';
 import { DirectoryPrintControl } from '@/app/(app)/shared/components/directory-print/directory-print-control';
 import { useDefaultDirectoryPdfDocument } from '@/app/(app)/shared/components/directory-print/use-default-directory-pdf-document';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
@@ -21,7 +20,6 @@ import { quickScrollTo } from '@/app/(app)/shared/lib/quick-scroll';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { usePrintableDirectorySearchContext } from '@/app/(app)/shared/hooks/use-printable-directory-search-context';
 import { getPrintableDirectoryData } from '@/app/(app)/shared/serverActions/search/getPrintableDirectoryData';
-import { Button } from '@/app/(app)/shared/components/ui/button';
 import { ShareButton } from '@/app/(app)/shared/components/share-button';
 import {
   Alert,
@@ -43,10 +41,15 @@ import { ResultTotal } from './result-total';
 import { LoadMoreResults } from './load-more-results';
 import { ResultsPagination } from './results-pagination';
 import { ResultsToolbarV2 } from './results-toolbar-v2';
+import { JumpToTop } from './jump-to-top';
 import { SortSelect } from './sort-select';
 import { SaveQueryToDirectoryButton } from './save-query-to-directory-button';
 import { organizationFilterOf } from '../v2/v2-organization-line';
 import { useV2Failure } from './v2-failure-context';
+import { SEARCH_CONTAINER_ID } from '@/app/(app)/shared/lib/constants';
+
+const SIDEWAYS_LIST =
+  'lg:max-xl:pt-[calc(0.625rem+var(--header-shrink,0px))] lg:max-xl:[overflow-anchor:none] lg:max-xl:has-[[data-testid=jump-to-top]]:[--jump-strip:2.9375rem]';
 
 const SEARCH_RESULTS_HEADING_ID = 'search-results-heading';
 const PENDING_FOCUS_TARGET_STORAGE_KEY = 'pending-search-focus-target';
@@ -114,6 +117,8 @@ export function ResultsSection({
   const appConfig = useAppConfig();
   const v2 = appConfig.featureFlags.enableV2Api;
   const wide = useBreakpoint(768);
+  const desktop = useBreakpoint(1280);
+  const tablet = wide && !desktop;
   // On a landing page, the page's own search is not in the query string.
   const searchParams = useEffectiveSearchParams();
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -185,7 +190,7 @@ export function ResultsSection({
       const inner = section.scrollHeight > section.clientHeight;
       const scrolled = inner ? section.scrollTop : window.scrollY;
       const screen = inner ? section.clientHeight : window.innerHeight;
-      setScrolledPastScreen(scrolled > screen);
+      setScrolledPastScreen(scrolled > (tablet ? 0 : screen));
     };
 
     update();
@@ -195,7 +200,7 @@ export function ResultsSection({
       window.removeEventListener('scroll', update);
       section.removeEventListener('scroll', update);
     };
-  }, [v2, results]);
+  }, [v2, results, tablet]);
 
   const jumpToTop = useCallback(() => {
     const section = sectionRef.current;
@@ -270,10 +275,11 @@ export function ResultsSection({
   return (
     <section
       ref={sectionRef}
-      id="search-container"
+      id={SEARCH_CONTAINER_ID}
       aria-labelledby={SEARCH_RESULTS_HEADING_ID}
       className={cn(
         'bg-muted/40 relative flex w-full flex-col gap-3 overflow-y-auto p-2.5 lg:max-w-100 xl:max-w-137.5 print:bg-transparent',
+        v2 && SIDEWAYS_LIST,
         v2 &&
           'md:max-lg:overflow-visible lg:scroll-visible lg:h-full lg:min-h-0 lg:overscroll-contain',
         className,
@@ -318,16 +324,7 @@ export function ResultsSection({
         {v2 && !failed && <LoadMoreResults />}
       </div>
       {v2 && !failed && resultsCount > 0 && scrolledPastScreen && (
-        <Button
-          type="button"
-          className="fixed right-4 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-30 h-11 shrink-0 gap-2 rounded-full px-6 shadow-md hover:shadow-md lg:sticky lg:right-auto lg:-bottom-1.5 lg:self-center print:hidden"
-          onClick={jumpToTop}
-          data-testid="jump-to-top"
-          aria-label={t('jump_to_top', 'Jump to top')}
-        >
-          <ArrowUp className="size-5" aria-hidden="true" />
-          {t('jump_to_top', 'Jump to top')}
-        </Button>
+        <JumpToTop onClick={jumpToTop} />
       )}
       {footer}
     </section>

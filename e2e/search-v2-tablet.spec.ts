@@ -186,7 +186,10 @@ for (const width of [...UPRIGHT, ...SIDEWAYS]) {
       await expectWholeInView(page, always);
       await box(page).blur();
       await scrollResults(page);
-      await expectWholeInView(page, [...always, ...printAndShare(page)]);
+      await expectWholeInView(page, [
+        ...always,
+        ...(width < 1024 ? [] : printAndShare(page)),
+      ]);
     });
   }
 
@@ -523,23 +526,150 @@ test('390 and 1280 keep their own layout', async ({ page }) => {
 });
 
 for (const width of [834, 1024]) {
-  // A person who must leave fast on a tablet finds Safe Exit in the header, and
-  // it never lies over a card or a button.
-  test(`${width}: Safe Exit stands in the header, not over the page`, async ({
+  // A person who must leave fast on a tablet finds Safe Exit in the header at the
+  // top of the page, and never loses it after a scroll.
+  test(`${width}: Safe Exit stands in the header and stays in reach`, async ({
     page,
   }) => {
     await openResults(page, width);
     const exit = page.locator('[data-quick-exit]').filter({ visible: true });
     test.skip((await exit.count()) === 0, 'Safe Exit is off on this site');
     await expect(exit).toHaveCount(1);
-    await expect(
-      page
-        .getByRole('banner')
-        .locator('[data-quick-exit]')
-        .filter({ visible: true }),
-    ).toHaveCount(1);
+    const inHeader = page
+      .getByRole('banner')
+      .locator('[data-quick-exit]')
+      .filter({ visible: true });
+    await expect(inHeader).toHaveCount(1);
     await scrollResults(page);
-    await expect(exit).toBeInViewport({ ratio: 1 });
+    const kept =
+      width < 1024 ? page.getByTestId('quick-exit-floating') : inHeader;
+    await expect(kept).toBeInViewport({ ratio: 1 });
+  });
+}
+
+const sideBySide = async (nodes: Locator[]) => {
+  const boxes = await Promise.all(nodes.map(async (n) => n.boundingBox()));
+  const middles = boxes.map((b) => b!.y + b!.height / 2);
+  return Math.max(...middles) - Math.min(...middles) < 6;
+};
+const toolbarRow = (page: Page) => page.getByTestId('search-toolbar-row');
+const topOf = async (node: Locator) => (await node.boundingBox())!.y;
+
+for (const width of UPRIGHT) {
+  for (const locale of LANGUAGES) {
+    // A person reading a long list on an upright tablet wants the room for
+    // results, with search, help by phone, Matches, Sort and Filter still there.
+    test(`upright ${width} ${locale}: a scroll leaves one row with search and the list controls`, async ({
+      page,
+    }) => {
+      await openResults(page, width, locale);
+      const banner = page.getByRole('banner');
+      const fullHeight = (await toolbarRow(page).boundingBox())!.height;
+      await page.evaluate(() => window.scrollTo(0, 900));
+      await expect(banner).not.toBeInViewport();
+      await expect.poll(() => topOf(toolbarRow(page))).toBeLessThan(1);
+      await expect
+        .poll(async () => (await toolbarRow(page).boundingBox())!.height)
+        .toBeLessThan(70);
+      const row = [box(page), ...toolbarButtons(page)];
+      await expectWholeInView(page, row);
+      expect(await sideBySide(row)).toBe(true);
+      await expect(placeButton(page)).toHaveCount(0);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(banner).toBeInViewport({ ratio: 1 });
+      await expect(placeButton(page)).toHaveCount(1);
+      await expect
+        .poll(async () => (await toolbarRow(page).boundingBox())!.height)
+        .toBe(fullHeight);
+    });
+  }
+}
+
+for (const width of SIDEWAYS) {
+  for (const locale of LANGUAGES) {
+    // A person scrolling on a sideways tablet wants a lower logo row that stays,
+    // and cards that move with the finger and never jump.
+    test(`sideways ${width} ${locale}: the logo row shrinks with the scroll and the list does not jump`, async ({
+      page,
+    }) => {
+      await openResults(page, width, locale);
+      const banner = page.getByRole('banner');
+      const card = firstCard(page);
+      const full = (await banner.boundingBox())!.height;
+      const start = await topOf(card);
+      for (let scrolled = 4; scrolled <= 48; scrolled += 4) {
+        await results(page).evaluate((list, to) => {
+          list.scrollTop = to;
+        }, scrolled);
+        await expect
+          .poll(async () => Math.round(start - (await topOf(card))))
+          .toBe(scrolled);
+      }
+      await expect(banner).toBeInViewport({ ratio: 1 });
+      expect((await banner.boundingBox())!.height).toBe(full - 28);
+      await results(page).evaluate((list) => {
+        list.scrollTop = 0;
+      });
+      await expect
+        .poll(async () => (await banner.boundingBox())!.height)
+        .toBe(full);
+    });
+  }
+}
+
+const coveredByJump = (page: Page) =>
+  page.evaluate(() => {
+    const jump = document.querySelector<HTMLElement>(
+      '[data-testid="jump-to-top"]',
+    )!;
+    const over = jump.getBoundingClientRect();
+    return [...document.querySelectorAll<HTMLElement>('button, a[href]')]
+      .filter((other) => other !== jump)
+      .filter((other) => {
+        const rect = other.getBoundingClientRect();
+        const x = Math.max(over.left, rect.left);
+        const y = Math.max(over.top, rect.top);
+        const width = Math.min(over.right, rect.right) - x;
+        const height = Math.min(over.bottom, rect.bottom) - y;
+        if (width <= 1 || height <= 1) return false;
+        jump.style.visibility = 'hidden';
+        const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+        jump.style.visibility = '';
+        return other.contains(hit);
+      })
+      .map((other) => other.textContent);
+  });
+
+for (const width of [...UPRIGHT, ...SIDEWAYS]) {
+  // A person who has scrolled a little on a tablet wants the way back to the top,
+  // without it hiding a button they need.
+  test(`${width}: Jump to top is there after a small scroll and covers no button`, async ({
+    page,
+  }) => {
+    await openResults(page, width);
+    const jump = page.getByTestId('jump-to-top');
+    const scrollTo = (to: number) =>
+      page.evaluate((top) => {
+        const list = document.querySelector('#search-container')!;
+        if (list.scrollHeight > list.clientHeight) list.scrollTop = top;
+        else window.scrollTo(0, top);
+      }, to);
+    await expect(jump).toHaveCount(0);
+    await scrollTo(40);
+    await expect(jump).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => coveredByJump(page)).toEqual([]);
+    await scrollTo(700);
+    await expect(jump).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => coveredByJump(page)).toEqual([]);
+    const question = visible(page, 'refine-toggle').first();
+    if (await question.count()) {
+      await question.tap();
+      await expect(jump).toBeInViewport({ ratio: 1 });
+      await expect.poll(() => coveredByJump(page)).toEqual([]);
+    }
+    await jump.tap();
+    await expect(jump).toHaveCount(0);
+    await expect(page.getByRole('banner')).toBeInViewport({ ratio: 1 });
   });
 }
 
@@ -610,3 +740,42 @@ for (const width of UPRIGHT) {
     await expect(toggles).toHaveCount(before);
   });
 }
+
+// A person who scrolls a little on an upright tablet sees no gap with list text
+// showing above the toolbar.
+test('834: the toolbar follows a header that has scrolled away', async ({
+  page,
+}) => {
+  await openResults(page, 834);
+  await page.evaluate(() => window.scrollTo(0, 100));
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const header = document.getElementById('app-header')!;
+        const row = document.querySelector(
+          '[data-testid="search-toolbar-row"]',
+        )!;
+        return (
+          row.getBoundingClientRect().top -
+          Math.max(header.getBoundingClientRect().bottom, 0)
+        );
+      }),
+    )
+    .toBeLessThan(2);
+});
+
+// A person who looks at the map and comes back finds the toolbar as they left
+// it, not laid over the first card.
+test('834: a visit to the map does not leave the toolbar over the list', async ({
+  page,
+}) => {
+  await openResults(page, 834);
+  await page.evaluate(() => window.scrollTo(0, 40));
+  const row = page.getByTestId('search-toolbar-row');
+  await expect(row).not.toHaveAttribute('data-compact');
+  await viewButton(page, /map/i).tap();
+  await viewButton(page, /list/i).tap();
+  await expect(results(page)).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(row).not.toHaveAttribute('data-compact');
+});

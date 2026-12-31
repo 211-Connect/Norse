@@ -150,7 +150,7 @@ export function FilterPanel({
         className={cn(
           'w-full self-start p-2.5 md:w-72 md:shrink-0 md:p-0 lg:w-96 lg:transition-[width] lg:duration-200 lg:[interpolate-size:allow-keywords] xl:has-[#search-input:focus]:w-auto motion-reduce:transition-none',
           toolbar &&
-            'md:max-lg:w-full lg:max-xl:w-auto lg:max-xl:min-w-48 lg:max-xl:flex-1 lg:max-xl:shrink',
+            'md:max-lg:w-full md:max-lg:group-data-compact/toolbar:w-auto md:max-lg:group-data-compact/toolbar:min-w-48 md:max-lg:group-data-compact/toolbar:flex-1 md:max-lg:group-data-compact/toolbar:shrink lg:max-xl:w-auto lg:max-xl:min-w-48 lg:max-xl:flex-1 lg:max-xl:shrink',
         )}
         id="filter-panel"
       >
