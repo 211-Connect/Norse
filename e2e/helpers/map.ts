@@ -118,6 +118,17 @@ export async function findPointInMapView(page: Page, points: Locator) {
   return found!;
 }
 
+/**
+ * A hover card opens under a resting pointer and takes the wheel, so the map
+ * would not zoom under it. Leaving the map closes it.
+ */
+async function closeHoverCard(page: Page) {
+  await page.mouse.move(0, 0);
+  await expect(getSearchMap(page).locator('.maplibregl-popup')).toHaveCount(0, {
+    timeout: PRESENCE_PROBE_TIMEOUT_MS,
+  });
+}
+
 /** The centre of a list circle's target, which is the circle's centre on the canvas. */
 async function getCenter(point: Locator) {
   const box = await point.boundingBox();
@@ -152,6 +163,7 @@ async function zoomInTo(page: Page, point: Locator, minZoom: number) {
 
     // Aimed again at every step: each level doubles a sub-pixel miss, which
     // would carry the point out of the map by street level.
+    await closeHoverCard(page);
     const { x, y } = await getCenter(point);
     await page.mouse.move(x, y);
     await page.mouse.wheel(0, -WHEEL_STEP_PX);

@@ -1,4 +1,8 @@
-type KnownFailure = { assertion: string; reason: string };
+type KnownFailure = {
+  assertion: string;
+  reason: string;
+  unstable?: boolean;
+};
 
 const MISSPELLED =
   'fix step post-e2e-fixes-sweep, known-failures-1218 row 36: a misspelled town is neither set nor offered';
@@ -31,6 +35,7 @@ export const KNOWN_FAILURES: Record<string, KnownFailure> = {
   'WA: a town in the query returns results in that town [Colville]': {
     assertion: 'town results in the top 3 cards',
     reason: TOWN_BEHIND,
+    unstable: true,
   },
   'DUPAGE: a town in the query returns results in that town [Naperville]': {
     assertion: 'town results in the top 10',
