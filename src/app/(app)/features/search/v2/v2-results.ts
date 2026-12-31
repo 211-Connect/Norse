@@ -37,6 +37,7 @@ export function hitToResult(
   const result = {
     _id: hit._id,
     id: source.service_at_location_id ?? null,
+    serviceId: source.service_id ?? null,
     alert: service.alert ?? null,
     alertStartDate: service.alert_start_date ?? null,
     priority: source.priority,
@@ -77,17 +78,47 @@ const facetDefinitionsOf = (
     ]),
   );
 
-export function crisisMoreResults(
+export type CrisisLines = {
+  lines: ResultType[];
+  pinned: number;
+};
+
+export const NO_CRISIS_LINES: CrisisLines = { lines: [], pinned: 0 };
+
+const serviceKeyOf = ({ _id, serviceId }: ResultType) => serviceId ?? _id;
+
+export function crisisLinesOf(
   data: V2Response | null | undefined,
+  results: readonly ResultType[],
   locale = 'en',
-  exclude: readonly string[] = [],
-): ResultType[] {
-  const hits = data?.crisis_more;
-  if (!Array.isArray(hits)) return [];
+): CrisisLines {
+  const pinnedIds = crisisPinsOf(data?.search?.hits?.hits ?? []);
+  const pinned = results.filter(({ _id }) => pinnedIds.includes(_id));
+  if (!data || pinned.length === 0) return NO_CRISIS_LINES;
+  const cardOf = new Map(results.map((card) => [serviceKeyOf(card), card]));
+  const leading = new Set(pinned.map(serviceKeyOf));
   const facetDefinitions = facetDefinitionsOf(data, locale);
-  return hits
-    .filter((hit) => !exclude.includes(hit._id))
-    .map((hit) => hitToResult(hit, facetDefinitions, locale));
+  const extra = (Array.isArray(data.crisis_more) ? data.crisis_more : [])
+    .map((hit) => hitToResult(hit, facetDefinitions, locale))
+    .filter((card) => !leading.has(serviceKeyOf(card)));
+  return {
+    lines: [
+      ...pinned,
+      ...extra.map((card) => cardOf.get(serviceKeyOf(card)) ?? card),
+    ],
+    pinned: pinned.length,
+  };
+}
+
+export function crisisFirst(
+  results: readonly ResultType[],
+  { lines }: CrisisLines,
+): ResultType[] {
+  const leading = new Set(lines.map(serviceKeyOf));
+  return [
+    ...lines,
+    ...results.filter((result) => !leading.has(serviceKeyOf(result))),
+  ];
 }
 
 export function foldFollowers(

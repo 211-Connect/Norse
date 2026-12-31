@@ -28,12 +28,20 @@ import { useV2Url, useV2Facets, useV2Search } from '../v2/use-v2-search';
 import {
   apiTabHitsOf,
   emergencyQuestionOf,
+  shownTotalOf,
   type V2Response,
   ALL_RESULTS_TAB,
 } from '../v2/v2-contract';
 import { isPartialAnswer } from '../v2/v2-answer-blocks';
 import { searchResponsePins, v2PinsPageQuery } from '../v2/v2-pins';
-import { v2CallFailed, v2Results } from '../v2/v2-results';
+import { useCrisisView } from '../v2/use-crisis';
+import {
+  crisisFirst,
+  crisisLinesOf,
+  NO_CRISIS_LINES,
+  v2CallFailed,
+  v2Results,
+} from '../v2/v2-results';
 import { listWithLoaded } from '../v2/loaded-pages';
 import { LoadedPagesContext, useLoadMorePages } from '../v2/use-loaded-pages';
 import { ResultsEvents } from './results-events';
@@ -101,10 +109,23 @@ export function V2ResultsBridge({
     reload: () => void refetch(),
   });
 
+  const { view } = useCrisisView();
+  const crisis = useMemo(
+    () =>
+      v2 && view === 'high' && base.currentPage === 1
+        ? crisisLinesOf(data, v2.results, i18n.language)
+        : NO_CRISIS_LINES,
+    [v2, view, base.currentPage, data, i18n.language],
+  );
   const listedResults = useMemo(
     () =>
-      v2 ? listWithLoaded(v2.results, apiTabFirst, loaded.extraResults) : null,
-    [v2, apiTabFirst, loaded.extraResults],
+      v2
+        ? crisisFirst(
+            listWithLoaded(v2.results, apiTabFirst, loaded.extraResults),
+            crisis,
+          )
+        : null,
+    [v2, apiTabFirst, loaded.extraResults, crisis],
   );
 
   const failed = v2CallFailed({
@@ -169,7 +190,12 @@ export function V2ResultsBridge({
                     (isPlaceholderData || (!data && !isError)),
                   region: areaFromWords(data) ?? base.region,
                   results: listedResults ?? base.results,
-                  totalResults: v2 ? v2.totalResults : base.totalResults,
+                  crisisLines: {
+                    pinned: crisis.pinned,
+                    all: crisis.lines.length,
+                  },
+                  totalResults:
+                    v2 && data ? shownTotalOf(data) : base.totalResults,
                   isTotalCapped: v2 ? false : base.isTotalCapped,
                   filters: facets ?? base.filters,
                   pinsQuery: active ? v2PinsQuery : base.pinsQuery,

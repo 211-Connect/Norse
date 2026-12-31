@@ -12,13 +12,18 @@ export const crisisDeclineChanges = (urgency: string | null) => ({
   ...(urgency === 'U-0' && { urgency: null }),
 });
 
-export function useCrisis() {
+export function useCrisisView() {
   const { data, isPlaceholderData } = useV2Search();
   const { crisis, params } = useV2Url();
-  const { write } = useV2Navigate();
   const emergencyQ = emergencyQuestionOf(data);
   const urgency = params.get('urgency');
   const view = crisisViewOf(emergencyQ, urgency, crisis, isPlaceholderData);
+  return { view, emergencyQ, urgency, crisis };
+}
+
+export function useCrisis() {
+  const { view, emergencyQ, urgency, crisis } = useCrisisView();
+  const { write } = useV2Navigate();
   const left = crisisWasLeft(emergencyQ, crisis);
   const leave = () => write(crisisDeclineChanges(urgency), undefined, true);
   return { view, left, emergencyQ, leave };

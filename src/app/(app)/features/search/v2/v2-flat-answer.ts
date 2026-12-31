@@ -52,6 +52,7 @@ export type V2FlatResult = {
   group_size?: number;
   group_total?: number;
   crisis_pin?: true;
+  in_results?: boolean;
 };
 
 type FlatAnswer = Omit<V2Response, 'search' | 'clarification' | 'crisis_more'> &
@@ -143,6 +144,7 @@ export const legacyHitOf = (result: V2FlatResult): V2Hit => ({
     group_size: result.group_size,
     group_total: result.group_total,
     crisis_pin: result.crisis_pin,
+    in_results: result.in_results,
     distance_miles: result.distance_miles,
     sort: result.sort,
   }),
