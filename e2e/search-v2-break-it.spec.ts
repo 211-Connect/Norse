@@ -400,12 +400,6 @@ for (const viewport of [
         page.getByRole('button', { name: /^(sort and )?filter \(2\)$/i }),
       ).toBeVisible();
     });
-      await expect(option(firstLabel)).toHaveAttribute('data-state', 'checked');
-      await expect(option(secondLabel)).toHaveAttribute(
-        'data-state',
-        'unchecked',
-      );
-    });
   });
 }
 
