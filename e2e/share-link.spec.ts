@@ -5,6 +5,7 @@ import {
   goHome,
   isSearchResourceDetailUrl,
   isSearchResultsListUrl,
+  isV2SearchEnabled,
   openShareDialogAndGetShortUrl,
   openShortUrlInNewPage,
   performSearch,
@@ -36,6 +37,20 @@ async function openReportAndGetReferringUrl(page: Page): Promise<string> {
   const referringUrl = new URL(form.url()).searchParams.get('referring_url');
   await form.close();
   return referringUrl ?? '';
+}
+
+async function searchAgainOnResults(page: Page, query: string) {
+  if (!isV2SearchEnabled()) {
+    await performSearch(page, {
+      query,
+      query_label: query,
+      query_type: 'text',
+    });
+    return;
+  }
+  const input = page.getByTestId('search-inline-input');
+  await input.fill(query);
+  await input.press('Enter');
 }
 
 test.describe('Share Link Feature (Anonymous)', () => {
@@ -110,11 +125,7 @@ test.describe('Share Link Feature (Anonymous)', () => {
     await closeShareDialog(page);
     expect(await openReportAndGetReferringUrl(page)).toContain('query=food');
 
-    await performSearch(page, {
-      query: 'shelter',
-      query_label: 'shelter',
-      query_type: 'text',
-    });
+    await searchAgainOnResults(page, 'shelter');
     await expectPageUrl(page, (url) => url.href.includes('query=shelter'));
 
     expect(await openReportAndGetReferringUrl(page)).toContain('query=shelter');
