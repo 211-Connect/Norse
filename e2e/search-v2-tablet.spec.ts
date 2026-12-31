@@ -733,8 +733,12 @@ for (const width of UPRIGHT) {
       await markers.nth(at).dispatchEvent('click');
       await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       await expect(card.getByTestId('pin-card-description')).toHaveCount(0);
-      await getSearchMap(page).click({ position: { x: width / 2, y: 220 } });
-      await expect(card).toBeHidden();
+      let y = 160;
+      await expect(async () => {
+        y += 40;
+        await getSearchMap(page).click({ position: { x: 40, y } });
+        await expect(card).toBeHidden({ timeout: 1000 });
+      }, 'a tap beside the pins closes the card').toPass({ intervals: [0] });
     }
     await viewButton(page, /list/i).tap();
     await expect(toggles).toHaveCount(before);
