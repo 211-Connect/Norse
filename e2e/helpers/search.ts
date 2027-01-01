@@ -443,6 +443,19 @@ export function getLocationBelowSearch(page: Page) {
     .first();
 }
 
+/** A server-rendered element shows before React answers it; a tap in between does nothing. */
+export async function waitUntilAnswering(element: Locator) {
+  await expect
+    .poll(
+      () =>
+        element.evaluate((node) =>
+          Object.keys(node).some((key) => key.startsWith('__reactProps')),
+        ),
+      { timeout: SEARCH_NAV_TIMEOUT_MS },
+    )
+    .toBe(true);
+}
+
 /**
  * Clicks `button` until the search dialog opens, and returns the dialog. The
  * results page is server-rendered, so its buttons show before React hydrates
