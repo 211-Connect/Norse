@@ -4,7 +4,11 @@ import { baseURL } from '../../playwright.config';
 import { getCurrentTenant } from '../fixtures/tenants';
 import { isV2SearchEnabled } from './live-config';
 import { LOCALE } from './navigation';
-import { SEARCH_NAV_TIMEOUT_MS } from '../timeouts';
+import {
+  PRESENCE_PROBE_TIMEOUT_MS,
+  SEARCH_NAV_TIMEOUT_MS,
+  UI_SHELL_TIMEOUT_MS,
+} from '../timeouts';
 
 export function v2Url(path: string, params: Record<string, string> = {}) {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -45,8 +49,15 @@ async function shownMatchesTrigger(page: Page) {
 }
 
 export async function pickFromMatches(page: Page, entry: RegExp) {
-  await (await shownMatchesTrigger(page)).click();
-  await page.getByRole('option', { name: entry }).click();
+  const trigger = await shownMatchesTrigger(page);
+  const option = page.getByRole('option', { name: entry });
+  await expect(async () => {
+    if (!(await option.isVisible())) {
+      await trigger.click({ timeout: PRESENCE_PROBE_TIMEOUT_MS });
+    }
+    await expect(option).toBeVisible({ timeout: PRESENCE_PROBE_TIMEOUT_MS });
+  }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
+  await option.click();
 }
 
 export async function matchesEntries(page: Page) {

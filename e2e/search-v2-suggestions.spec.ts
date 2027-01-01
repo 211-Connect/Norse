@@ -7,10 +7,11 @@ import {
 } from './fixtures/tenants';
 import {
   expect,
-  getSearchMap,
   getFilterContainer,
+  getSearchMap,
   isLocationRequired,
   LOCALE,
+  settledBox,
   test,
 } from './helpers';
 import {
@@ -94,22 +95,6 @@ async function settledTop(locator: Locator) {
     )
     .toBe(true);
   return previous;
-}
-
-async function settledBox(locator: Locator) {
-  let previous = '';
-  await expect
-    .poll(
-      async () => {
-        const current = JSON.stringify(await locator.boundingBox());
-        const stable = current === previous;
-        previous = current;
-        return stable;
-      },
-      { intervals: [250] },
-    )
-    .toBe(true);
-  return (await locator.boundingBox())!;
 }
 
 async function settledScrollTop(list: Locator) {

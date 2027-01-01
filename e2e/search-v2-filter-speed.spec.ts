@@ -7,6 +7,7 @@ import {
   LOCALE,
   openFilterGroups,
   openFilters,
+  settledBox,
   test,
 } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
@@ -140,6 +141,7 @@ for (const viewport of [
         boxes.map((box) => JSON.stringify(box.getBoundingClientRect())),
       );
     await expect(loadingNames).toHaveCount(0);
+    await settledBox(options.nth(0));
     const before = await places();
 
     await page.route('**/api/v2-search**', async (route) => {

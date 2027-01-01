@@ -18,6 +18,7 @@ export * from './live-config';
 export * from './map';
 export * from './navigation';
 export * from './search';
+export * from './settled-box';
 export * from './share';
 export * from './url';
 

@@ -11,7 +11,11 @@ import {
   test,
   waitForSearchResultsSettled,
 } from './helpers';
-import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
+import {
+  PRESENCE_PROBE_TIMEOUT_MS,
+  SEARCH_NAV_TIMEOUT_MS,
+  UI_SHELL_TIMEOUT_MS,
+} from './timeouts';
 
 /**
  * v2 results on a tablet (768 to 1279 px, by width only). Skips for tenants
@@ -71,6 +75,13 @@ const visible = (page: Page, testId: string) =>
 const results = (page: Page) => page.locator('#search-container');
 const viewButton = (page: Page, name: RegExp) =>
   page.getByTestId('results-view-toggle').getByRole('button', { name });
+const openMap = (page: Page) =>
+  expect(async () => {
+    await viewButton(page, /map/i).tap({ timeout: PRESENCE_PROBE_TIMEOUT_MS });
+    await expect(getSearchMap(page)).toBeVisible({
+      timeout: PRESENCE_PROBE_TIMEOUT_MS,
+    });
+  }).toPass({ timeout: UI_SHELL_TIMEOUT_MS });
 const toolbarButtons = (page: Page): Locator[] => [
   visible(page, 'matches-select'),
   page
@@ -875,7 +886,7 @@ for (const width of [390, ...UPRIGHT]) {
     page,
   }) => {
     await openResults(page, width);
-    await viewButton(page, /map/i).tap();
+    await openMap(page);
     const tapped = await tapLowestPin(page);
     await page.mouse.move(0, 0);
     await expectPinClearOfCard(page);
@@ -894,7 +905,7 @@ for (const width of UPRIGHT) {
     page,
   }) => {
     await openResults(page, width);
-    await viewButton(page, /map/i).tap();
+    await openMap(page);
     await tapLowestPin(page);
     const card = page.getByTestId('pin-card');
     await card.locator('[data-card-toggle]').tap();
@@ -954,7 +965,7 @@ for (const width of [390, 834]) {
       page,
     }) => {
       await openResults(page, width);
-      await viewButton(page, /map/i).tap();
+      await openMap(page);
       await tapLowestPin(page);
       await page.mouse.move(0, 0);
       await page.waitForTimeout(1500);
@@ -1094,7 +1105,7 @@ async function openPlace(
     waitUntil: 'domcontentloaded',
   });
   await waitForSearchResultsSettled(page);
-  if (width < 768) await viewButton(page, /^Map$/).click();
+  if (width < 768) await openMap(page);
 }
 
 const sentence = (page: Page) =>
