@@ -772,7 +772,7 @@ for (const width of UPRIGHT) {
   // A person who taps the same pin again wants its card out of the way.
   test(`${width}: a second tap on a pin closes its card`, async ({ page }) => {
     await openResults(page, width);
-    await viewButton(page, /map/i).tap();
+    await openMap(page);
     const pin = getSearchMap(page).locator('.custom-marker').first();
     const card = page.getByTestId('pin-card');
     await expect(pin).toBeVisible();
