@@ -10,7 +10,6 @@ import {
   scrollToListEnd,
   test,
   waitForSearchResultsSettled,
-  waitUntilAnswering,
 } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
@@ -59,9 +58,6 @@ async function openResults(
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
   }
-  await waitUntilAnswering(
-    place ? page.getByTestId('results-view-toggle') : box(page),
-  );
 }
 
 const box = (page: Page) => page.getByTestId('search-inline-input');

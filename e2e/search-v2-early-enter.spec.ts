@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, test, waitUntilAnswering } from './helpers';
+import { expect, LOCALE, test } from './helpers';
 import { KEYBOARD_UI_STABILITY_MS, SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** A search typed before the results page is ready still starts. */
@@ -53,7 +53,11 @@ async function typeBeforeReady(page: Page) {
 }
 
 const ready = (page: Page) =>
-  waitUntilAnswering(page.getByTestId('search-inline-input'));
+  page.waitForFunction(() =>
+    Object.keys(
+      document.querySelector('[data-testid="search-inline-input"]') ?? {},
+    ).some((key) => key.startsWith('__reactProps')),
+  );
 
 async function expectSearchFor(page: Page, query: string) {
   await expect(page).toHaveURL(
