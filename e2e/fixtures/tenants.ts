@@ -330,8 +330,16 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     },
     testLocation: 'Richmond',
     v2Places: {
-      city: { location: 'Richmond, Virginia', coords: '-77.436,37.5407' },
-      town: { location: 'Roanoke, Virginia', coords: '-79.9414,37.271' },
+      city: {
+        location: 'Richmond, Virginia',
+        coords: '-77.436,37.5407',
+        region: 'place:5167000',
+      },
+      town: {
+        location: 'Roanoke, Virginia',
+        coords: '-79.9414,37.271',
+        region: 'place:5168000',
+      },
     },
     baseUrl: {
       dev: 'https://dev-va211.c211.io',
@@ -519,8 +527,16 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     taxonomy: { code: 'BD-1800.2000', label: 'Food Pantries' },
     testLocation: 'Warrenville',
     v2Places: {
-      city: { location: 'Wheaton, Illinois', coords: '-88.107,41.8661' },
-      town: { location: 'Warrenville, Illinois', coords: '-88.1734,41.8178' },
+      city: {
+        location: 'Wheaton, Illinois',
+        coords: '-88.107,41.8661',
+        region: 'place:1781048',
+      },
+      town: {
+        location: 'Warrenville, Illinois',
+        coords: '-88.1734,41.8178',
+        region: 'place:1779085',
+      },
     },
     baseUrl: {
       dev: 'https://dev-dupage211.c211.io',
