@@ -28,13 +28,10 @@ function resultsUrl(): string {
 async function openMapView(page: Page) {
   await page.goto(resultsUrl(), { waitUntil: 'domcontentloaded' });
   const toggle = page.getByTestId('results-view-toggle');
-  test.skip(
-    !(await toggle
-      .waitFor({ timeout: UI_SHELL_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false)),
-    'tenant has no v2 search results at this width',
-  );
+  await expect(
+    toggle,
+    'v2 search is on for this site, but this control is missing',
+  ).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
   await expect(async () => {
     await toggle.getByRole('button', { name: 'Map' }).click();
     await expect(page.getByTestId('search-map')).toBeVisible({ timeout: 3000 });

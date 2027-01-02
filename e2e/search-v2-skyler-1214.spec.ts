@@ -1,17 +1,17 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, test } from './helpers';
+import { cardLayoutShows, siteTown, expect, LOCALE, test } from './helpers';
 
 /** Skips for tenants without v2. */
 
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 900 };
-const RESULTS = {
+const results = () => ({
   query: 'food and rent',
-  coords: '-122.33,47.60',
+  coords: siteTown().coords,
   distance: '10',
-};
+});
 
 async function open(page: Page, path: string, params: Record<string, string>) {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -36,19 +36,27 @@ for (const viewport of [DESKTOP, PHONE]) {
     test('a card follows the tenant card layout and states the distance once', async ({
       page,
     }) => {
-      await open(page, 'search', RESULTS);
+      await open(page, 'search', results());
       await skipUnlessV2(page);
-      const card = page
+      const fields = ['resourceName', 'address', 'phone', 'website'].filter(
+        cardLayoutShows,
+      );
+      const located = page
         .locator('[data-component-id="address"]')
         .filter({ visible: true, hasText: /\d\s*mi\b/ })
-        .first()
         .locator('xpath=ancestor::*[@id][1]');
+      const card = (
+        fields.includes('website')
+          ? located.filter({
+              has: page.locator('[data-component-id="website"]'),
+            })
+          : located
+      ).first();
       const ids = await card
         .locator('[data-component-id]')
         .evaluateAll((items) =>
           items.map((item) => item.getAttribute('data-component-id')),
         );
-      const fields = ['resourceName', 'address', 'phone', 'website'];
       expect(ids.filter((id) => fields.includes(id ?? ''))).toEqual(fields);
       await expect(card.locator('[data-component-id="address"]')).toContainText(
         /mi/,
@@ -61,7 +69,7 @@ for (const viewport of [DESKTOP, PHONE]) {
     test('card buttons stack on a narrow card and keep their labels', async ({
       page,
     }) => {
-      await open(page, 'search', RESULTS);
+      await open(page, 'search', results());
       await skipUnlessV2(page);
       const buttons = page
         .locator('[data-component-id="actionButtons"] .grid > *')
@@ -89,7 +97,7 @@ for (const viewport of [DESKTOP, PHONE]) {
     test('a virtual card says Virtual once, in blue, and has no Virtual button', async ({
       page,
     }) => {
-      await open(page, 'search', { ...RESULTS, query: 'online counseling' });
+      await open(page, 'search', { ...results(), query: 'online counseling' });
       await skipUnlessV2(page);
       const cards = page
         .locator('[data-component-id="actionButtons"]')
@@ -129,7 +137,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       page,
     }) => {
       await open(page, 'search', {
-        ...RESULTS,
+        ...results(),
         unanswered: 'N-FOD-01,N-FOD-02,N-FOD-03,N-FOD-04,N-FOD-05,N-FOD-06',
       });
       await skipUnlessV2(page);
@@ -155,7 +163,7 @@ for (const viewport of [DESKTOP, PHONE]) {
     test('the focused search box never covers the question', async ({
       page,
     }) => {
-      await open(page, 'search', RESULTS);
+      await open(page, 'search', results());
       await skipUnlessV2(page);
       const question = page
         .locator('[data-question]')
@@ -191,7 +199,7 @@ for (const viewport of [DESKTOP, PHONE]) {
     test('the search box contracts from its open height, never from zero', async ({
       page,
     }) => {
-      await open(page, 'search', RESULTS);
+      await open(page, 'search', results());
       await skipUnlessV2(page);
       const input = page.getByTestId('search-inline-input');
       await input.click();
@@ -238,7 +246,7 @@ test.describe('v2 question motion at 1280px', () => {
       };
       requestAnimationFrame(sample);
     });
-    await open(page, 'search', RESULTS);
+    await open(page, 'search', results());
     await skipUnlessV2(page);
     await page.waitForTimeout(1500);
     const frames = await page.evaluate(
@@ -252,7 +260,7 @@ test.describe('v2 question motion at 1280px', () => {
   test('the sticky question header slides under the results bar', async ({
     page,
   }) => {
-    await open(page, 'search', RESULTS);
+    await open(page, 'search', results());
     await skipUnlessV2(page);
     const covered = await page.evaluate(async () => {
       let node: HTMLElement | null = document.querySelector(
@@ -352,7 +360,7 @@ test.describe('v2 question bar motion at 1280', () => {
   test('collapse and expand never move the results against the change', async ({
     page,
   }) => {
-    await open(page, 'search', RESULTS);
+    await open(page, 'search', results());
     await skipUnlessV2(page);
     await page.waitForTimeout(1500);
     const frames = await sample(page);
@@ -372,7 +380,7 @@ test.describe('v2 sign-off fixes on the phone map', () => {
   test.setTimeout(120_000);
 
   test('the map view has a menu button', async ({ page }) => {
-    await open(page, 'search', RESULTS);
+    await open(page, 'search', results());
     await skipUnlessV2(page);
     await page.getByText('Map', { exact: true }).first().click();
     await page.getByTestId('map-menu-button').click();

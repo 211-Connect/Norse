@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 import { baseURL } from '../../playwright.config';
-import { getCurrentTenant } from '../fixtures/tenants';
+import { getCurrentTenant, V2_API_SITES } from '../fixtures/tenants';
 import { isV2SearchEnabled } from './live-config';
 import { LOCALE } from './navigation';
 import { SEARCH_NAV_TIMEOUT_MS } from '../timeouts';
@@ -20,6 +20,37 @@ export const SEATTLE = {
   coords: '-122.3321,47.6062',
   region: 'place:5363000',
 };
+
+function currentV2Site() {
+  const { key } = getCurrentTenant();
+  const site = V2_API_SITES.find((each) => each.key === key);
+  if (!site) throw new Error(`No v2 places for ${key} in V2_API_SITES`);
+  return site;
+}
+
+export function siteTown() {
+  const [town] = currentV2Site().towns;
+  return {
+    location: town.label,
+    coords: town.coords!.join(),
+    region: town.regionId!,
+  };
+}
+
+export function siteTownPoint(): [number, number] {
+  return currentV2Site().towns[0].coords!;
+}
+
+export function sitePersonPoint(): [number, number] {
+  return currentV2Site().person.coords!;
+}
+
+export function sitePerson() {
+  return {
+    location: currentV2Site().person.label,
+    coords: sitePersonPoint().join(),
+  };
+}
 
 export function hasWashingtonV2Data() {
   return isV2SearchEnabled() && getCurrentTenant().key === 'WA';

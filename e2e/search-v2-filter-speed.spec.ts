@@ -1,7 +1,8 @@
 import type { Page, Request } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, openFilterGroups, test } from './helpers';
+import { hasFacetsForCurrentTenant } from './fixtures/tenants';
+import { expect, LOCALE, openFilterGroups, siteTown, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /**
@@ -11,7 +12,7 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
  * Skips for tenants without v2.
  */
 
-const PLACE = 'location=Seattle&coords=-122.3321,47.6062';
+const PLACE = new URLSearchParams(siteTown()).toString();
 
 function searchUrl(params: string): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -50,25 +51,21 @@ for (const viewport of [
     test('a filter click is fetched by the browser and wastes no calls', async ({
       page,
     }) => {
+      test.skip(
+        !hasFacetsForCurrentTenant(),
+        'No filters configured for this tenant',
+      );
       await page.route(/^(tel|sms):/, (route) => route.abort());
       await page.goto(searchUrl(`query=food&${PLACE}`));
-      test.skip(
-        !(await page
-          .getByTestId('search-inline-input')
-          .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
-          .then(() => true)
-          .catch(() => false)),
-        'tenant has no v2 search',
-      );
-      const openFilters = page.getByRole('button', {
-        name: /^(sort and )?filter$/i,
-      });
+      await expect(
+        page.getByTestId('search-inline-input'),
+        'v2 search is on for this site, but this control is missing',
+      ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       const options = page.locator('button[role=checkbox]:visible');
-      await expect(async () => {
-        if (await openFilters.isVisible()) await openFilters.click();
-        await openFilterGroups(page);
-        await expect(options.nth(0)).toBeVisible({ timeout: 3000 });
-      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await openFilterGroups(page);
+      await expect(options.nth(0)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
       await expect(async () => {
         expect((await cardIds(page)).length).toBeGreaterThan(0);
       }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });

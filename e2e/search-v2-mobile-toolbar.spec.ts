@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, test } from './helpers';
+import { siteTown, expect, LOCALE, openFilters, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /**
@@ -15,23 +15,20 @@ const tenant = getCurrentTenant();
 
 async function openResults(page: Page) {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+  const { location, coords } = siteTown();
   const query = new URLSearchParams({
     query: tenant.broadQuery,
     needs: 'N-FOD-01',
-    location: 'Seattle, Washington',
-    coords: '-122.3321,47.6062',
+    location,
+    coords,
   });
   await page.goto(new URL(`${LOCALE}/search?${query}`, base).href, {
     waitUntil: 'domcontentloaded',
   });
-  test.skip(
-    !(await page
-      .getByTestId('results-bar')
-      .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false)),
-    'tenant has no v2 search',
-  );
+  await expect(
+    page.getByTestId('results-bar'),
+    'v2 search is on for this site, but this control is missing',
+  ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
 }
 
 const toolbar = (page: Page) => page.locator('#search-container');
@@ -57,9 +54,9 @@ test.describe('v2 results toolbar at 390px', () => {
     await expect(sortButton(page)).toHaveCount(0);
     await expect(printButton(page)).toBeHidden();
     await expect(shareButton(page)).toBeHidden();
-    await filterButton(page).click();
+    const sheet = await openFilters(page);
     await expect(
-      page.getByRole('dialog').getByRole('combobox', { name: /sort by/i }),
+      sheet.getByRole('combobox', { name: /sort by/i }),
     ).toBeVisible();
   });
 

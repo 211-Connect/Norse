@@ -5,6 +5,7 @@ import {
   getSearchMap,
   getSearchMapNumber,
   LOCALE,
+  siteTown,
   test,
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
@@ -30,9 +31,9 @@ function searchUrl(): string {
   const url = new URL(`${LOCALE}/search`, base);
   url.searchParams.set('query', 'homeless');
   url.searchParams.set('query_type', 'text');
-  url.searchParams.set('location', 'Seattle');
-  url.searchParams.set('coords', '-122.3321,47.6062');
-  url.searchParams.set('region', 'place:5363000');
+  for (const [key, value] of Object.entries(siteTown())) {
+    url.searchParams.set(key, value);
+  }
   url.searchParams.set('needs', 'N-HOU-01');
   return url.href;
 }

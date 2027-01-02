@@ -6,6 +6,7 @@ import {
   expect,
   getSearchMap,
   LOCALE,
+  siteTown,
   test,
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
@@ -25,13 +26,20 @@ async function openResults(page: Page) {
   const url = new URL(`${LOCALE}/search`, base);
   url.searchParams.set('query', tenant.broadQuery);
   url.searchParams.set('query_type', 'text');
-  url.searchParams.set('location', 'Seattle');
-  url.searchParams.set('coords', '-122.3321,47.6062');
+  const { location, coords } = siteTown();
+  url.searchParams.set('location', location);
+  url.searchParams.set('coords', coords);
+  url.searchParams.set('relevance_cutoff', 'loose');
   await page.goto(url.href);
   await waitForSearchResultsSettled(page);
 }
 
 const cards = (page: Page) => page.locator('[data-search-result] [id]:visible');
+
+const cardAddresses = (page: Page) =>
+  cards(page)
+    .locator('[data-component-id="address"]')
+    .filter({ hasText: /\d\s*mi\b/ });
 
 const results = (page: Page) => page.locator('[data-search-result]');
 
@@ -112,12 +120,15 @@ test.describe('v2 results: Matches count and calm map', () => {
     page,
   }) => {
     await openMappedResults(page);
-    await cards(page).nth(SCROLLED_CARDS).hover();
+    const located = await cardAddresses(page).count();
+    const address = cardAddresses(page).nth(Math.floor(located / 2));
+    await address.evaluate((element) =>
+      element.scrollIntoView({ block: 'center' }),
+    );
+    await address.hover();
     await page.waitForTimeout(LONGER_THAN_REST_MS);
     expect(await moves(page)).toBe(0);
-    await cards(page)
-      .nth(SCROLLED_CARDS)
-      .click({ position: { x: 4, y: 4 } });
+    await address.click();
     await expect.poll(() => moves(page)).toBeGreaterThan(0);
   });
 });

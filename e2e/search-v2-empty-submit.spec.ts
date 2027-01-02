@@ -7,6 +7,7 @@ import {
   type PointPick,
 } from './fixtures/tenants';
 import { expect, isV2SearchEnabled, LOCALE, test } from './helpers';
+import { openSearchBox } from './helpers/search-box';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** Skips for tenants without the v2 landing page. */
@@ -141,15 +142,15 @@ for (const width of [390, 1280]) {
       const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
       const topicUrl = new URL(`${LOCALE}/${topic!.topicSlug}`, base);
       await page.goto(topicUrl.href, { waitUntil: 'networkidle' });
-      const input = page.getByTestId('search-inline-input');
-      await expect(input).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      const topicPath = new URL(page.url()).pathname;
+      const input = await openSearchBox(page);
       await input.fill('');
       await pickPlaceInBox(page, areas.city!);
       await expect(
         page.getByRole('option', { name: areas.city!.suggestion, exact: true }),
       ).toHaveCount(0);
       await page.waitForTimeout(3_000);
-      expect(new URL(page.url()).pathname).toBe(topicUrl.pathname);
+      expect(new URL(page.url()).pathname).toBe(topicPath);
     });
   });
 }

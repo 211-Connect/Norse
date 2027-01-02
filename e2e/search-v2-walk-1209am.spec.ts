@@ -1,7 +1,16 @@
 import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
-import { getCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
+import {
+  getCurrentTenant,
+  hasFacetsForCurrentTenant,
+} from './fixtures/tenants';
+import {
+  expect,
+  LOCALE,
+  siteTown,
+  test,
+  waitForSearchResultsSettled,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** Walk notes 12-09 am: rank numbers, jump to top, filter chevrons, 911/988 help, load more. */
@@ -36,8 +45,10 @@ function searchUrl(page?: number): string {
   const url = new URL(`${LOCALE}/search`, base);
   url.searchParams.set('query', tenant.broadQuery);
   url.searchParams.set('query_type', 'text');
-  url.searchParams.set('location', 'Seattle');
-  url.searchParams.set('coords', '-122.3321,47.6062');
+  const { location, coords } = siteTown();
+  url.searchParams.set('location', location);
+  url.searchParams.set('coords', coords);
+  url.searchParams.set('relevance_cutoff', 'loose');
   if (page) url.searchParams.set('page', String(page));
   return url.href;
 }
@@ -209,6 +220,10 @@ test.describe('v2 results: walk notes 12-09', () => {
     await expect(
       page.getByTestId('filter-group-toggle').filter({ visible: true }),
     ).toHaveCount(0);
+    test.skip(
+      !hasFacetsForCurrentTenant(),
+      'No filters configured for this tenant',
+    );
     await page.getByRole('button', { name: /^filter$/i }).click();
     await expect(
       page.locator('button[role=checkbox]:visible').first(),

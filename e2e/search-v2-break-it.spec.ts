@@ -1,12 +1,20 @@
 import { baseURL } from '../playwright.config';
 import type { Page } from '@playwright/test';
 
-import { expect, LOCALE, openFilterGroups, test } from './helpers';
+import { hasFacetsForCurrentTenant } from './fixtures/tenants';
+import {
+  closeFilters,
+  expect,
+  LOCALE,
+  openFilterGroups,
+  siteTown,
+  test,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** Bugs found by the v2 break-it sweep. Skips for tenants without v2. */
 
-const PLACE = 'location=Seattle&coords=-122.3321,47.6062';
+const PLACE = new URLSearchParams(siteTown()).toString();
 
 function searchUrl(params: string): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
@@ -15,14 +23,10 @@ function searchUrl(params: string): string {
 
 test.beforeEach(async ({ page }) => {
   await page.goto(searchUrl(`query=food&${PLACE}`));
-  test.skip(
-    !(await page
-      .getByTestId('search-inline-input')
-      .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
-      .then(() => true)
-      .catch(() => false)),
-    'tenant has no v2 search',
-  );
+  await expect(
+    page.getByTestId('search-inline-input'),
+    'v2 search is on for this site, but this control is missing',
+  ).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
 });
 
 test.describe('at 1280px', () => {
@@ -82,7 +86,7 @@ test('a second search sent during a slow first one wins', async ({ page }) => {
   await page.waitForLoadState('networkidle');
   await page.route(/\/search\?|api\/v2-search/, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 3000));
-    await route.continue();
+    await route.fallback();
   });
   const input = page.getByTestId('search-inline-input');
   await input.fill('rent help');
@@ -125,7 +129,9 @@ test('a place that matches nothing keeps the results and says so', async ({
   await expect(page.getByText('We could not find that place.')).toBeVisible({
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
-  expect(page.url()).toContain('location=Seattle');
+  expect(page.url()).toContain(
+    new URLSearchParams({ location: siteTown().location }).toString(),
+  );
 });
 
 test('Search after an unknown typed place shows the alert every time', async ({
@@ -146,7 +152,9 @@ test('Search after an unknown typed place shows the alert every time', async ({
     await expect(field).toBeFocused();
     await page.getByTestId('search-inline-input').focus();
   }
-  expect(page.url()).toContain('location=Seattle');
+  expect(page.url()).toContain(
+    new URLSearchParams({ location: siteTown().location }).toString(),
+  );
 });
 
 test('every phone link on the results page is a well-formed tel: link', async ({
@@ -192,6 +200,9 @@ test('share still gives a link when the short link service fails', async ({
   page,
 }) => {
   await page.goto(searchUrl(`query=food&${PLACE}`));
+  await page.route('**/*', (route) =>
+    route.request().headers()['next-action'] ? route.abort() : route.fallback(),
+  );
   await expect(async () => {
     await page.getByTestId('share-btn').click();
     await expect(page.getByTestId('share-dialog')).toBeVisible({
@@ -210,7 +221,11 @@ test('card actions stack in at most two readable rows on a phone', async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(searchUrl(`query=food&${PLACE}`));
-  const card = page.locator('[data-search-result]:visible').first();
+  const card = page
+    .locator('[data-search-result]:visible')
+    .filter({ has: page.getByRole('link', { name: /directions/i }) })
+    .filter({ has: page.getByRole('link', { name: /^Call\b/ }) })
+    .first();
   const call = card.getByRole('link', { name: /^Call\b/ });
   await expect(call).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
   await expect(card.getByRole('link', { name: /directions/i })).toBeVisible();
@@ -218,13 +233,13 @@ test('card actions stack in at most two readable rows on a phone', async ({
   await expect(async () => {
     expect(await actionLinks.count()).toBeGreaterThanOrEqual(3);
   }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  const boxes: { x: number; y: number; width: number; height: number }[] = [];
-  for (const link of await actionLinks.all()) {
-    await expect(link).toBeVisible();
-    const box = await link.boundingBox();
-    expect(box, 'an action link has no layout box').not.toBeNull();
-    boxes.push(box!);
-  }
+  for (const link of await actionLinks.all()) await expect(link).toBeVisible();
+  const boxes = await actionLinks.evaluateAll((links) =>
+    links.map((link) => {
+      const { x, y, width, height } = link.getBoundingClientRect();
+      return { x, y, width, height };
+    }),
+  );
   expect(
     new Set(boxes.map((box) => Math.round(box.y))).size,
   ).toBeLessThanOrEqual(2);
@@ -296,6 +311,10 @@ for (const viewport of [
     test('a second filter click while the first loads keeps both', async ({
       page,
     }) => {
+      test.skip(
+        !hasFacetsForCurrentTenant(),
+        'No filters configured for this tenant',
+      );
       await page.route(/^(tel|sms):/, (route) => route.abort());
       await page.route('**/*', async (route) => {
         if (
@@ -306,15 +325,11 @@ for (const viewport of [
         }
         await route.fallback();
       });
-      const openFilters = page.getByRole('button', {
-        name: /^(sort and )?filter$/i,
-      });
       const options = page.locator('button[role=checkbox]:visible');
-      await expect(async () => {
-        if (await openFilters.isVisible()) await openFilters.click();
-        await openFilterGroups(page);
-        await expect(options.nth(1)).toBeVisible({ timeout: 3000 });
-      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await openFilterGroups(page);
+      await expect(options.nth(1)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
 
       const labelOf = (index: number) =>
         options.nth(index).locator('xpath=ancestor::div[1]/label').innerText();
@@ -350,18 +365,15 @@ for (const viewport of [
     test('Back after a second filter click unticks only the second', async ({
       page,
     }) => {
-      const openFilters = page.getByRole('button', {
-        name: /^(sort and )?filter$/i,
-      });
+      test.skip(
+        !hasFacetsForCurrentTenant(),
+        'No filters configured for this tenant',
+      );
       const options = page.locator('button[role=checkbox]:visible');
-      const groupToggle = page
-        .locator('[data-testid="filter-group-toggle"]:visible')
-        .first();
-      await expect(async () => {
-        if (await openFilters.isVisible()) await openFilters.click();
-        else if (!(await options.count())) await groupToggle.click();
-        await expect(options.nth(1)).toBeVisible({ timeout: 3000 });
-      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await openFilterGroups(page);
+      await expect(options.nth(1)).toBeVisible({
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      });
 
       const labelOf = (index: number) =>
         options.nth(index).locator('xpath=ancestor::div[1]/label').innerText();
@@ -386,10 +398,12 @@ for (const viewport of [
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
 
+      await closeFilters(page);
       await page.goBack();
       await expect(() => expect(filterKeys()).toHaveLength(1)).toPass({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
+      await openFilterGroups(page);
       await expect(option(firstLabel)).toHaveAttribute('data-state', 'checked');
       await expect(option(secondLabel)).toHaveAttribute(
         'data-state',
@@ -414,7 +428,7 @@ for (const viewport of [
       let down = true;
       await page.route('**/api/v2-search?**', async (route) => {
         if (down) await route.fulfill({ status: 500, body: '{}' });
-        else await route.continue();
+        else await route.fallback();
       });
       const input = page.getByTestId('search-inline-input');
       await input.fill('dentist');

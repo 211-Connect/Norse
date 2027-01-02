@@ -1,16 +1,14 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, test } from './helpers';
+import { expect, hasWashingtonV2Data, LOCALE, siteTown, test } from './helpers';
 import { ASYNC_UI_TIMEOUT_MS, SEARCH_NAV_TIMEOUT_MS } from './timeouts';
-
-const SEATTLE =
-  'location=Seattle%2C+Washington%2C+United+States&coords=-122.330286%2C47.603243&region=place%3A5363000&sllc=1';
 
 function resultsUrl(extra: string): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+  const place = new URLSearchParams(siteTown()).toString();
   return new URL(
-    `${LOCALE}/search?query=i+need+help&query_type=hybrid&${SEATTLE}&${extra}`,
+    `${LOCALE}/search?query=i+need+help&query_type=hybrid&${place}&sllc=1&${extra}`,
     base,
   ).href;
 }
@@ -70,6 +68,10 @@ test.describe('v2 need tabs: click switches and default tab', () => {
   test('F15: picks in 2+ areas open on Matches all needs when it shows', async ({
     page,
   }) => {
+    test.skip(
+      !hasWashingtonV2Data(),
+      'needs the Washington v2 data: more than 10 services that match all needs',
+    );
     await openTabs(page, 'needs=N-LEG%2CN-LRN%2CN-ACC');
     await expect(selectedTab(page)).toContainText(/All needs/);
   });
