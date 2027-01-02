@@ -151,7 +151,7 @@ export function SearchPageShellV2({
               ? 'hidden'
               : cn(
                   'max-md:contents md:z-30 md:flex md:items-start md:gap-2 md:border-b md:bg-white md:px-2.5 md:py-2 md:max-lg:sticky md:max-lg:top-[var(--stuck-header,0px)] md:max-lg:flex-col md:max-lg:items-stretch lg:relative print:hidden',
-                  'max-md:[&_[data-slot=place-controls]:not([data-open])]:hidden lg:[&_[data-slot=place-controls]]:hidden',
+                  'max-md:[&_[data-slot=place-controls]:not([data-open]):not(:has([data-testid=typed-town-line]))]:hidden max-md:[&_[data-slot=place-controls]:not([data-open])_[data-testid=search-serving-sentence]]:hidden lg:[&_[data-slot=place-controls]]:hidden',
                   'group/toolbar',
                   compact && COMPACT_ROW,
                 )
@@ -184,7 +184,7 @@ export function SearchPageShellV2({
           {split && (
             <div
               ref={setLocationCardHost}
-              className="map-location-card absolute top-4 left-[calc(var(--filter-col)+50%+1rem)] z-20 w-fit max-w-[calc(50%-2rem)] lg:left-[calc(var(--filter-col)+var(--list-width)+1rem)] lg:max-w-[calc(100%-var(--filter-col)-var(--list-width)-2rem)] print:hidden"
+              className="@container pointer-events-none absolute top-4 left-[calc(var(--filter-col)+var(--list-width)+1rem)] z-20 w-[calc(100%-var(--filter-col)-var(--list-width)-4.5rem)] *:pointer-events-auto print:hidden"
               data-testid="map-location-card"
             />
           )}

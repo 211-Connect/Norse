@@ -58,7 +58,7 @@ export function EmergencyPhone({
       ref={root}
       onPointerEnter={(event) => setHovered(event.pointerType === 'mouse')}
       onPointerLeave={() => setHovered(false)}
-      className="relative shrink-0 max-md:group-has-[textarea:focus]/bar:hidden xl:group-has-[textarea:focus]/bar:hidden print:hidden"
+      className="relative shrink-0 xl:group-has-[textarea:focus]/bar:hidden print:hidden"
     >
       <Button
         type="button"

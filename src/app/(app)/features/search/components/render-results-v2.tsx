@@ -48,7 +48,7 @@ import { ClearFiltersPrompt } from './clear-filters-prompt';
 import { NoResultsCard } from './no-results-card';
 import { OrganizationLineView } from './organization-line';
 import { ResultsNoteView } from './results-note';
-import { townCorrectionOf } from '../v2/v2-typed-town';
+import { townCorrectionOf, typedTownLine } from '../v2/v2-typed-town';
 import { SpellingLine } from './spelling-line';
 import { ResultsPlaceStep, useAskedPlaceWrite } from './results-place-step';
 import { ResultsSkeleton } from './results-skeleton';
@@ -214,7 +214,6 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
     groups.length > 0 &&
     groups.every((g) => g === 'none');
 
-  const savedPlace = params.get('location');
   const note = resultsNoteOf(data, {
     weak,
     resultCount: results.length,
@@ -224,8 +223,8 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
     loading: failed,
   });
   const corrected = isPlaceholderData ? undefined : data?.corrected_query;
-  const townCorrection =
-    note?.kind === 'town' ? townCorrectionOf(note.line, corrected) : undefined;
+  const townLine = typedTownLine(data);
+  const townCorrection = townLine && townCorrectionOf(townLine, corrected);
   const orgLine = organizationLine(isPlaceholderData ? null : data, params);
   const tenantHotlines = appConfig?.search?.hotlines;
   const showsCrisisLines = emptyShowsCrisisLines(
@@ -307,14 +306,7 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
           onChange={write}
         />
       )}
-      {note && (
-        <ResultsNoteView
-          note={note}
-          savedPlace={savedPlace}
-          correction={townCorrection}
-          onChange={write}
-        />
-      )}
+      {note && <ResultsNoteView note={note} />}
       {orgLine && <OrganizationLineView line={orgLine} onChange={write} />}
       {noMatch && (
         <p
