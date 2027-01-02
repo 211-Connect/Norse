@@ -1,6 +1,10 @@
 'use client';
 
-import { MAP_TAP_THROUGH_EVENT } from '@/app/(app)/shared/lib/constants';
+import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
+import {
+  MAP_TAP_THROUGH_EVENT,
+  UPRIGHT_TABLET_QUERY,
+} from '@/app/(app)/shared/lib/constants';
 import {
   ChevronLeft,
   ChevronRight,
@@ -245,6 +249,7 @@ export function Map({
   const hoveredCardId = useAtomValue(hoveredCardIdAtom);
   const openCardId = useAtomValue(openCardIdAtom);
   const openPinPlace = useAtomValue(openPinPlaceAtom);
+  const isCardDocked = useBreakpoint(UPRIGHT_TABLET_QUERY);
   const shownCardIdRef = useRef<string | null>(null);
   // A circle is known by its place: the uploaded locations outlive a page change.
   const pointsByPlaceRef = useRef(new globalThis.Map<string, MarkerDef>());
@@ -392,7 +397,7 @@ export function Map({
       box.left + x < cardBox.right + PIN_CLEARANCE_PX &&
       box.top + y > cardBox.top - PIN_CLEARANCE_PX &&
       box.top + y < cardBox.bottom + PIN_CLEARANCE_PX;
-    if (isInView && !isCovered) return;
+    if (!isCardDocked && isInView && !isCovered) return;
     const bottom = cardBox.top - box.top;
     map.easeTo({
       center: coordinates,

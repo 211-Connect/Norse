@@ -1389,3 +1389,95 @@ for (const width of [834, 1024]) {
     });
   }
 }
+
+const UPRIGHT_SCREENS = [
+  { width: 768, height: 1024 },
+  { width: 834, height: 1112 },
+];
+const PRESSES = 10;
+
+const pinMarkOf = (page: Page, index: number) =>
+  getSearchMap(page).evaluate((map, at) => {
+    const frame = map.getBoundingClientRect();
+    const pin = map
+      .querySelectorAll('.custom-marker')
+      [at].getBoundingClientRect();
+    const selected = document.querySelectorAll('[data-selected-pixel]');
+    const [x, y] = (
+      selected[0]?.getAttribute('data-selected-pixel') ?? 'NaN,NaN'
+    )
+      .split(',')
+      .map(Number);
+    const covering = [...document.querySelectorAll('[data-map-control]')]
+      .map((control) => control.getBoundingClientRect())
+      .filter(
+        (box) =>
+          box.width > box.height &&
+          box.top + box.height / 2 < frame.top + frame.height / 2,
+      );
+    const freeTop = Math.max(frame.top, ...covering.map((box) => box.bottom));
+    const card = map.querySelector('.pin-card-popup-result');
+    const freeBottom = card?.getBoundingClientRect().top ?? frame.bottom;
+    const pinX = pin.x + pin.width / 2;
+    const pinY = pin.y + pin.height / 2;
+    return {
+      marks: selected.length,
+      fromPin: Math.round(Math.hypot(frame.x + x - pinX, frame.y + y - pinY)),
+      offAcross: Math.round(Math.abs(pinX - (frame.left + frame.width / 2))),
+      offDown: Math.round(Math.abs(pinY - (freeTop + freeBottom) / 2)),
+    };
+  }, index);
+
+const pinsInReach = (page: Page) =>
+  getSearchMap(page).evaluate((map) =>
+    [...map.querySelectorAll('.custom-marker')].flatMap((marker, index) => {
+      const box = marker.getBoundingClientRect();
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      const hit = document.elementFromPoint(x, y);
+      return hit?.classList.contains('maplibregl-canvas')
+        ? [{ index, x, y }]
+        : [];
+    }),
+  );
+
+for (const { width, height } of UPRIGHT_SCREENS) {
+  // A person goes through the pins one after the other, without closing a card in
+  // between: each press marks that pin and brings it to the middle of the map.
+  test(`map ${width}x${height}: a press from pin to pin marks the new pin and centers it`, async ({
+    page,
+  }, testInfo) => {
+    test.slow();
+    await openResults(page, width);
+    await page.setViewportSize({ width, height });
+    await openMap(page);
+    const pressed: number[] = [];
+    const wrong: string[] = [];
+    for (let press = 1; press <= PRESSES; press++) {
+      await cameraOf(page);
+      const inReach = (await pinsInReach(page)).filter(
+        (pin) => pin.index !== pressed.at(-1),
+      );
+      const target =
+        inReach.find((pin) => !pressed.includes(pin.index)) ?? inReach[0];
+      expect(target, `a pin to press at press ${press}`).toBeTruthy();
+      pressed.push(target.index);
+      await page.touchscreen.tap(target.x, target.y);
+      await page.waitForTimeout(1500);
+      await cameraOf(page);
+      const mark = await pinMarkOf(page, target.index);
+      await page.screenshot({
+        path: testInfo.outputPath(`press-${press}.png`),
+      });
+      if (
+        mark.marks !== 1 ||
+        !(mark.fromPin <= 4) ||
+        mark.offAcross > 12 ||
+        mark.offDown > 24
+      ) {
+        wrong.push(`press ${press}: ${JSON.stringify(mark)}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+}

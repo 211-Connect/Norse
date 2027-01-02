@@ -165,6 +165,9 @@ shared. The rest of this page describes v1, unless it says v2.
   (search, resource, favorites), for readers without a scroll wheel or pinch.
   Using them counts as using the map, so the rest of the circles arriving later
   doesn't refit the view.
+- **A tapped pin on an upright tablet (v2)** moves to the middle of the map left
+  above its card, which sits along the bottom. A phone, where the card hangs at
+  the pin, moves the map only when the card or the edge hides the pin.
 - **The open card's pin** stays dark blue on v2 while its card is open. A card
   over the map moves the map only when it covers that pin or the pin is out of
   view.
