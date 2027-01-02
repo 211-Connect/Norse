@@ -72,6 +72,17 @@ const showMoreControls = (page: Page) =>
   page.getByTestId('search-need-suggestions-more');
 const visibleCallLinks = (page: Page) =>
   page.getByTestId('always-on-911-link').filter({ visible: true });
+const isPhone = (page: Page) => page.viewportSize()!.width < 768;
+async function expectHelpAtHand(page: Page) {
+  if (!isPhone(page)) {
+    await expect(visibleCallLinks(page).first()).toBeVisible();
+    return;
+  }
+  await expect(
+    page.getByTestId('emergency-phone').filter({ visible: true }),
+  ).toBeVisible();
+  await expect(visibleCallLinks(page)).toHaveCount(0);
+}
 const isGray = ([red, green, blue]: number[]) =>
   Math.abs(red - green) <= 30 && Math.abs(green - blue) <= 30;
 const channelsOf = (element: Locator) =>
@@ -203,16 +214,10 @@ for (const viewport of [DESKTOP, PHONE]) {
       await input.fill(tenant.broadQuery.slice(0, 4));
       const list = suggestionList(page);
       await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
-      const phone = page.viewportSize()!.width < 768;
       const calls = visibleCallLinks(page);
       const inputBox = await settledBox(input);
-      if (phone) {
-        await expect(
-          page.getByTestId('emergency-phone').filter({ visible: true }),
-        ).toBeVisible();
-        await expect(calls).toHaveCount(0);
-      } else {
-        await expect(calls.first()).toBeVisible();
+      await expectHelpAtHand(page);
+      if (!isPhone(page)) {
         for (const call of await calls.all()) {
           const callBox = (await call.boundingBox())!;
           expect(callBox.x).toBeGreaterThanOrEqual(inputBox.x + inputBox.width);
@@ -683,7 +688,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       await settledScrollTop(list);
       expect(await list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
       await expectExpanded(page);
-      await expect(visibleCallLinks(page).first()).toBeVisible();
+      await expectHelpAtHand(page);
     });
 
     for (const outside of OUTSIDE_ACTIONS) {

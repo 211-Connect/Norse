@@ -69,10 +69,7 @@ for (const [screen, viewport] of SCREENS) {
       ).toBeLessThanOrEqual(NEAR_MILES);
       await cards(page).first().locator('[data-card-toggle]').click();
       await expect(
-        page
-          .getByTestId('card-details')
-          .locator('[data-component-id="address"] a')
-          .first(),
+        cards(page).first().locator('[data-component-id="address"] a').first(),
         'directions start at the address',
       ).toHaveAttribute('href', YAKIMA_ORIGIN);
       await showPlaceLine(page);
