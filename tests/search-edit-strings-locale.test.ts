@@ -24,9 +24,7 @@ const STRINGS = [
   {
     key: 'search_again',
     english: 'Search again',
-    files: [
-      'shared/components/search/search-inline-box.tsx',
-    ],
+    files: ['shared/components/search/search-inline-box.tsx'],
   },
 ];
 
