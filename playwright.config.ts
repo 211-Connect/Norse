@@ -223,6 +223,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-emergency-reach',
+      testMatch: ['**/search-v2-emergency-reach.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-crisis-layout',
       testMatch: ['**/search-v2-crisis-layout.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
