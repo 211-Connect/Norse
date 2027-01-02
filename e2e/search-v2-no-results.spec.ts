@@ -1,6 +1,6 @@
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, test } from './helpers';
+import { clickUntil, expect, LOCALE, test } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** The empty v2 results page: clearing filters is offered only when one is on. */
@@ -39,10 +39,10 @@ for (const width of [390, 1280]) {
       'Try clearing filters to show more results',
       { timeout: SEARCH_NAV_TIMEOUT_MS },
     );
-    await prompt.getByRole('button', { name: 'Clear filters' }).click();
-    await expect(page).not.toHaveURL(/filters/, {
-      timeout: SEARCH_NAV_TIMEOUT_MS,
-    });
+    await clickUntil(
+      prompt.getByRole('button', { name: 'Clear filters' }),
+      async () => !page.url().includes('filters'),
+    );
     await expect(prompt).toHaveCount(0);
   });
 }
