@@ -8,7 +8,7 @@ const LOCAL_FAVORITES_KEY = 'local-favorites';
 const LOCAL_FAVORITES_UPDATED_EVENT = 'local-favorites-updated';
 const MAX_LOCAL_FAVORITES = 100;
 
-function readFromStorage(): string[] {
+export function readLocalFavoriteIds(): string[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(LOCAL_FAVORITES_KEY);
@@ -51,7 +51,7 @@ export function useLocalFavorites() {
     }
 
     const syncFromStorage = () => {
-      setIds(readFromStorage());
+      setIds(readLocalFavoriteIds());
     };
 
     syncFromStorage();
@@ -73,7 +73,7 @@ export function useLocalFavorites() {
     (id: string) => {
       if (requireAuthenticationForFavorites) return;
 
-      const current = readFromStorage();
+      const current = readLocalFavoriteIds();
       if (current.includes(id)) return;
 
       // Enforce cap before adding
@@ -96,7 +96,7 @@ export function useLocalFavorites() {
     (id: string) => {
       if (requireAuthenticationForFavorites) return;
 
-      const current = readFromStorage();
+      const current = readLocalFavoriteIds();
       const next = current.filter((value) => value !== id);
       writeToStorage(next);
       setIds(next);

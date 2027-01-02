@@ -178,8 +178,8 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     why: 'edits the current URL on /favorites, never /search',
   },
   'app/(app)/shared/hooks/use-sync-local-favorites-on-auth.ts': {
-    count: 1,
-    why: 'refreshes the page after sign-in, no URL built',
+    count: 2,
+    why: 'refreshes the page after sign-in and reads the path to do so, no URL built',
   },
   'app/(app)/features/printable-directories/components/printable-directory-detail.tsx':
     {
