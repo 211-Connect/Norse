@@ -3,7 +3,6 @@ import type { Locator, Page } from '@playwright/test';
 import {
   askForFirstPageFromBrowser,
   expect,
-  getSearchMap,
   hasWashingtonV2Data,
   LOCALE,
   openTextSearch,
@@ -427,10 +426,7 @@ for (const width of [390, 1280]) {
     const set =
       LAYOUT_SETTING?.map((item) => item.componentId) ?? NO_SETTING_PARTS;
     const closed = set.filter((id) => CLOSED_PARTS.includes(id));
-    const opened = [
-      ...['eligibility', 'hours'].filter((id) => !set.includes(id)),
-      ...set.filter((id) => OPENED_PARTS.includes(id)),
-    ];
+    const opened = set.filter((id) => OPENED_PARTS.includes(id));
     await openSearch(page, width);
     const cards = [0, 1, 2].map((index) => cardAt(page, index));
 
@@ -466,26 +462,3 @@ for (const width of [390, 1280]) {
     );
   });
 }
-
-test('at 834 a tapped pin shows eligibility and hours the layout setting leaves out', async ({
-  page,
-}) => {
-  test.skip(
-    process.env.E2E_CARD_LAYOUT === undefined,
-    'needs E2E_CARD_LAYOUT, the layout setting of the site under test',
-  );
-  await openSearch(page, 834);
-  await page
-    .getByTestId('results-view-toggle')
-    .getByRole('button', { name: /map/i })
-    .click();
-  await getSearchMap(page)
-    .locator('.custom-marker')
-    .first()
-    .dispatchEvent('click');
-  const details = page.getByTestId('pin-card').getByTestId('card-details');
-  await expect(details.getByTestId('card-eligibility')).toBeVisible({
-    timeout: SEARCH_NAV_TIMEOUT_MS,
-  });
-  await expect(details.getByTestId('card-hours')).toBeVisible();
-});

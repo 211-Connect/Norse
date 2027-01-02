@@ -1,7 +1,7 @@
 'use client';
 
 import { Globe, Mail, MapPin, Phone } from 'lucide-react';
-import { type ComponentType, type ReactNode, useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { GetDirectionsButton } from '@/app/(app)/shared/components/get-directions-button';
@@ -34,8 +34,6 @@ import { CardShareButton } from './search-card-components/card-share-button';
 import { useAlwaysOpenCard } from './search-card-components/compact-card-context';
 import { CategoriesComponent } from './search-card-components/categories';
 import { DetailsLink } from './search-card-components/details-link';
-import { EligibilityComponent } from './search-card-components/eligibility';
-import { HoursComponent } from './search-card-components/hours';
 
 const ROW_BUTTON =
   'h-auto min-h-9 w-full gap-1 px-1 py-2 whitespace-normal max-md:min-h-11';
@@ -197,15 +195,6 @@ function EmailRow({ result }: { result: ResultType }) {
   );
 }
 
-const PARTS_OF_AN_OPEN_CARD: Record<
-  string,
-  ComponentType<{ result: ResultType }>
-> = {
-  [SearchCardComponentId.ELIGIBILITY]: EligibilityComponent,
-  [SearchCardComponentId.HOURS]: HoursComponent,
-  [SearchCardComponentId.APPLICATION_PROCESS]: ApplicationProcessComponent,
-};
-
 const CONTACT_PARTS: string[] = [
   SearchCardComponentId.ADDRESS,
   SearchCardComponentId.PHONE,
@@ -230,20 +219,20 @@ function OpenedPart({
       return <PhoneRow result={result} />;
     case SearchCardComponentId.WEBSITE:
       return <WebsiteRow result={result} />;
+    case SearchCardComponentId.APPLICATION_PROCESS:
+      return isOpen ? (
+        <div data-component-id={id}>
+          <ApplicationProcessComponent result={result} />
+        </div>
+      ) : null;
     case SearchCardComponentId.CATEGORIES:
       return (
         <div data-component-id={id}>
           <CategoriesComponent result={result} />
         </div>
       );
-    default: {
-      const Part = PARTS_OF_AN_OPEN_CARD[id];
-      return Part && isOpen ? (
-        <div data-component-id={id}>
-          <Part result={result} />
-        </div>
-      ) : null;
-    }
+    default:
+      return null;
   }
 }
 
