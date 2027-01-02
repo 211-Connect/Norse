@@ -234,9 +234,9 @@ test('a new place after a refused town shows the new place', async ({
     WAIT,
   );
   await expect(
-    page.getByTestId('typed-town-line'),
-    'the refused town does not come back',
-  ).toBeHidden();
+    page.getByTestId('typed-town-back').filter({ visible: true }),
+    'the refused town is only offered, not searched',
+  ).toHaveText('Search Yakima instead', WAIT);
 });
 
 // A person reading the All list who changes the place wants to stay on All.
