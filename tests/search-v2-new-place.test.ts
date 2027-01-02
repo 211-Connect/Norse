@@ -35,6 +35,13 @@ test('a new place drops the parts of the old place that it lacks', () => {
   }
 });
 
+test('a picked place stops a town in the text, no place does not', () => {
+  const picked = after('/search?query=Food+Bank&location=Olympia&region=r-2');
+
+  assert.equal(picked.get('town'), 'off');
+  assert.equal(after('/search?query=Food+Bank').has('town'), false);
+});
+
 test('a topic page is the search of its code and of its name', () => {
   const topic = new URLSearchParams(
     'query=BD-1800&query_type=taxonomy&query_label=Food',

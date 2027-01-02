@@ -23,6 +23,7 @@ import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
 import {
   columnPlaceHostAtom,
   locationCardHostAtom,
+  mapSearchHostAtom,
 } from '@/app/(app)/features/search/v2/desktop-slots';
 import {
   canSubmitSearch,
@@ -35,6 +36,7 @@ import {
   emptyPlaceEnter,
 } from '@/app/(app)/features/search/v2/landing';
 import { TypedTownLineView } from '@/app/(app)/features/search/components/typed-town-line';
+import { RESULTS_NOTE_BOX } from '@/app/(app)/features/search/components/results-note';
 import {
   useV2Navigate,
   useV2Search,
@@ -45,7 +47,9 @@ import {
 } from '@/app/(app)/features/search/v2/results-loading';
 import {
   appliedPlaceLine,
+  townCorrectionOf,
   typedAddressOf,
+  typedTownLine,
 } from '@/app/(app)/features/search/v2/v2-typed-town';
 import { V2_MAX_QUERY_LENGTH } from '@/app/(app)/features/search/v2/query-length';
 import { suggestionPickChanges } from '@/app/(app)/features/search/v2/landing';
@@ -116,12 +120,13 @@ export function SearchInlineBox({
   const distance = useAtomValue(searchDistanceAtom);
   const params = useSearchParams();
   const effectiveParams = useEffectiveSearchParams();
-  const { data, isFetching } = useV2Search();
+  const { data, isFetching, isPlaceholderData } = useV2Search();
   const navigating = useAtomValue(resultsNavigationsAtom) > 0;
   const { write, toResults } = useV2Navigate();
   const track = useTrackV2Search();
   const appliedTown = appliedPlaceLine(data);
   const typedAddress = typedAddressOf(data, appConfig?.search?.defaultRadius);
+  const townLine = typedTownLine(data);
   const placeRegion = typedAddress ? '' : searchRegion;
   const shownPlace = shownPlaceOf(appliedTown?.place ?? searchLocation, {
     isArea: typedAddress ? false : Boolean(appliedTown || searchRegion),
@@ -268,6 +273,7 @@ export function SearchInlineBox({
 
   const setCleared = useSetAtom(searchClearedAtom);
   const cardHost = useAtomValue(locationCardHostAtom);
+  const mapSearchHost = useAtomValue(mapSearchHostAtom);
 
   const onChange = (value: string) => {
     if (!value.trim()) setCleared(true);
@@ -477,7 +483,7 @@ export function SearchInlineBox({
                 locationAside &&
                   shownPlace &&
                   !isEverywhereLocation(shownPlace) &&
-                  'md:max-lg:sr-only',
+                  '@max-[27.5rem]:sr-only',
               )}
             >
               {shownPlace && !isEverywhereLocation(shownPlace)
@@ -488,7 +494,7 @@ export function SearchInlineBox({
             <span className="flex max-w-full min-w-0 items-baseline" data-place>
               {placeButton(locationButtonRef, false)}
               {placeComma && (
-                <span>
+                <span className="@max-[27.5rem]:sr-only">
                   {t(placeComma.key, { defaultValue: placeComma.fallback })}
                 </span>
               )}
@@ -497,32 +503,23 @@ export function SearchInlineBox({
         )}
         {locationAside}
       </div>
-      {appliedTown && !editingLocation && (
+      {townLine && !editingLocation && (
         <TypedTownLineView
-          line={appliedTown}
+          line={townLine}
           savedPlace={params?.get('location')}
+          correction={townCorrectionOf(
+            townLine,
+            isPlaceholderData ? undefined : data?.corrected_query,
+          )}
           onChange={write}
-          className="text-sm"
+          className={townLine.kind === 'offer' ? RESULTS_NOTE_BOX : undefined}
         />
       )}
     </>
   );
 
-  return (
-    <div
-      ref={rootRef}
-      className="group/bar flex w-full min-w-0 flex-col items-start gap-3"
-      onFocus={(event) => {
-        if (event.target.id === SEARCH_INPUT_ID) setSearchOpened(true);
-      }}
-    >
-      {scrolledPast && (
-        <StuckSearchBar
-          top={barTop}
-          searchTerm={searchTerm}
-          aside={searchAside}
-        />
-      )}
+  const searchRow = (
+    <>
       <div className="relative flex w-full min-w-0 items-start gap-2">
         <form
           ref={formRef}
@@ -544,7 +541,7 @@ export function SearchInlineBox({
           <div className="absolute inset-x-0 top-0 z-20 group-focus-within:static xl:group-has-[textarea:focus]/bar:flex xl:group-has-[textarea:focus]/bar:items-start xl:group-has-[textarea:focus]/bar:gap-2">
             {searchFocusAside && (
               <div
-                className="hidden w-full max-md:group-has-[textarea:focus]/bar:block xl:order-last xl:w-auto xl:shrink-0 xl:pt-1 xl:group-has-[textarea:focus]/bar:block"
+                className="hidden w-full xl:order-last xl:w-auto xl:shrink-0 xl:pt-1 xl:group-has-[textarea:focus]/bar:block"
                 onMouseDown={(event) => event.preventDefault()}
               >
                 {searchFocusAside}
@@ -597,13 +594,43 @@ export function SearchInlineBox({
             </div>
           </div>
         </form>
-        {searchAside}
+        {!mapSearchHost && searchAside}
       </div>
+      {suggestionsMounted && (
+        <div className="relative -mt-3 w-full xl:max-w-[21.25rem]">
+          <div
+            data-state={searchOpened ? 'open' : 'closed'}
+            inert={!searchOpened}
+            className="absolute inset-x-0 top-0 z-40 mt-1 rounded-lg has-[[role=listbox]]:border has-[[role=listbox]]:bg-white has-[[role=listbox]]:shadow-lg data-[state=closed]:pointer-events-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:duration-200 motion-reduce:animate-none"
+          >
+            {suggestionList}
+          </div>
+        </div>
+      )}
+    </>
+  );
+
+  return (
+    <div
+      ref={rootRef}
+      className="group/bar flex w-full min-w-0 flex-col items-start gap-3"
+      onFocus={(event) => {
+        if (event.target.id === SEARCH_INPUT_ID) setSearchOpened(true);
+      }}
+    >
+      {scrolledPast && (
+        <StuckSearchBar
+          top={barTop}
+          searchTerm={searchTerm}
+          aside={searchAside}
+        />
+      )}
+      {mapSearchHost ? createPortal(searchRow, mapSearchHost) : searchRow}
       {belowSearch}
       {cardHost ? (
         createPortal(
           <div
-            className="flex flex-col items-start gap-1 rounded-lg border bg-white px-3 py-2 shadow-md"
+            className="flex w-fit max-w-full flex-col items-start gap-1 rounded-lg border bg-white px-3 py-2 shadow-md"
             data-map-control=""
           >
             {placeControls}
@@ -612,7 +639,7 @@ export function SearchInlineBox({
         )
       ) : (
         <div
-          className="contents md:max-lg:flex md:max-lg:w-full md:max-lg:flex-col md:max-lg:items-start md:max-lg:gap-1 md:max-lg:rounded-lg md:max-lg:border md:max-lg:px-3"
+          className="@container flex w-full flex-col items-start gap-3 md:max-lg:gap-1 md:max-lg:rounded-lg md:max-lg:border md:max-lg:px-3"
           data-slot="place-controls"
           data-open={
             searchOpened ||
@@ -626,17 +653,6 @@ export function SearchInlineBox({
         </div>
       )}
       {columnHost && createPortal(columnPlace, columnHost)}
-      {suggestionsMounted && (
-        <div className="relative -mt-3 w-full xl:max-w-[21.25rem]">
-          <div
-            data-state={searchOpened ? 'open' : 'closed'}
-            inert={!searchOpened}
-            className="absolute inset-x-0 top-0 z-30 mt-1 rounded-lg has-[[role=listbox]]:border has-[[role=listbox]]:bg-white has-[[role=listbox]]:shadow-lg data-[state=closed]:pointer-events-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:duration-200 motion-reduce:animate-none"
-          >
-            {suggestionList}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

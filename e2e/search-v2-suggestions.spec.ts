@@ -197,31 +197,24 @@ for (const viewport of [DESKTOP, PHONE]) {
       await input.fill(tenant.broadQuery.slice(0, 4));
       const list = suggestionList(page);
       await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+      const phone = page.viewportSize()!.width < 768;
       const calls = visibleCallLinks(page);
-      await expect(calls.first()).toBeVisible();
-
       const inputBox = await settledBox(input);
-      for (const call of await calls.all()) {
-        const callBox = (await call.boundingBox())!;
-        if (page.viewportSize()!.width < 768) {
-          expect(callBox.y + callBox.height).toBeLessThanOrEqual(
-            inputBox.y + 1,
-          );
-        } else {
+      if (phone) {
+        await expect(
+          page.getByTestId('emergency-phone').filter({ visible: true }),
+        ).toBeVisible();
+        await expect(calls).toHaveCount(0);
+      } else {
+        await expect(calls.first()).toBeVisible();
+        for (const call of await calls.all()) {
+          const callBox = (await call.boundingBox())!;
           expect(callBox.x).toBeGreaterThanOrEqual(inputBox.x + inputBox.width);
           expect(callBox.y).toBeLessThan(inputBox.y + inputBox.height);
         }
       }
       const listBox = await settledBox(list);
-      const above =
-        page.viewportSize()!.width < 768
-          ? await settledBox(
-              page
-                .getByTestId('search-serving-sentence')
-                .filter({ visible: true }),
-            )
-          : inputBox;
-      const gap = listBox.y - (above.y + above.height);
+      const gap = listBox.y - (inputBox.y + inputBox.height);
       expect(gap).toBeGreaterThanOrEqual(0);
       expect(gap).toBeLessThanOrEqual(12);
     });
