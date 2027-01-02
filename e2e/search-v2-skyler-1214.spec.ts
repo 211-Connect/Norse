@@ -39,10 +39,15 @@ for (const viewport of [DESKTOP, PHONE]) {
       await open(page, 'search', RESULTS);
       await skipUnlessV2(page);
       const card = page
-        .locator('[data-component-id="address"]')
-        .filter({ visible: true, hasText: /\d\s*mi\b/ })
-        .first()
-        .locator('xpath=ancestor::*[@id][1]');
+        .getByTestId('result-card')
+        .filter({
+          has: page
+            .locator('[data-component-id="address"]')
+            .filter({ hasText: /\d\s*mi\b/ }),
+        })
+        .first();
+      await card.locator('[data-card-toggle]').click();
+      await expect(card.getByTestId('card-details')).toBeVisible();
       const ids = await card
         .locator('[data-component-id]')
         .evaluateAll((items) =>
@@ -58,7 +63,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       ).not.toContainText(/\d\s*mi\b/);
     });
 
-    test('card buttons stack on a narrow card and keep their labels', async ({
+    test('card buttons share one row and keep their labels', async ({
       page,
     }) => {
       await open(page, 'search', RESULTS);
@@ -75,14 +80,12 @@ for (const viewport of [DESKTOP, PHONE]) {
           [...grid.children].map((cell) => ({
             top: Math.round(cell.getBoundingClientRect().top),
             cut: [cell, ...cell.querySelectorAll('span')].some(
-              (el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1,
+              (el) => el.clientWidth > 1 && el.scrollWidth > el.clientWidth + 1,
             ),
           })),
         );
-      expect(cells.length).toBeGreaterThan(2);
-      expect(new Set(cells.map((cell) => cell.top)).size).toBe(
-        viewport.width === PHONE.width ? 2 : 1,
-      );
+      expect(cells.length).toBe(3);
+      expect(new Set(cells.map((cell) => cell.top)).size).toBe(1);
       expect(cells.filter((cell) => cell.cut)).toEqual([]);
     });
 

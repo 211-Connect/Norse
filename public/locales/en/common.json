@@ -101,6 +101,12 @@
     "filter": "Filter"
   },
   "call_to_action": {
+    "more_info": "More info",
+    "less_info": "Less info",
+    "link_copied": "Link copied",
+    "address": "Address",
+    "phone": "Phone",
+    "email": "Email",
     "click_for_more": "Click to show more",
     "tap_for_more": "Tap to show more",
     "click_to_collapse": "Click to collapse",

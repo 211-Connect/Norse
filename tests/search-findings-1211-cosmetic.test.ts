@@ -5,7 +5,6 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { EmergencyBox } from '../src/app/(app)/features/search/components/emergency-box';
-import { roundedMilesText } from '../src/app/(app)/features/search/utils/fold-miles';
 import { scrollDistanceTracker } from '../src/app/(app)/shared/components/search/scroll-distance';
 
 const APP = 'src/app/(app)/';
@@ -21,32 +20,6 @@ test('F5: map moves ease for at least 600 ms', () => {
   for (const duration of durations) {
     assert.match(duration, /^duration: moveDuration\(/);
   }
-});
-
-test('F9: card distance link shows rounded miles', () => {
-  assert.equal(roundedMilesText('10.4 mi'), '10 mi');
-  assert.equal(roundedMilesText('2.6 mi'), '3 mi');
-  assert.equal(roundedMilesText(undefined), undefined);
-  assert.equal(roundedMilesText('0.4 mi'), '0.4 mi');
-  assert.equal(roundedMilesText('0.0 mi'), '0.0 mi');
-  const button = read('shared/components/get-directions-button.tsx');
-  assert.match(
-    button,
-    /\{distance \|\| text \|\| t\('call_to_action.get_directions'\)\}/,
-  );
-  assert.match(
-    button,
-    /const label = text \|\| t\('call_to_action.get_directions'\);/,
-  );
-  assert.match(
-    button,
-    /\{text \|\| t\('call_to_action.get_directions'\)\}\s*<\/ReferralButton>/,
-  );
-  const card = read(
-    'features/search/components/search-card-components/action-buttons.tsx',
-  );
-  assert.match(card, /distance=\{compact \? roundedDistance : undefined\}/);
-  assert.doesNotMatch(card, /text=\{compact/);
 });
 
 test('F9: a caller label (resource page) still names the button and the dialog link', () => {

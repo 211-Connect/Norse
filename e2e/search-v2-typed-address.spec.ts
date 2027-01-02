@@ -42,7 +42,9 @@ async function showPlaceLine(page: Page) {
 }
 
 async function cardMiles(page: Page) {
-  const texts = await cards(page).allInnerTexts();
+  const texts = await cards(page)
+    .locator('[data-component-id="address"]')
+    .allTextContents();
   return texts.flatMap((text) => {
     const miles = /([\d.]+)\s*mi\b/.exec(text)?.[1];
     return miles ? [Number(miles)] : [];
@@ -63,14 +65,18 @@ for (const [screen, viewport] of SCREENS) {
       const miles = await cardMiles(page);
       expect(
         miles.length,
-        'the cards tell their distance from the address',
+        'the cards hold their distance from the address',
       ).toBeGreaterThan(0);
       expect(
         Math.max(...miles.slice(0, FIRST_CARDS)),
         'the first cards are near the address',
       ).toBeLessThanOrEqual(NEAR_MILES);
+      await cards(page).first().locator('[data-card-toggle]').click();
       await expect(
-        page.getByRole('link', { name: /^Directions/ }).first(),
+        page
+          .getByTestId('card-details')
+          .locator('[data-component-id="address"] a')
+          .first(),
         'directions start at the address',
       ).toHaveAttribute('href', YAKIMA_ORIGIN);
       await showPlaceLine(page);

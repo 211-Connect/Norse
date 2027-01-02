@@ -13,11 +13,13 @@ export function HoursComponent({
   withPadding,
   iconColor,
   withTitle = true,
+  labelSrOnly,
 }: {
   resource: Resource | ResultType;
   withPadding?: boolean;
   iconColor?: string;
   withTitle?: boolean;
+  labelSrOnly?: boolean;
 }) {
   const { t } = useTranslation('page-resource');
 
@@ -36,6 +38,7 @@ export function HoursComponent({
       withPadding={withPadding}
       title={withTitle ? t('hours') : undefined}
       labelAs="h3"
+      labelSrOnly={labelSrOnly}
       description={hours}
       subdescription={hoursDetails}
     />

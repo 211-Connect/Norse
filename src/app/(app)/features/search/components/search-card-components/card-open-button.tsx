@@ -1,57 +1,54 @@
 'use client';
 
+import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  detailsIdOf,
-  useCardHasMore,
-  useCardOpen,
-} from '../../hooks/useCardOpen';
+import { buttonVariants } from '@/app/(app)/shared/components/ui/button';
+import { keepTitleShown } from '@/app/(app)/shared/lib/scroll-to-result';
+import { cn } from '@/app/(app)/shared/lib/utils';
+
+import { detailsIdOf, useCardOpen } from '../../hooks/useCardOpen';
 import { keepInPlace } from '../../utils/keep-in-place';
 
 export function CardOpenButton({
   cardId,
   name,
+  className,
 }: {
   cardId: string;
   name: string;
+  className?: string;
 }) {
   const { t } = useTranslation('common');
   const [isOpen, setOpenCardId] = useCardOpen(cardId);
-  const hasMore = useCardHasMore(cardId);
-  const text = isOpen
-    ? t('call_to_action.click_to_collapse', {
-        defaultValue: 'Click to collapse',
-      })
-    : t('call_to_action.click_for_more', {
-        defaultValue: 'Click to show more',
-      });
-  const touchText = isOpen
-    ? t('call_to_action.tap_to_collapse', {
-        defaultValue: 'Tap to collapse',
-      })
-    : t('call_to_action.tap_for_more', { defaultValue: 'Tap to show more' });
-
-  if (!isOpen && !hasMore) return null;
 
   return (
     <button
       type="button"
       data-card-toggle
-      className="text-primary bg-card relative min-h-6 px-2 text-sm font-semibold underline-offset-2 opacity-0 group-hover:opacity-100 hover:underline focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+      className={cn(buttonVariants({ variant: 'highlight' }), className)}
       aria-expanded={isOpen}
       aria-controls={isOpen ? detailsIdOf(cardId) : undefined}
       onClick={(event) => {
         const button = event.currentTarget;
-        keepInPlace(
-          button,
-          () => button.getBoundingClientRect().top,
-          () => setOpenCardId(isOpen ? null : cardId),
-        );
+        const toggle = () =>
+          keepInPlace(
+            button,
+            () => button.getBoundingClientRect().top,
+            () => setOpenCardId(isOpen ? null : cardId),
+          );
+        const card = document.getElementById(cardId);
+        if (!isOpen && card?.contains(button)) keepTitleShown(card, toggle);
+        else toggle();
       }}
     >
-      <span className="[@media(hover:none)]:hidden">{text}</span>
-      <span className="hidden [@media(hover:none)]:inline">{touchText}</span>
+      {isOpen
+        ? t('call_to_action.less_info', { defaultValue: 'Less info' })
+        : t('call_to_action.more_info', { defaultValue: 'More info' })}
+      <ChevronDown
+        className={cn('size-4 shrink-0', isOpen && 'rotate-180')}
+        aria-hidden="true"
+      />
       <span className="sr-only">: {name}</span>
     </button>
   );
