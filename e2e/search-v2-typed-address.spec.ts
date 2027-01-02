@@ -152,6 +152,10 @@ test('another distance keeps the typed address', async ({ page }) => {
 const LATER_ADDRESS = '10417 NE 17th St, Bellevue';
 
 async function setPlaceInBox(page: Page, typed: string, shown: RegExp) {
+  await expect(cards(page).first()).toBeVisible(WAIT);
+  if (page.viewportSize()!.width < 768) {
+    await page.getByRole('button', { name: 'Map', exact: true }).click();
+  }
   const opener = page
     .getByRole('button', { name: /^(Change location|Add your location)/ })
     .filter({ visible: true })
