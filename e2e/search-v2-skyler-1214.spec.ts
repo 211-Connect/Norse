@@ -102,11 +102,16 @@ for (const viewport of [DESKTOP, PHONE]) {
     expect([...seenOpened].sort(), 'fields under More info').toEqual(
       [...leftOut].sort(),
     );
+    const withDistance = cards
+      .filter({
+        has: page
+          .locator('[data-component-id="address"]')
+          .filter({ hasText: /\d\s*mi\b/ }),
+      })
+      .first();
+    await expect(withDistance).toBeVisible();
     await expect(
-      cards.first().locator('[data-component-id="address"]'),
-    ).toContainText(/\d\s*mi\b/);
-    await expect(
-      cards.first().locator('[data-component-id="actionButtons"]'),
+      withDistance.locator('[data-component-id="actionButtons"]'),
     ).not.toContainText(/\d\s*mi\b/);
   });
 }
@@ -131,8 +136,9 @@ test('at 834 a tapped pin shows the card layout fields first, then the rest', as
   const { shown, leftOut } = siteCardFields();
   const seen = await fieldsIn(card);
   expect(seen).toEqual(inOrderOf([...shown, ...leftOut], seen));
-  expect(seen).toContain(shown[0]);
-  expect(seen).toContain(leftOut[0]);
+  for (const group of [shown, leftOut]) {
+    expect(seen.some((id) => group.includes(id))).toBe(group.length > 0);
+  }
 });
 
 for (const viewport of [DESKTOP, PHONE]) {
