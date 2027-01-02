@@ -10,7 +10,6 @@ import { parseHtml } from '@/app/(app)/shared/lib/parse-html';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 export interface DatumProps {
-  id?: string | null;
   title?: string | null;
   subtitle?: string | null;
   description?: string | null;
@@ -33,7 +32,6 @@ export interface DatumProps {
 }
 
 export function Datum({
-  id,
   title,
   subtitle,
   description,
@@ -54,7 +52,6 @@ export function Datum({
   descriptionClassName,
   onClick,
 }: DatumProps) {
-  const generatedId = id ?? title?.replace(/\s+/g, '-').toLowerCase();
   const parsedDescription =
     description && shouldParseHtml ? parseHtml(description) : description;
   const descriptionAs =
@@ -81,7 +78,6 @@ export function Datum({
         },
         className,
       )}
-      id={generatedId}
     >
       <div className="shrink-0">
         {Icon ? (
