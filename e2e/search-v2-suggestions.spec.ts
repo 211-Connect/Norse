@@ -113,6 +113,11 @@ async function settledScrollTop(list: Locator) {
     .toBe(true);
 }
 
+const shortenList = (list: Locator) =>
+  list.evaluate((el) => {
+    el.style.maxHeight = '80px';
+  });
+
 async function expectCappedGroups(list: Locator) {
   const groups = groupsOf(list);
   await expect(groups.first()).toBeVisible({
@@ -242,6 +247,7 @@ for (const viewport of [DESKTOP, PHONE]) {
           .toBeGreaterThan(options);
         await expect.poll(() => more.count()).toBeLessThan(controls);
       }
+      await shortenList(list);
       await expect
         .poll(() => list.evaluate((el) => el.scrollHeight - el.clientHeight))
         .toBeGreaterThan(0);
@@ -678,9 +684,7 @@ for (const viewport of [DESKTOP, PHONE]) {
     }) => {
       await openExpandedBox(page);
       const list = suggestionList(page);
-      await list.evaluate((el) => {
-        el.style.maxHeight = '80px';
-      });
+      await shortenList(list);
       await expect
         .poll(() => list.evaluate((el) => el.scrollHeight - el.clientHeight))
         .toBeGreaterThan(0);
