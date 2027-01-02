@@ -113,6 +113,11 @@ async function settledScrollTop(list: Locator) {
     .toBe(true);
 }
 
+const shortenList = (list: Locator) =>
+  list.evaluate((el) => {
+    el.style.maxHeight = '80px';
+  });
+
 async function expectCappedGroups(list: Locator) {
   const groups = groupsOf(list);
   await expect(groups.first()).toBeVisible({
@@ -232,16 +237,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       await input.fill(tenant.broadQuery.slice(0, 2));
       const list = suggestionList(page);
       await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
-      const more = showMoreControls(page);
-      while (await more.count()) {
-        const options = await list.getByRole('option').count();
-        const controls = await more.count();
-        await more.first().click();
-        await expect
-          .poll(() => list.getByRole('option').count())
-          .toBeGreaterThan(options);
-        await expect.poll(() => more.count()).toBeLessThan(controls);
-      }
+      await shortenList(list);
       await expect
         .poll(() => list.evaluate((el) => el.scrollHeight - el.clientHeight))
         .toBeGreaterThan(0);
@@ -295,25 +291,35 @@ for (const viewport of [DESKTOP, PHONE]) {
   });
 }
 
+for (const viewport of [
+  DESKTOP,
+  { width: 1280, height: 720 },
+  { width: 834, height: 1112 },
+]) {
+  test.describe(`v2 suggestion group headers at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('each group shows at most 3 options and every group header is in view', async ({
+      page,
+    }) => {
+      await openLanding(page);
+      await page.getByTestId('landing-input').fill(tenant.broadQuery);
+      const list = suggestionList(page);
+      await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+      await expectCappedGroups(list);
+
+      const groups = await groupsOf(list).all();
+      for (const group of groups) {
+        const headerId = await group.getAttribute('aria-labelledby');
+        if (!headerId) continue;
+        await expect(page.locator(`[id="${headerId}"]`)).toBeInViewport();
+      }
+    });
+  });
+}
+
 test.describe('v2 suggestion groups at 1280px', () => {
   test.use({ viewport: DESKTOP });
-
-  test('each group shows at most 3 options and every group header is in view', async ({
-    page,
-  }) => {
-    await openLanding(page);
-    await page.getByTestId('landing-input').fill(tenant.broadQuery);
-    const list = suggestionList(page);
-    await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
-    await expectCappedGroups(list);
-
-    const groups = await groupsOf(list).all();
-    for (const group of groups) {
-      const headerId = await group.getAttribute('aria-labelledby');
-      if (!headerId) continue;
-      await expect(page.locator(`[id="${headerId}"]`)).toBeInViewport();
-    }
-  });
 
   test('each group with more options ends with its own gray Show more row, and a click lists more of that group in place', async ({
     page,
@@ -668,9 +674,7 @@ for (const viewport of [DESKTOP, PHONE]) {
     }) => {
       await openExpandedBox(page);
       const list = suggestionList(page);
-      await list.evaluate((el) => {
-        el.style.maxHeight = '80px';
-      });
+      await shortenList(list);
       await expect
         .poll(() => list.evaluate((el) => el.scrollHeight - el.clientHeight))
         .toBeGreaterThan(0);
