@@ -29,6 +29,12 @@ export const SEATTLE = {
   region: 'place:5363000',
 };
 
+export const YAKIMA = {
+  location: 'Yakima, Washington',
+  coords: '-120.5059,46.6021',
+  region: 'place:5380010',
+};
+
 export function hasWashingtonV2Data() {
   return isV2SearchEnabled() && getCurrentTenant().key === 'WA';
 }

@@ -6,17 +6,13 @@ import {
   openTextSearch,
   test,
   waitForSearchResultsSettled,
+  YAKIMA,
 } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** A street address typed in the search words is searched as a point, and the page names it. */
 
 const WAIT = { timeout: SEARCH_NAV_TIMEOUT_MS };
-const YAKIMA = {
-  location: 'Yakima, Washington',
-  coords: '-120.5059,46.6021',
-  region: 'place:5380010',
-};
 const SCREENS = [
   ['phone', { width: 390, height: 844 }],
   ['tablet', { width: 834, height: 1112 }],
