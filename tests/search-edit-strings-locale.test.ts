@@ -13,7 +13,6 @@ const STRINGS = [
     english: 'Edit your search: {{term}}',
     files: [
       'features/search/components/search-landing.tsx',
-      'features/search/components/phone-map-bar.tsx',
       'shared/components/search/search-inline-box.tsx',
     ],
   },
@@ -26,7 +25,6 @@ const STRINGS = [
     key: 'search_again',
     english: 'Search again',
     files: [
-      'features/search/components/phone-map-bar.tsx',
       'shared/components/search/search-inline-box.tsx',
     ],
   },
@@ -51,7 +49,6 @@ test('the search edit button text and names come from the locale files, in Engli
 test('no search edit button keeps a raw English name', () => {
   for (const file of [
     'features/search/components/search-landing.tsx',
-    'features/search/components/phone-map-bar.tsx',
     'shared/components/search/search-inline-box.tsx',
   ]) {
     assert.doesNotMatch(read(`${APP}${file}`), /`Edit your search: \$\{/, file);

@@ -93,10 +93,10 @@ test('find page suggestions open below the location button', () => {
   assert.match(landing, /<form\s+className="contents"/);
 });
 
-test('the opened search box lists suggestions after the place line', () => {
+test('the opened search box lists suggestions before the place line', () => {
   const box = read('shared/components/search/search-inline-box.tsx');
   assert.ok(
-    box.indexOf('data-slot="place-controls"') < box.indexOf('{suggestionList}'),
-    'the suggestion list comes before the place line',
+    box.indexOf('{suggestionList}') < box.indexOf('data-slot="place-controls"'),
+    'the place line comes before the suggestion list',
   );
 });

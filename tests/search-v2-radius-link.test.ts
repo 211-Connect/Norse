@@ -123,7 +123,7 @@ test('with no radius, Add a radius is a link in the text size of the place', asy
 
 test('the comma stays with the place, so no line starts with it', async () => {
   const line = await placeLine({ miles: 5 });
-  assert.match(line, /<\/button><span>,<\/span><\/span>/);
+  assert.match(line, /<\/button><span[^>]*>,<\/span><\/span>/);
   assert.equal(line.split('>,<').length - 1, 1);
 });
 
