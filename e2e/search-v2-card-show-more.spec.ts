@@ -11,6 +11,7 @@ import {
   test,
   v2Url,
   waitForSearchResultsSettled,
+  getSearchMap,
 } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
@@ -187,7 +188,8 @@ for (const width of WIDTHS) {
       expect(await topOf(details)).toBeGreaterThan(pressedAt);
       const withPhone = isOnClosedV2Card('phone') ? second : details;
       await expect(withPhone.locator('a[href^="tel:"]')).toBeVisible();
-      await expect(details).toContainText("What's Here");
+      const withCategories = isOnClosedV2Card('categories') ? second : details;
+      await expect(withCategories).toContainText("What's Here");
 
       await moreInfo(second).click();
       await expect(second.getByTestId('card-details')).toHaveCount(0);
@@ -337,6 +339,76 @@ for (const width of WITH_BAR_WIDTHS) {
     });
   }
 }
+
+const LONG_CONTACT =
+  '15623 Des Moines Memorial Drive South, Sunnydale Elementary School, Burien, WA 98148 · 12.3 miles';
+
+const contactsPastTheEdge = (card: Locator) =>
+  card.evaluate((node, long) => {
+    const links = [
+      ...node.querySelectorAll<HTMLElement>(
+        ['address', 'phone', 'website', 'email']
+          .map((field) => `[data-component-id="${field}"] :is(a, button)`)
+          .join(','),
+      ),
+    ].filter((link) => link.getClientRects().length > 0);
+    for (const link of links) {
+      (link.querySelector('span') ?? link).textContent = long;
+    }
+    return {
+      measured: links.length > 0,
+      past: links.filter((link) => {
+        const row = link.closest('[data-component-id]')!;
+        const edge = Math.min(
+          row.getBoundingClientRect().right,
+          link.closest('[data-testid="result-card"]')!.getBoundingClientRect()
+            .right,
+        );
+        return link.getBoundingClientRect().right > edge + 1;
+      }).length,
+    };
+  }, LONG_CONTACT);
+
+const NOTHING_PAST = { measured: true, past: 0 };
+
+for (const width of [360, 390, 834, 1112, 1440]) {
+  // A person must read the whole address, on the card and on paper.
+  test(`at ${width} no contact row passes the text edge of its card`, async ({
+    page,
+  }) => {
+    await openSearch(page, width);
+    const card = cardAt(page, 0);
+    expect(await contactsPastTheEdge(card), 'closed card').toEqual(
+      NOTHING_PAST,
+    );
+    if ((await moreInfo(card).count()) > 0) {
+      await moreInfo(card).click();
+      await expect(moreInfo(card)).toHaveAttribute('aria-expanded', 'true');
+      expect(await contactsPastTheEdge(card), 'More info').toEqual(
+        NOTHING_PAST,
+      );
+    }
+    await page.emulateMedia({ media: 'print' });
+    expect(await contactsPastTheEdge(card), 'print').toEqual(NOTHING_PAST);
+  });
+}
+
+test('at 834 no contact row of a tapped pin passes the card edge', async ({
+  page,
+}) => {
+  await openSearch(page, 834);
+  await page
+    .getByTestId('results-view-toggle')
+    .getByRole('button', { name: /map/i })
+    .click();
+  await getSearchMap(page)
+    .locator('.custom-marker')
+    .first()
+    .dispatchEvent('click');
+  const card = page.getByTestId('pin-card').getByTestId('result-card');
+  await expect(card).toBeVisible();
+  expect(await contactsPastTheEdge(card)).toEqual(NOTHING_PAST);
+});
 
 // A person who wants to send a service to someone wants a link to that service,
 // not to their whole list of results.
