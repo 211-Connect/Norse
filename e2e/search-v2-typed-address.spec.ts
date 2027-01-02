@@ -94,12 +94,16 @@ for (const [screen, viewport] of SCREENS) {
     });
 
     // A person who did not mean the address refuses it with one press.
-    test('a refused address does not come back', async ({ page }) => {
+    test('a refused address is only offered, not searched', async ({
+      page,
+    }) => {
       await openTextSearch(page, 'food 402 S 4th Ave Yakima');
       await showPlaceLine(page);
       await expect(line(page)).toContainText('4th Ave', WAIT);
       await undo(page).click();
-      await expect(line(page)).toBeHidden(WAIT);
+      await expect(
+        page.getByTestId('typed-town-back').filter({ visible: true }),
+      ).toHaveText(/^Search .*4th Ave.* instead$/, WAIT);
       expect(param(page, 'location'), 'the chosen place stays').toContain(
         'Seattle',
       );
