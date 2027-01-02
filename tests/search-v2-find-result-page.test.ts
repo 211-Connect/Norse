@@ -15,15 +15,15 @@ const page = (...hits: ReturnType<typeof hit>[]) =>
 
 test('cardShowing finds a leader by id and a follower by its leader', () => {
   const lead = { _id: 'a', followers: [{ _id: 'b' }] } as never;
-  assert.equal(cardShowing([lead], 'a'), 'a');
-  assert.equal(cardShowing([lead], 'b'), 'a');
-  assert.equal(cardShowing([lead], 'z'), null);
+  assert.equal(cardShowing([lead], { id: 'a' }), 'a');
+  assert.equal(cardShowing([lead], { id: 'b' }), 'a');
+  assert.equal(cardShowing([lead], { id: 'z' }), null);
 });
 
 test('findResultPage returns the page and card, asking the pages in the order given', async () => {
   const asked: number[] = [];
   const found = await findResultPage({
-    pinId: 'x',
+    pin: { id: 'x' },
     pages: [3, 4, 5, 1],
     load: async (n) => {
       asked.push(n);
@@ -40,7 +40,7 @@ test('findResultPage returns the page and card, asking the pages in the order gi
 
 test('findResultPage is null when no page has it, and a failed page does not stop the scan', async () => {
   const found = await findResultPage({
-    pinId: 'x',
+    pin: { id: 'x' },
     pages: [1, 2, 3],
     load: async (n) => (n === 1 ? undefined : page(hit(`o-${n}`))),
     locale: 'en',
@@ -50,9 +50,9 @@ test('findResultPage is null when no page has it, and a failed page does not sto
 
 test('cardShowing finds the leader of a hidden follower by group key', () => {
   const lead = { _id: 'a', groupKey: 'g1', followers: [{ _id: 'b' }] } as never;
-  assert.equal(cardShowing([lead], 'hidden', 'g1'), 'a');
-  assert.equal(cardShowing([lead], 'hidden', 'g2'), null);
-  assert.equal(cardShowing([lead], 'hidden'), null);
+  assert.equal(cardShowing([lead], { id: 'hidden', groupKey: 'g1' }), 'a');
+  assert.equal(cardShowing([lead], { id: 'hidden', groupKey: 'g2' }), null);
+  assert.equal(cardShowing([lead], { id: 'hidden' }), null);
 });
 
 test('findResultPage opens the page of the leader when the pin is a hidden follower', async () => {
@@ -62,8 +62,7 @@ test('findResultPage opens the page of the leader when the pin is a hidden follo
     group_key: 'g1',
   };
   const found = await findResultPage({
-    pinId: 'hidden',
-    groupKey: 'g1',
+    pin: { id: 'hidden', groupKey: 'g1' },
     pages: [2, 3],
     load: async (n) => (n === 3 ? page(lead as never) : page(hit(`o-${n}`))),
     locale: 'en',
@@ -71,6 +70,22 @@ test('findResultPage opens the page of the leader when the pin is a hidden follo
   assert.equal(found?.page, 3);
   assert.equal(found?.cardId, 'lead');
   assert.equal(found?.result._id, 'lead');
+});
+
+test('cardShowing finds a saved pin by its place when a publish gave the result a new id', () => {
+  const lead = {
+    _id: 'new-a',
+    id: 'place-a',
+    followers: [{ _id: 'new-b', id: 'place-b' }],
+  } as never;
+  const saved = (resourceId: string | null) => ({ id: 'old', resourceId });
+  assert.equal(cardShowing([lead], saved('place-a')), 'new-a');
+  assert.equal(cardShowing([lead], saved('place-b')), 'new-a');
+  assert.equal(cardShowing([lead], saved('place-c')), null);
+  assert.equal(
+    cardShowing([{ _id: 'new-a', id: null } as never], saved(null)),
+    null,
+  );
 });
 
 test('serviceUrlOf: a pin with no card to scroll to opens its service page', () => {

@@ -1,7 +1,15 @@
 import type { Page, Request } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, openFilterGroups, test } from './helpers';
+import {
+  expect,
+  isV2SearchEnabled,
+  LOCALE,
+  openFilterGroups,
+  openFilters,
+  settledBox,
+  test,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /**
@@ -60,12 +68,12 @@ for (const viewport of [
           .catch(() => false)),
         'tenant has no v2 search',
       );
-      const openFilters = page.getByRole('button', {
+      const filterButton = page.getByRole('button', {
         name: /^(sort and )?filter$/i,
       });
       const options = page.locator('button[role=checkbox]:visible');
       await expect(async () => {
-        if (await openFilters.isVisible()) await openFilters.click();
+        if (await filterButton.isVisible()) await filterButton.click();
         await openFilterGroups(page);
         await expect(options.nth(0)).toBeVisible({ timeout: 3000 });
       }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
@@ -100,5 +108,77 @@ for (const viewport of [
         'reverse geocode runs at most once',
       ).toBeLessThanOrEqual(1);
     });
+  });
+}
+
+const SLOW_ANSWER_MS = 4000;
+
+// A person who picks a filter on a slow line wants to see that the counts are
+// still on their way, with the list staying where it is under their finger.
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+]) {
+  test(`at ${viewport.width}px the filter list shows that it loads after a click`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto(searchUrl(`query=food&${PLACE}`));
+    test.skip(!isV2SearchEnabled(), 'tenant has no v2 search');
+
+    const options = page.locator('button[role=checkbox]:visible');
+    await openFilters(page);
+    await openFilterGroups(page);
+    await expect(options.nth(0)).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    await page.waitForLoadState('networkidle').catch(() => undefined);
+
+    const loadingNames = page.locator('[data-loading]:visible');
+    const status = page.getByText('Loading filters…').filter({ visible: true });
+    const places = () =>
+      options.evaluateAll((boxes) =>
+        boxes.map((box) => JSON.stringify(box.getBoundingClientRect())),
+      );
+    await expect(loadingNames).toHaveCount(0);
+    await settledBox(options.nth(0));
+    const before = await places();
+
+    await page.route('**/api/v2-search**', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, SLOW_ANSWER_MS));
+      await route.continue();
+    });
+    const picked = options.nth(0);
+    const id = await picked.getAttribute('id');
+    await picked.click();
+
+    await expect(picked).toBeChecked();
+    await expect(status, 'a screen reader hears it').toHaveRole('status');
+    await expect(
+      page.locator('[aria-busy=true]:visible').filter({ has: options }),
+    ).toHaveCount(1);
+    await expect(loadingNames.first()).toBeVisible();
+    await expect(
+      page.locator(`label[for="${id}"]:visible [data-loading]`),
+      'the picked choice stays readable',
+    ).toHaveCount(0);
+    expect(await places(), 'the list does not jump').toEqual(before);
+
+    const second = options.nth(1);
+    const secondId = await second.getAttribute('id');
+    await second.click();
+    await expect(second).toBeChecked();
+    await expect(loadingNames.first()).toBeVisible();
+    for (const clickedId of [id, secondId]) {
+      await expect(
+        page.locator(`label[for="${clickedId}"]:visible [data-loading]`),
+        'each picked choice stays readable',
+      ).toHaveCount(0);
+    }
+
+    await expect(status).toHaveCount(0, {
+      timeout: SLOW_ANSWER_MS + SEARCH_NAV_TIMEOUT_MS,
+    });
+    await expect(loadingNames).toHaveCount(0);
   });
 }

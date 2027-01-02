@@ -28,9 +28,9 @@ export const USER_PREF_FONT_SIZE = 'user-pref-font-size';
 
 // Accessibility IDs
 export const HEADER_ID = 'app-header';
+export const SEARCH_CONTAINER_ID = 'search-container';
 export const SEARCH_STUCK_ATTRIBUTE = 'data-search-stuck';
 export const QUESTION_PINNED_ATTRIBUTE = 'data-question-pinned';
-export const PHONE_LOGO_BAR_STAYS = false;
 export const MAP_TAP_THROUGH_EVENT = 'map-tap-through';
 export const HEADER_DESKTOP_ID = 'app-header-desktop';
 export const HEADER_MOBILE_ID = 'app-header-mobile';
@@ -48,3 +48,5 @@ export const SEARCH_DEBOUNCE_DELAY = 500;
 export const FAVORITES_SEARCH_DEBOUNCE_DELAY = 500;
 
 export const FETCH_TIMEOUT = 33_000;
+
+export const UPRIGHT_TABLET_QUERY = '(48rem <= width < 64rem)';

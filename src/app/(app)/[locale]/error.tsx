@@ -20,7 +20,7 @@ export default function InternalServerError() {
   });
 
   if (!translationData) {
-    return null;
+    return <InternalServerErrorContent />;
   }
 
   return (

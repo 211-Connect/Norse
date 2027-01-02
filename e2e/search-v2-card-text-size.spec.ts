@@ -2,16 +2,16 @@ import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
 
-/** v2 result cards: title 8% bigger than the 10%-smaller size (walk 0840), description 10% larger than before. */
+/** Logged-out v2 result cards: a bigger title and a shorter, smaller description. */
 
 const tenant = getCurrentTenant();
 
 const REM_PX = 16;
 const TITLE_PX_BY_WIDTH: Record<number, number> = {
-  390: 1.393 * REM_PX,
-  1280: 1.215 * REM_PX,
+  390: 1.5 * REM_PX,
+  1280: 1.35 * REM_PX,
 };
-const BEFORE_DESCRIPTION_PX = 14;
+const DESCRIPTION_PX = 14;
 const TOLERANCE_PX = 0.3;
 
 function searchUrl(): string {
@@ -29,6 +29,7 @@ for (const width of [390, 1280]) {
     test.use({ viewport: { width, height: 844 } });
     test.setTimeout(120_000);
 
+    // A person looking for help scans cards fast: a clear name over a quiet, short text.
     test('title and description have the decided sizes', async ({ page }) => {
       await page.goto(searchUrl());
       await waitForSearchResultsSettled(page);
@@ -47,9 +48,9 @@ for (const width of [390, 1280]) {
       ).toBeLessThan(TOLERANCE_PX);
       const descriptionText = description.locator('p, div').last();
       const descriptionSize = await sizeOf(descriptionText);
-      expect(
-        Math.abs(descriptionSize - BEFORE_DESCRIPTION_PX * 1.1),
-      ).toBeLessThan(TOLERANCE_PX);
+      expect(Math.abs(descriptionSize - DESCRIPTION_PX)).toBeLessThan(
+        TOLERANCE_PX,
+      );
     });
   });
 }

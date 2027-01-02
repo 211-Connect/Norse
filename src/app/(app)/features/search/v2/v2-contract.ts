@@ -1,3 +1,9 @@
+import {
+  ANSWER_KEYS,
+  KEPT_WITH_TEXT,
+  PER_QUERY,
+  V2_PASSTHROUGH_KEYS,
+} from './search-params-table';
 import type { ViewMode } from '@/app/(app)/shared/utils/view-mode';
 import { isFlatAnswer, legacyBodyOf } from './v2-flat-answer';
 
@@ -74,6 +80,7 @@ export type V2Hit = {
   group_total?: number;
   sort?: (number | string)[] | null;
   crisis_pin?: true;
+  in_results?: boolean;
   distance_miles?: number;
 };
 
@@ -98,6 +105,7 @@ export type V2ResolvedLocation = {
 
 export type V2LocationRegion = {
   id: string;
+  type?: string;
   name: string;
   state?: string;
   centroid?: { lat: number; lng: number };
@@ -112,7 +120,7 @@ export type V2LocationUsed = {
 
 export type V2LocationNote = {
   type: 'offer';
-  reason?: 'weak_match' | 'several_places';
+  reason?: 'weak_match' | 'several_places' | 'replaced';
   options: { region: V2LocationRegion; matched_text?: string }[];
 };
 
@@ -188,6 +196,12 @@ export const totalOf = (response: V2Response) => {
   return typeof total === 'number' ? total : (total?.value ?? 0);
 };
 
+export const shownTotalOf = (response: V2Response) =>
+  totalOf(response) +
+  (Array.isArray(response.crisis_more) ? response.crisis_more : []).filter(
+    (hit) => hit.in_results === false,
+  ).length;
+
 export const canonicalType = (
   type: V2Question['type'] | undefined,
 ): V2QuestionType =>
@@ -210,9 +224,6 @@ export function placementOf(q: PlacementInput): V2Placement {
 export function styleOfQuestion(q: PlacementInput): V2Style {
   return placementOf(q) === 'with_results' ? 'subtle' : 'standard';
 }
-
-export const isLegacyQuestion = (q: Pick<V2Question, 'placement'>) =>
-  q.placement === undefined;
 
 export type QuestionStyle = 'emergency' | V2Style;
 
@@ -245,13 +256,14 @@ export const questionSlotOf = (
 export const isSoftEmergency = (q?: PlacementInput) =>
   Boolean(q) && placementOf(q!) !== 'popup';
 
-export const NO_MATCH_ID = 'no_match';
+export const isNoMatchQuestion = (q: Pick<V2Question, 'kind'>) =>
+  q.kind === 'no_match';
 
 export const isWeakMatch = (response?: V2Response) =>
   response?.weak_match === true;
 
 export const noMatchQuestionOf = (response?: V2Response) =>
-  response?.clarification.questions.find((q) => q.id === NO_MATCH_ID);
+  response?.clarification.questions.find(isNoMatchQuestion);
 
 export type CrisisView = 'high' | 'medium' | 'none';
 
@@ -311,17 +323,6 @@ export const crisisWasLeft = (
   q: Pick<V2Question, 'id'> | undefined,
   crisis: CrisisAnswer | null,
 ) => Boolean(q) && (crisis === 'no' || crisis === 'unanswered');
-
-export function orderCrisisResults<T extends { _id: string }>(
-  results: readonly T[],
-  crisisIds: readonly string[],
-  mode: 'high' | 'left' | 'none',
-): T[] {
-  if (mode !== 'high' || crisisIds.length === 0) return [...results];
-  const crisis = results.filter((r) => crisisIds.includes(r._id));
-  const rest = results.filter((r) => !crisisIds.includes(r._id));
-  return [...crisis, ...rest];
-}
 
 export const isUrgencyAnswered = (urgency?: string | null) =>
   Boolean(urgency) && urgency !== 'U-0' && urgency !== 'U-X';
@@ -558,6 +559,7 @@ export function needTabsOf(
   labels: ReadonlyMap<string, string>,
   text: NeedTabText = DEFAULT_TAB_TEXT,
   allCount: number = hits.length,
+  inEveryTab = 0,
 ): NeedTab[] {
   const areas = [...new Set(confirmed.map(topNeedOf))];
   if (areas.length < 1 || !hits.some((h) => Array.isArray(h.matched_needs))) {
@@ -574,14 +576,16 @@ export function needTabsOf(
           {
             key: ALL_NEEDS_TAB,
             label: text.every,
-            count: everyCount,
+            count: everyCount + inEveryTab,
           },
         ]
       : []),
     ...areas.flatMap((area) => {
       const name = nameOf(area);
       const n = count(area);
-      return name && n > 0 ? [{ key: area, label: name, count: n }] : [];
+      return name && n > 0
+        ? [{ key: area, label: name, count: n + inEveryTab }]
+        : [];
     }),
   ];
 }
@@ -624,24 +628,9 @@ export function defaultNeedTabOf(
     : ALL_RESULTS_TAB;
 }
 
-const PER_QUERY = [
-  'need_tab',
-  'urgency',
-  'crisis',
-  'needs',
-  'not_needed',
-  'unanswered',
-  'passed_needs',
-  'asked',
-  'town',
-  'autocorrect',
-  'query_type',
-  'query_label',
-  'relevance_cutoff',
-  'organization_name',
-] as const;
-
 export type V2Changes = Record<string, string | string[] | null>;
+
+const PLACE_KEYS = ['location', 'coords', 'region'] as const;
 
 export function nextV2Params(
   current: Pick<URLSearchParams, 'get' | 'toString'>,
@@ -650,13 +639,14 @@ export function nextV2Params(
   const next = new URLSearchParams(current.toString());
   const text = (value: V2Changes[string]) =>
     Array.isArray(value) ? value.join(',') : value;
-  if ('query' in changes) {
-    const before = (current.get('query') ?? '').trim();
-    const after = (text(changes.query) ?? '').trim();
-    if (before !== after) {
-      for (const key of PER_QUERY) if (!(key in changes)) next.delete(key);
-    }
+  const words = (current.get('query') ?? '').trim();
+  const newWords =
+    'query' in changes && (text(changes.query) ?? '').trim() !== words;
+  if (newWords) {
+    for (const key of PER_QUERY) if (!(key in changes)) next.delete(key);
   }
+  const setsPlace = PLACE_KEYS.some((key) => changes[key]?.length);
+  if (words && !newWords && setsPlace) next.set('town', 'off');
   for (const [key, value] of Object.entries(changes)) {
     const v = text(value);
     if (v === null || v === '') next.delete(key);
@@ -666,24 +656,6 @@ export function nextV2Params(
   next.delete('card');
   return next;
 }
-
-const ANSWER_KEYS = [
-  'urgency',
-  'crisis',
-  'needs',
-  'not_needed',
-  'unanswered',
-  'passed_needs',
-  'asked',
-] as const;
-
-const KEPT_WITH_TEXT = [
-  ...ANSWER_KEYS,
-  'town',
-  'autocorrect',
-  'relevance_cutoff',
-  'organization_name',
-] as const;
 
 export function withKeptAnswers(
   url: string,
@@ -711,6 +683,14 @@ export function pickedNeedChips(
     return label ? [{ code, label }] : [];
   });
 }
+
+export const pickedNeedNames = (
+  needs: string | null,
+  labels: ReadonlyMap<string, string>,
+): string =>
+  pickedNeedChips(withoutNX(needs)?.split(',') ?? [], labels)
+    .map((chip) => chip.label)
+    .join(', ');
 
 export const needsNoMatchText = (
   needs: readonly string[],
@@ -814,21 +794,19 @@ export type NeedMarks = {
 
 export type AnswerHow = 'skip' | 'none';
 
-const TIER1_LIST_IDS = new Set(['start', 'spread', NO_MATCH_ID]);
+const TIER1_LIST_KINDS = new Set<V2Question['kind']>([
+  'start',
+  'spread',
+  'no_match',
+]);
 
-export const isTier1ListQuestion = (q: Pick<V2Question, 'id'>) =>
-  TIER1_LIST_IDS.has(q.id);
-
-const GUESSED_AREA_ID = /^area:(N-[A-Z]{3})$/;
+export const isTier1ListQuestion = (q: Pick<V2Question, 'kind'>) =>
+  TIER1_LIST_KINDS.has(q.kind);
 
 export const guessedAreaOf = (
-  q: Pick<V2Question, 'id' | 'kind' | 'about'>,
+  q: Pick<V2Question, 'kind' | 'about'>,
 ): string | undefined =>
-  q.kind
-    ? q.kind === 'area'
-      ? (q.about ?? undefined)
-      : undefined
-    : GUESSED_AREA_ID.exec(q.id)?.[1];
+  q.kind === 'area' ? (q.about ?? undefined) : undefined;
 
 const sameCodes = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((code, i) => code === b[i]);
@@ -871,53 +849,89 @@ export function answerChanges(
   if (canonicalType(question.type) === 'emergency') {
     return emergencyChanges(picked, question.options);
   }
-  const chosen = question.options.filter((o) => picked.includes(o.value));
-  const changes: V2Changes = {};
-  const needs = new Set(state.needs);
-  const notNeeded = new Set(state.notNeeded);
-  const unanswered = new Set(state.unanswered);
-  const move = (to: Set<string>, code: string) => {
-    for (const set of [needs, notNeeded, unanswered]) set.delete(code);
-    to.add(code);
+  return {
+    ...markChanges(state, needMarksAfter(question, picked, state, how)),
+    ...urgencyChanges(question.options, picked),
   };
-  const needOptions = question.options.filter((o) => o.parameter === 'needs');
-  const pickedNeeds = chosen.filter((o) => o.parameter === 'needs');
-  for (const option of chosen) {
-    if (option.parameter === 'needs') {
-      move(needs, option.value);
-      if (option.urgency) changes.urgency = option.urgency;
-    }
-    if (
-      option.parameter === 'not_needed' ||
-      option.parameter === 'passed_needs'
-    )
-      move(notNeeded, option.value);
-    if (option.parameter === 'urgency') changes.urgency = option.value;
-  }
-  const isNoMatch = question.id === NO_MATCH_ID;
-  const declineAll = how === 'none';
-  for (const option of needOptions) {
-    if (picked.includes(option.value)) continue;
-    if (isNoMatch && pickedNeeds.length) continue;
-    if (declineAll || pickedNeeds.length || option.preselected) {
-      move(notNeeded, option.value);
-    } else if (!notNeeded.has(option.value) && !needs.has(option.value)) {
-      move(unanswered, option.value);
-    }
-  }
-  const area = guessedAreaOf(question);
-  if (declineAll && area && !needs.has(area)) move(notNeeded, area);
+}
 
-  const hasUrgency = question.options.some((o) => o.parameter === 'urgency');
-  if (hasUrgency && !('urgency' in changes) && chosen.length === 0) {
-    changes.urgency = 'U-X';
+const MARK_OF_PARAMETER: Partial<Record<V2Parameter, keyof NeedMarks>> = {
+  needs: 'needs',
+  not_needed: 'notNeeded',
+  passed_needs: 'notNeeded',
+};
+
+function needMarksAfter(
+  question: V2Question,
+  picked: readonly string[],
+  state: NeedMarks,
+  how: AnswerHow,
+): NeedMarks {
+  let marks = state;
+  const isPicked = (option: V2Option) => picked.includes(option.value);
+  for (const option of question.options.filter(isPicked)) {
+    const mark = MARK_OF_PARAMETER[option.parameter];
+    if (mark) marks = withMark(marks, mark, option.value);
   }
-  const marks = {
-    needs: [...needs],
-    notNeeded: [...notNeeded],
-    unanswered: [...unanswered],
+
+  const needOptions = question.options.filter((o) => o.parameter === 'needs');
+  const pickedNeed = needOptions.some(isPicked);
+  for (const option of needOptions.filter((o) => !isPicked(o))) {
+    const mark = unpickedMark(question, option, pickedNeed, how);
+    const saysNothingNew =
+      mark === 'unanswered' && isAnswered(marks, option.value);
+    if (mark && !saysNothingNew) marks = withMark(marks, mark, option.value);
+  }
+
+  const area = guessedAreaOf(question);
+  return how === 'none' && area && !marks.needs.includes(area)
+    ? withMark(marks, 'notNeeded', area)
+    : marks;
+}
+
+function unpickedMark(
+  question: Pick<V2Question, 'kind'>,
+  option: Pick<V2Option, 'preselected'>,
+  pickedNeed: boolean,
+  how: AnswerHow,
+): 'notNeeded' | 'unanswered' | null {
+  if (pickedNeed && isNoMatchQuestion(question)) return null;
+  const isRefused = how === 'none' || pickedNeed || option.preselected;
+  return isRefused ? 'notNeeded' : 'unanswered';
+}
+
+const isAnswered = ({ needs, notNeeded }: NeedMarks, code: string) =>
+  needs.includes(code) || notNeeded.includes(code);
+
+function withMark(
+  marks: NeedMarks,
+  mark: keyof NeedMarks,
+  code: string,
+): NeedMarks {
+  const without = (codes: string[]) => codes.filter((c) => c !== code);
+  const cleared = {
+    needs: without(marks.needs),
+    notNeeded: without(marks.notNeeded),
+    unanswered: without(marks.unanswered),
   };
-  return { ...markChanges(state, marks), ...changes };
+  return { ...cleared, [mark]: [...cleared[mark], code] };
+}
+
+const SKIPPED_URGENCY = 'U-X';
+
+function urgencyChanges(
+  options: readonly V2Option[],
+  picked: readonly string[],
+): V2Changes {
+  const chosen = options.filter((o) => picked.includes(o.value));
+  const urgency = chosen
+    .map((o) => (o.parameter === 'urgency' ? o.value : o.urgency))
+    .filter(Boolean)
+    .at(-1);
+  if (urgency) return { urgency };
+  const isSkipped =
+    chosen.length === 0 && options.some((o) => o.parameter === 'urgency');
+  return isSkipped ? { urgency: SKIPPED_URGENCY } : {};
 }
 
 export const answeredNeedQuestionOf = (
@@ -945,7 +959,7 @@ export function otherChanges(
     passed_needs: null,
   };
   const cleared: V2Changes = { crisis: null, urgency: null };
-  if (!question || question.id === NO_MATCH_ID) return { ...keep, ...cleared };
+  if (!question || isNoMatchQuestion(question)) return { ...keep, ...cleared };
   const optionCodes = new Set(
     question.options.filter((o) => o.parameter === 'needs').map((o) => o.value),
   );
@@ -1037,7 +1051,7 @@ export function guideQuestionOf(
     (q) =>
       !isEmergencyQuestion(q) &&
       GUIDE_PLACEMENTS.includes(placementOf(q)) &&
-      (!full || q.id === NO_MATCH_ID),
+      (!full || isNoMatchQuestion(q)),
   );
 }
 
@@ -1055,9 +1069,6 @@ export const withoutNX = (needs: string | null) => {
   return kept.length ? kept.join(',') : null;
 };
 
-const LEGACY_ALSO_FIT_STEM = 'Do any of these also fit?';
-export const ALSO_FIT_ONE = 'Does this also fit?';
-
 export function cardWording(
   q: Pick<V2Question, 'stem' | 'multi_select' | 'options'>,
 ): {
@@ -1065,11 +1076,7 @@ export function cardWording(
   multi: boolean;
 } {
   const single = q.options.filter((o) => o.parameter === 'needs').length === 1;
-  if (!single) return { text: q.stem, multi: q.multi_select };
-  return {
-    text: q.stem === LEGACY_ALSO_FIT_STEM ? ALSO_FIT_ONE : q.stem,
-    multi: false,
-  };
+  return { text: q.stem, multi: q.multi_select && !single };
 }
 
 export function facetsToFilters(
@@ -1135,15 +1142,7 @@ export function activeFiltersOf(
   );
 }
 
-export const V2_PASSTHROUGH_KEYS = [
-  'age',
-  'organization_id',
-  'organization_name',
-  'geo_type',
-  'region',
-  'radius_match',
-  'unlocated',
-] as const;
+export { V2_PASSTHROUGH_KEYS };
 
 export const FILTER_KEY = /^filters\[[^[\]]{1,64}\](\[\d{0,3}\])?$/;
 const MAX_FILTER_PAIRS = 60;
@@ -1176,10 +1175,6 @@ export const OPTION_LIMIT = 4;
 export const NO_MATCH_OPTION_LIMIT = 3;
 export const BLOCKING_OPTION_LIMIT = 3;
 
-export const isNoneOption = (o: Pick<V2Option, 'label' | 'value'>) =>
-  /^none( of (these|the above))?$/i.test(o.label.trim()) ||
-  /^(none|none_of_these|no_match)$/i.test(o.value);
-
 type FoldableOption = Pick<V2Option, 'label' | 'value'> &
   Partial<Pick<V2Option, 'secondary' | 'preselected'>>;
 
@@ -1189,27 +1184,24 @@ const isFolded = (o: FoldableOption) =>
   Boolean(o.secondary) || o.value === FOLDED_URGENCY_VALUE;
 
 export function visibleOptions<T extends FoldableOption>(
-  q: Partial<Pick<V2Question, 'id' | 'placement'>>,
+  q: Partial<Pick<V2Question, 'kind'>>,
   options: T[],
   showAll: boolean,
   explicitLimit?: number,
 ): { shown: T[]; hidden: number } {
   const limit =
     explicitLimit ??
-    (q.id === NO_MATCH_ID ? NO_MATCH_OPTION_LIMIT : OPTION_LIMIT);
-  const real = isLegacyQuestion(q)
-    ? options.filter((o) => !isNoneOption(o))
-    : options;
-  if (showAll) return { shown: real, hidden: 0 };
-  const confident = real.some(isFolded)
-    ? real.filter((o) => !isFolded(o) || o.preselected)
+    (isNoMatchQuestion(q) ? NO_MATCH_OPTION_LIMIT : OPTION_LIMIT);
+  if (showAll) return { shown: options, hidden: 0 };
+  const confident = options.some(isFolded)
+    ? options.filter((o) => !isFolded(o) || o.preselected)
     : null;
   const shown = confident
     ? explicitLimit === undefined
       ? confident
       : confident.filter((o, i) => i < limit || o.preselected)
-    : real.slice(0, limit);
-  return { shown, hidden: real.length - shown.length };
+    : options.slice(0, limit);
+  return { shown, hidden: options.length - shown.length };
 }
 
 export const countTone = (

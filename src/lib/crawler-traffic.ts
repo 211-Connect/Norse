@@ -11,6 +11,7 @@ import {
   type CrawlerTrafficEvent,
   createCrawlerTrafficCounter,
 } from '@/lib/crawler-traffic-counter';
+import { crawlersOf } from '@/lib/bot-policy/crawlers';
 import { botOfUserAgent } from '@/lib/bot-policy/user-agent';
 import { describeError } from '@/lib/describe-error';
 import { createLogger } from '@/lib/logger';
@@ -144,11 +145,11 @@ export function crawlerTrafficOf(
     };
   }
 
+  const [crawler] = crawlersOf(result.allowedBots);
   if (
-    (result.conclusion === 'ALLOW' || result.conclusion === 'CHALLENGE') &&
-    result.allowedBots?.length
+    crawler &&
+    (result.conclusion === 'ALLOW' || result.conclusion === 'CHALLENGE')
   ) {
-    const crawler = result.allowedBots[0];
     return {
       crawler,
       outcome: 'allowed',

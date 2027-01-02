@@ -104,13 +104,17 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     count: 2,
     why: 'v2 guide: writes its answers into the current URL, and opens results through resultsUrlFor (the serializer); two hooks each take the router',
   },
+  'app/(app)/features/search/v2/use-result-lists.ts': {
+    count: 1,
+    why: 'All opens below the Best rows: the v2 guide URL (nextV2Params) with the open page kept, once its pages are loaded',
+  },
   'app/(app)/features/search/hooks/useOnSearchSubmit.ts': {
     count: 2,
     why: 'a typeahead topic of type link opens its CMS href verbatim (BUILDERS 3)',
   },
   'app/(app)/shared/lib/overlay-history.ts': {
-    count: 1,
-    why: 'the search popup adds a history entry for the same URL, so Back closes the popup; no URL edit',
+    count: 2,
+    why: 'a popup adds a history entry for the same URL, so Back closes the popup, and marks it when a navigation is about to replace it; no URL edit',
   },
   'app/(app)/shared/components/language-switcher.tsx': {
     count: 2,
@@ -138,8 +142,8 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     why: 'the sign-in callback that round-trips the current URL (BUILDERS 23)',
   },
   'app/(app)/shared/components/share-button.tsx': {
-    count: 2,
-    why: 'reads the current URL to shorten it (BUILDERS 25), and copies it as the fallback when the short link fails',
+    count: 1,
+    why: 'reads the current URL when the dialog opens, to shorten it (BUILDERS 25) or copy it when the short link fails',
   },
   'app/(app)/features/resource/hooks/use-resource-view-tracking.ts': {
     count: 2,
@@ -174,8 +178,8 @@ const ALLOWED_EDITS: Record<string, { count: number; why: string }> = {
     why: 'edits the current URL on /favorites, never /search',
   },
   'app/(app)/shared/hooks/use-sync-local-favorites-on-auth.ts': {
-    count: 1,
-    why: 'refreshes the page after sign-in, no URL built',
+    count: 2,
+    why: 'refreshes the page after sign-in and reads the path to do so, no URL built',
   },
   'app/(app)/features/printable-directories/components/printable-directory-detail.tsx':
     {

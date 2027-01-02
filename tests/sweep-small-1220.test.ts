@@ -38,6 +38,8 @@ const renderWith = async (
     await import('../src/app/(app)/features/search/context/search-results-context');
   const { AppRouterContext } =
     await import('next/dist/shared/lib/app-router-context.shared-runtime');
+  const { SearchParamsContext } =
+    await import('next/dist/shared/lib/hooks-client-context.shared-runtime');
   const i18n = i18next.createInstance();
   await i18n.use(initReactI18next).init({
     lng: 'en',
@@ -59,9 +61,13 @@ const renderWith = async (
           AppRouterContext.Provider,
           { value: {} as never },
           createElement(
-            SearchResultsProvider,
-            { value: { filters, coordinates: undefined } as never },
-            createElement(Component),
+            SearchParamsContext.Provider,
+            { value: new URLSearchParams() as never },
+            createElement(
+              SearchResultsProvider,
+              { value: { filters, coordinates: undefined } as never },
+              createElement(Component),
+            ),
           ),
         ),
       ),

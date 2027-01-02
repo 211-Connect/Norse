@@ -6,18 +6,13 @@ import { useEffect, useRef } from 'react';
 import { LocationSearchBar } from '@/app/(app)/shared/components/search/location-search-bar';
 import { useFlag } from '@/app/(app)/shared/hooks/use-flag';
 import { RESULTS_PLACE_INPUT_ID } from '@/app/(app)/shared/lib/constants';
-import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 import {
   searchCoordinatesAtom,
   searchLocationAtom,
   searchRegionAtom,
 } from '@/app/(app)/shared/store/search';
 
-import {
-  CLEAR_LOCATION_CHANGES,
-  isPickedPlace,
-  locationChanges,
-} from '../v2/landing';
+import { placeChanges } from '../v2/landing';
 import { useV2Navigate } from '../v2/use-v2-search';
 
 const DEFAULT_HEADING = 'Where should we look?';
@@ -31,14 +26,12 @@ function usePlaceWriter() {
   const { write } = useV2Navigate();
 
   return () => {
-    if (isEverywhereLocation(searchLocation)) {
-      write(CLEAR_LOCATION_CHANGES, 'replace');
-    } else if (isPickedPlace(searchCoordinates, searchRegion)) {
-      write(
-        locationChanges(searchLocation, searchCoordinates, searchRegion),
-        'replace',
-      );
-    }
+    const changes = placeChanges(
+      searchLocation,
+      searchCoordinates,
+      searchRegion,
+    );
+    if (changes) write(changes, 'replace');
   };
 }
 
@@ -101,10 +94,11 @@ export function ResultsPlaceStep({
       <LocationSearchBar
         inputId={RESULTS_PLACE_INPUT_ID}
         listClassName="z-30 rounded-md border border-gray-300 shadow-lg"
-        myLocationInline
         anchorList="input"
         commitAfterLoad
         rankEverywhere
+        clearTo="empty"
+        myLocationInList
         excludeEverywhere={requireLocation}
         className="w-full"
       />

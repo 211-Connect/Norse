@@ -4,6 +4,7 @@ import { PropsWithChildren, createContext, useContext } from 'react';
 
 import { type ResultType } from '@/app/(app)/shared/store/results';
 
+import type { TypedAddress } from '../v2/v2-typed-town';
 import { type SearchPin } from '../utils/map-pins';
 import { type SortOption } from '@/app/(app)/shared/utils/getSortOption';
 import { type FiltersMap } from '@/types/search';
@@ -50,6 +51,7 @@ export type SearchResultsData = {
    * (docs/nav-from.md). Undefined when unknown: then no cookie is set.
    */
   searchId?: string;
+  typedAddress?: TypedAddress | null;
   /** Miles past `region`'s outline the server searched; 0 for "Area only". */
   regionMiles: number;
   /** A point search's radius in miles, drawn around `coordinates`; 0 for "Any" and area searches. */

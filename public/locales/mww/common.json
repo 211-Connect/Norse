@@ -310,7 +310,22 @@
       "include_search_location_label": "Muab qhov chaw tshawb nrhiav tam sim no rau hauv cov lus nug no",
       "preview_label": "Qhov no yog li cas nws yuav raug cawm dim",
       "location_conflict_warning": "Qhov chaw no txawv ntawm qhov chaw nyob ntawm daim nplaub tshev thiab yuav hloov nws.",
-      "add_to_section_description": "Qhov kev tshawb nrhiav no yuav raug ntxiv rau ntu \"{{section}}\" ntawm \"{{directory}}\"."
+      "add_to_section_description": "Qhov kev tshawb nrhiav no yuav raug ntxiv rau ntu \"{{section}}\" ntawm \"{{directory}}\".",
+      "params": {
+        "query": "Cov lus nrhiav",
+        "query_type": "Hom kev nrhiav",
+        "taxonomy": "Cov cai pawg",
+        "organization_id": "Koom haum",
+        "age": "Hnub nyoog",
+        "filters": "Cov lim",
+        "coords": "Cov coordinates",
+        "region": "Cheeb tsam",
+        "distance": "Kev deb (mais)",
+        "location": "Qhov chaw",
+        "town": "Kev phim lub zos",
+        "topic": "Ncauj lus",
+        "needs": "Cov kev xav tau"
+      }
     },
     "save_list": {
       "open": "Txuag daim ntawv teev npe rau hauv phau ntawv teev npe uas luam tawm tau",

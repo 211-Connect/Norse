@@ -35,7 +35,7 @@ test('error card: alert role, text, a Retry button of 44 px, and the tenant phon
   assert.match(html, /min-h-11/);
   assert.doesNotMatch(html, /<button[^>]* disabled=""/);
   assert.match(html, /aria-busy="false"/);
-  assert.match(html, /tel:555-0100/);
+  assert.match(html, /tel:5550100/);
   assert.doesNotMatch(html, /no-results-card/);
 });
 

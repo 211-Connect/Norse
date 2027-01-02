@@ -8,10 +8,7 @@ import { appConfigContext } from '../src/app/(app)/shared/context/app-config-con
 import { buildSearchUrl } from '../src/app/(app)/features/search/utils/buildSearchUrl';
 import { EmergencyLine } from '../src/app/(app)/features/search/components/emergency-line';
 import { DialButton } from '../src/app/(app)/features/search/components/dial-button';
-import {
-  EmergencyBox,
-  HotlineNumbers,
-} from '../src/app/(app)/features/search/components/emergency-box';
+import { HotlineNumbers } from '../src/app/(app)/features/search/components/emergency-box';
 import { suggestionPickChanges } from '../src/app/(app)/features/search/v2/landing';
 import { nextV2Params } from '../src/app/(app)/features/search/v2/v2-contract';
 
@@ -44,9 +41,6 @@ test('dialing: every emergency control on a v2 tenant renders a tel: link', () =
       ),
     ),
     renderToStaticMarkup(
-      asV2Tenant(createElement(EmergencyBox, { hotlines: HOTLINES })),
-    ),
-    renderToStaticMarkup(
       asV2Tenant(
         createElement(DialButton, { number: '211', children: 'Call 211' }),
       ),
@@ -75,7 +69,10 @@ test('suggestions: the need box reuses the v1 options and list, with no list of 
 });
 
 test('suggestion pick: any row opens the results with no questions; an organization row scopes it', () => {
-  assert.deepEqual(suggestionPickChanges({ value: 'Food Banks' }), {
+  const answered = new URLSearchParams(
+    'query=food&refine=1&asked=q1&needs=N-FOD&not_needed=N-HOU&unanswered=N-TRN&passed_needs=N-MNY&crisis=no&urgency=U-3',
+  );
+  assert.deepEqual(suggestionPickChanges({ value: 'Food Banks' }, answered), {
     query: 'Food Banks',
     query_type: null,
     query_label: null,
@@ -90,13 +87,18 @@ test('suggestion pick: any row opens the results with no questions; an organizat
     organization_id: null,
   });
   assert.equal(
-    suggestionPickChanges({ value: 'Mercy House', organizationId: 'org-1' })
-      .organization_id,
+    suggestionPickChanges(
+      { value: 'Mercy House', organizationId: 'org-1' },
+      answered,
+    ).organization_id,
     'org-1',
   );
+  const scoped = new URLSearchParams(
+    'query=food&refine=1&asked=q1&organization_id=old',
+  );
   const nextParams = nextV2Params(
-    new URLSearchParams('query=food&refine=1&asked=q1&organization_id=old'),
-    suggestionPickChanges({ value: 'Rent Help' }),
+    scoped,
+    suggestionPickChanges({ value: 'Rent Help' }, scoped),
   );
   assert.equal(nextParams.get('query'), 'Rent Help');
   assert.equal(nextParams.get('refine'), null);
@@ -134,10 +136,10 @@ test('question box: a large title in the page, smaller once pinned', () => {
   );
 });
 
-test('map legend: open on a desktop map, behind its button below lg', () => {
+test('map legend: open on a desktop map, behind its button on narrower screens', () => {
   const legend = read(`${APP}features/search/components/map-legend.tsx`);
-  assert.match(legend, /focus-visible:outline-none lg:hidden/);
-  assert.match(legend, /isOpen \? 'flex' : 'hidden lg:flex'/);
+  assert.match(legend, /v2 \? 'xl:hidden' : 'lg:hidden'/);
+  assert.match(legend, /cn\('hidden', v2 \? 'xl:flex' : 'lg:flex'\)/);
 });
 
 test('compact bar: one button with an accessible name, whole bar clickable', () => {
@@ -296,7 +298,7 @@ test('landing and need form draw the line with no props', () => {
   assert.match(html, /always-on-988-link/);
 });
 
-test('hotlines only from the response: none sent draws nothing (HotlineNumbers, EmergencyBox)', () => {
+test('hotlines only from the response: none sent draws nothing (HotlineNumbers)', () => {
   for (const el of [
     createElement(HotlineNumbers, {}),
     createElement(HotlineNumbers, { hotlines: [] }),
@@ -304,8 +306,6 @@ test('hotlines only from the response: none sent draws nothing (HotlineNumbers, 
     const html = renderToStaticMarkup(asV2Tenant(el));
     assert.equal(html, '');
   }
-  const box = renderToStaticMarkup(asV2Tenant(createElement(EmergencyBox, {})));
-  assert.doesNotMatch(box, /tel:|911|988/);
   const one = renderToStaticMarkup(
     asV2Tenant(
       createElement(HotlineNumbers, {
@@ -377,32 +377,6 @@ test('skip text: v2_skip_to_results is in the en and es common.json', () => {
   }
 });
 
-test('the skip text is a t() key, with no strings left', () => {
-  const box = read(`${APP}features/search/components/emergency-box.tsx`);
-  assert.match(box, /t\('v2_skip_to_results', 'Skip to results'\)/);
-  assert.doesNotMatch(box, /skipLabel|stringsOf|strings\./);
-});
-
-test('EmergencyBox busy: the answers and Skip are disabled, the numbers are not', () => {
-  const html = renderToStaticMarkup(
-    asV2Tenant(
-      createElement(EmergencyBox, {
-        busy: true,
-        soft: true,
-        hotlines: HOTLINES,
-        question: {
-          id: 'emergency',
-          text: 'In danger?',
-          answers: [{ label: 'Safe', add: [], value: 'U-1' }],
-        } as never,
-        onSkip: () => undefined,
-      }),
-    ),
-  );
-  assert.equal(html.match(/<button[^>]*disabled=""/g)?.length, 2);
-  assert.match(html, /href="tel:911"/);
-});
-
 test('possible-crisis question: copy in the card fallbacks, en and es', () => {
   const card = read(`${APP}features/search/components/search-follow-up.tsx`);
   const COPY = {
@@ -433,13 +407,17 @@ test('possible-crisis question: copy in the card fallbacks, en and es', () => {
 });
 
 test('taxonomy suggestion pick writes the v1 taxonomy URL, and a typed query drops it', () => {
+  const hybrid = new URLSearchParams('query=food&query_type=hybrid&refine=1');
   const picked = nextV2Params(
-    new URLSearchParams('query=food&query_type=hybrid&refine=1'),
-    suggestionPickChanges({
-      value: 'Food Pantries',
-      query: 'BD-1800.2000',
-      queryType: 'taxonomy',
-    }),
+    hybrid,
+    suggestionPickChanges(
+      {
+        value: 'Food Pantries',
+        query: 'BD-1800.2000',
+        queryType: 'taxonomy',
+      },
+      hybrid,
+    ),
   );
   assert.equal(picked.get('query'), 'BD-1800.2000');
   assert.equal(picked.get('query_type'), 'taxonomy');

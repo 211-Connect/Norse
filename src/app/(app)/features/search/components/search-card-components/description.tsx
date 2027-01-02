@@ -1,39 +1,26 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-
 import { cn } from '@/app/(app)/shared/lib/utils';
 
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+import { useSignedIn } from '@/app/(app)/shared/context/view-mode-provider';
 
 import { Datum } from '../../../resource/components/datum';
-import { useCardOpen, useReportCardMore } from '../../hooks/useCardOpen';
+import { useCardClamp } from '../../hooks/useCardClamp';
 import { useCompactCard } from './compact-card-context';
 import { SearchCardComponentProps } from './types';
+import { cardDescription } from '@/app/(app)/features/search/utils/card-description';
 
 export function DescriptionComponent({ result }: SearchCardComponentProps) {
-  const description = result?.summary ?? result.description;
+  const description = cardDescription(result);
   const compact = useCompactCard();
   const appConfig = useAppConfig();
-  const textSize = appConfig.featureFlags.enableV2Api
-    ? 'text-[0.9625rem]'
+  const signedIn = useSignedIn();
+  const clamp = useCardClamp(result._id, 4);
+  const v2 = appConfig.featureFlags.enableV2Api;
+  const textSize = v2
+    ? cn('text-[0.9625rem]', compact && !signedIn && 'text-sm')
     : undefined;
-  const [isCardOpen] = useCardOpen(result._id);
-  const textRef = useRef<HTMLDivElement>(null);
-  const [cutOff, setCutOff] = useState(false);
-
-  useEffect(() => {
-    const text = textRef.current;
-    if (!compact || !text || isCardOpen) return;
-    const measure = () => setCutOff(text.scrollHeight > text.clientHeight + 1);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(text);
-    if (text.firstElementChild) observer.observe(text.firstElementChild);
-    return () => observer.disconnect();
-  }, [compact, isCardOpen, description]);
-
-  useReportCardMore(result._id, 'description', cutOff);
 
   if (!description) {
     return null;
@@ -43,15 +30,11 @@ export function DescriptionComponent({ result }: SearchCardComponentProps) {
     return <Datum description={description} descriptionClassName={textSize} />;
 
   return (
-    <div
-      ref={textRef}
-      data-testid="card-description"
-      className={cn(!isCardOpen && 'line-clamp-2')}
-    >
+    <div data-testid="card-description">
       <Datum
         description={description}
         className="py-0"
-        descriptionClassName={textSize}
+        descriptionClassName={cn(textSize, clamp)}
       />
     </div>
   );

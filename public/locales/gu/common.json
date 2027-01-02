@@ -310,7 +310,22 @@
       "include_search_location_label": "આ ક્વેરીમાં વર્તમાન શોધ સ્થાન શામેલ કરો",
       "preview_label": "આ રીતે બચશે",
       "location_conflict_warning": "આ સ્થાન ડિરેક્ટરીના ડિફોલ્ટ સ્થાનથી અલગ છે અને તેને ઓવરરાઇડ કરશે.",
-      "add_to_section_description": "આ શોધ “{{section}}” ના “{{directory}}” વિભાગમાં ઉમેરવામાં આવશે."
+      "add_to_section_description": "આ શોધ “{{section}}” ના “{{directory}}” વિભાગમાં ઉમેરવામાં આવશે.",
+      "params": {
+        "query": "શોધ શબ્દો",
+        "query_type": "શોધનો પ્રકાર",
+        "taxonomy": "શ્રેણી કોડ",
+        "organization_id": "સંસ્થા",
+        "age": "ઉંમર",
+        "filters": "ફિલ્ટર",
+        "coords": "કોઓર્ડિનેટ્સ",
+        "region": "વિસ્તાર",
+        "distance": "અંતર (માઇલ)",
+        "location": "સ્થાન",
+        "town": "શહેર મેળ",
+        "topic": "વિષય",
+        "needs": "જરૂરિયાતો"
+      }
     },
     "save_list": {
       "open": "છાપવા યોગ્ય ડિરેક્ટરીમાં સૂચિ સાચવો",

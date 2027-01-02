@@ -4,7 +4,8 @@ import type { APIRequestContext } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { V2_API_SITES } from './fixtures/tenants';
-import { expect, LOCALE, test, hasWashingtonV2Data, SEATTLE } from './helpers';
+import { expect, LOCALE, test, hasV2Places, v2Places } from './helpers';
+import { getCurrentTenant } from './fixtures/tenants';
 
 /** What a crisis search answers: the danger question, the crisis services and the hotlines. */
 
@@ -21,7 +22,7 @@ type Answer = {
 };
 
 const API_TIMEOUT_MS = 60_000;
-const [LON, LAT] = SEATTLE.coords.split(',').map(Number);
+const [LON, LAT] = v2Places().city.coords.split(',').map(Number);
 const emergencyOf = (answer: Answer) =>
   answer.questions?.find((question) => question.kind === 'emergency');
 const pinsOf = (answer: Answer) =>
@@ -33,7 +34,7 @@ async function siteSearch(
 ) {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
   const query = new URLSearchParams({
-    coords: SEATTLE.coords,
+    coords: v2Places().city.coords,
     locale: LOCALE,
     ...params,
   });
@@ -47,7 +48,7 @@ async function siteSearch(
 test.describe('v2 crisis answers', () => {
   test.setTimeout(240_000);
   test.beforeEach(() => {
-    test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+    test.skip(!hasV2Places(), 'needs a v2 site with its places');
   });
 
   // A person who feels hopeless is asked how soon they need help, and "I'm in danger right now" comes first, so one tap reaches emergency help.
@@ -113,7 +114,9 @@ test.describe('v2 crisis answers', () => {
     test.describe.configure({ mode: 'default' });
     const apiUrl = process.env.E2E_API_URL;
     const slowReadFile = process.env.E2E_SLOW_READ_FILE;
-    const tenantId = V2_API_SITES.find((site) => site.key === 'WA')!.tenantId;
+    const tenantId = V2_API_SITES.find(
+      (site) => site.key === getCurrentTenant().key,
+    )?.tenantId;
 
     test.skip(
       !apiUrl || !slowReadFile,
@@ -138,7 +141,7 @@ test.describe('v2 crisis answers', () => {
       params: Record<string, string>,
     ) {
       const query = new URLSearchParams({
-        tenant_id: tenantId,
+        tenant_id: tenantId!,
         locale: LOCALE,
         lat: String(LAT),
         lng: (LON + Math.random() / 1000).toFixed(6),

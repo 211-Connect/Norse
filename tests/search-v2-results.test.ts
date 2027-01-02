@@ -312,7 +312,7 @@ test('resultsNoteOf: an applied typed town leaves the slot to the other notes', 
   }
 });
 
-test('resultsNoteOf: a typed-town offer wins, also while loading', () => {
+test('resultsNoteOf: a typed-town offer belongs to the location box, not the list', () => {
   const region = { id: 'p', name: 'Spokane' };
   const data = noteData({
     location_note: {
@@ -321,10 +321,8 @@ test('resultsNoteOf: a typed-town offer wins, also while loading', () => {
       options: [{ region, matched_text: 'spokane' }],
     },
   });
-  assert.equal(
-    resultsNoteOf(data, { ...noteState, loading: true })?.kind,
-    'town',
-  );
+  assert.equal(resultsNoteOf(data, { ...noteState, loading: true }), undefined);
+  assert.equal(resultsNoteOf(data, noteState)?.kind, 'weak');
 });
 
 test('resultsNoteOf: crisis pins alone hide the weak note but keep the nearby note', () => {

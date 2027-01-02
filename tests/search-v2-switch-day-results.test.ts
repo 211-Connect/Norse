@@ -5,12 +5,14 @@ import { test } from 'node:test';
 import { textlessSort } from '../src/app/(app)/features/search/utils/sort-options';
 import {
   isV2Body,
+  shownTotalOf,
   totalOf,
   v2BodyOf,
 } from '../src/app/(app)/features/search/v2/v2-contract';
 import {
-  crisisMoreResults,
+  crisisLinesOf,
   hitToResult,
+  v2Results,
 } from '../src/app/(app)/features/search/v2/v2-results';
 import { v2SearchObservation } from '../src/app/(app)/features/search/v2/v2-telemetry';
 
@@ -46,6 +48,7 @@ test('API fixture default: a flat result becomes the result the page reads', () 
   assert.deepEqual(hitToResult(hit), {
     _id: 'id-1',
     id: 'sal-1',
+    serviceId: 'svc-1',
     alert: 'Alert 1',
     alertStartDate: '2026-09-08',
     priority: 1,
@@ -58,6 +61,7 @@ test('API fixture default: a flat result becomes the result the page reads', () 
     description: 'Own service description 1',
     phone: '555-0101',
     website: 'https://example.org/1',
+    email: 'help1@example.org',
     address: '1 Main St, Suite 1, Spokane, WA\u00a099201',
     location: { type: 'Point', coordinates: [-117.4, 47.65] },
     distanceMiles: 1.5,
@@ -196,12 +200,28 @@ test('new answer: flat crisis_more lines become the hits the page reads', () => 
   const body = fixture('default');
   const view = v2BodyOf({
     ...body,
-    crisis_more: [{ ...body.results[0], id: 'crisis-1' }],
+    results: [{ ...body.results[0], id: 'pin-1', crisis_pin: true }],
+    crisis_more: [
+      {
+        ...body.results[0],
+        id: 'crisis-1',
+        service_id: 'other-service',
+        in_results: false,
+      },
+    ],
   })!;
   assert.deepEqual(
-    crisisMoreResults(view).map((r) => [r._id, r.serviceName, r.phone]),
-    [['crisis-1', 'Own service name 1', '555-0101']],
+    crisisLinesOf(view, v2Results(view, [])!.results).lines.map((r) => [
+      r._id,
+      r.serviceName,
+      r.phone,
+    ]),
+    [
+      ['pin-1', 'Own service name 1', '555-0101'],
+      ['crisis-1', 'Own service name 1', '555-0101'],
+    ],
   );
+  assert.equal(shownTotalOf(view), totalOf(view) + 1);
 });
 
 test('switch-day answer: hits keep their sort value, so a town-only list is shown A-Z', () => {

@@ -24,16 +24,18 @@ export function showBottomBar({
   return !waiting && showBar && !isPending && !placeSaving;
 }
 
+export type ClearTo = 'empty' | 'everywhere';
+
 export function excludesEverywhere({
   isStandalone,
-  rankEverywhere,
+  clearTo,
   requireLocation,
 }: {
   isStandalone: boolean;
-  rankEverywhere: boolean;
+  clearTo: ClearTo;
   requireLocation: boolean;
 }): boolean {
-  return isStandalone || (rankEverywhere && requireLocation);
+  return isStandalone || (clearTo === 'empty' && requireLocation);
 }
 
 export function hasSavedLocation({
@@ -143,16 +145,4 @@ export function resultsBlockedWithoutPlace({
     requireLocation,
     hasLocation: hasSavedLocation({ ...place, requireLocation }),
   });
-}
-
-export function activeSuggestionIndex({
-  listOpen,
-  active,
-  count,
-}: {
-  listOpen: boolean;
-  active: number;
-  count: number;
-}): number {
-  return listOpen && active < count ? active : -1;
 }

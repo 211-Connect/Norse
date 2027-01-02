@@ -1,11 +1,19 @@
+import { baseURL } from '../playwright.config';
+import { getCurrentTenant } from './fixtures/tenants';
 import {
   expect,
   goHome,
+  isLocationRequired,
   isV2SearchEnabled,
+  LOCALE,
   openSearchDialog,
   test,
 } from './helpers';
-import { ASYNC_UI_TIMEOUT_MS, AUTOCOMPLETE_TIMEOUT_MS } from './timeouts';
+import {
+  ASYNC_UI_TIMEOUT_MS,
+  AUTOCOMPLETE_TIMEOUT_MS,
+  SEARCH_NAV_TIMEOUT_MS,
+} from './timeouts';
 
 function normalizeOptionText(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
@@ -115,4 +123,64 @@ test.describe('Search suggestions', () => {
         changedFromTyped: true,
       });
   });
+
+  // A person who highlights a suggestion and then types on wants the words they typed.
+  test('typing on after an arrow key searches the typed words', async ({
+    page,
+  }) => {
+    test.skip(!isV2SearchEnabled(), 'the v1 box shows the option in the field');
+    const searchInput = await openSearchDialog(page);
+    const highlighted = page
+      .getByTestId('autocomplete-listbox')
+      .locator('[role=option][aria-selected=true]');
+
+    await searchInput.fill('food');
+    await expect(page.getByTestId('autocomplete-option').first()).toBeVisible({
+      timeout: AUTOCOMPLETE_TIMEOUT_MS,
+    });
+    await searchInput.press('ArrowDown');
+    await expect(highlighted).toHaveCount(1);
+
+    await searchInput.press('End');
+    await searchInput.pressSequentially(' bank');
+    await expect(highlighted).toHaveCount(0);
+    await searchInput.press('Enter');
+    await expect(page).toHaveURL(/[?&]query=food(\+|%20)bank(&|$)/);
+  });
+});
+
+// The site asks where to look after the pick. The place must complete the picked topic, not a search for its name.
+test('a topic picked before the place is still the topic after it', async ({
+  page,
+}) => {
+  test.skip(!isV2SearchEnabled(), 'the box on the results page is v2');
+  test.skip(!isLocationRequired(), 'the site does not require a place');
+  const { taxonomy, broadQuery, areaSearch } = getCurrentTenant();
+  const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
+  const results = new URL(`${LOCALE}/search`, base);
+  results.searchParams.set('query', broadQuery);
+  await page.goto(results.href, { waitUntil: 'networkidle' });
+
+  const input = page.getByTestId('search-inline-input');
+  await input.click();
+  await input.fill(taxonomy.label);
+  await page
+    .getByTestId('search-need-suggestions')
+    .getByRole('option', { name: taxonomy.label, exact: true })
+    .first()
+    .click({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+
+  const place = page.locator('#location-input');
+  await expect(place).toBeFocused();
+  await place.fill(areaSearch.address.typed);
+  await page
+    .getByRole('option', { name: areaSearch.address.suggestion, exact: true })
+    .click({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+
+  const param = (key: string) => new URL(page.url()).searchParams.get(key);
+  await expect
+    .poll(() => param('location'), { timeout: SEARCH_NAV_TIMEOUT_MS })
+    .toBe(areaSearch.address.suggestion);
+  expect(param('query')).toBe(taxonomy.code);
+  expect(param('query_type')).toBe('taxonomy');
 });

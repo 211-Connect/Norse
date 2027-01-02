@@ -15,9 +15,10 @@ import { cn, withOptionalTrailingSlash } from '@/app/(app)/shared/lib/utils';
 
 import { Badge } from '@/app/(app)/shared/components/ui/badge';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+import { useSignedIn } from '@/app/(app)/shared/context/view-mode-provider';
 import { Pin } from 'lucide-react';
 
-import { isPinned } from '../card-component-registry';
+import { isPinned } from '../../utils/is-pinned';
 import { useCompactCard } from './compact-card-context';
 import { useResultNavFromClick } from '../../hooks/useNavFrom';
 import { SearchCardComponentProps } from './types';
@@ -35,6 +36,7 @@ export function ResourceNameComponent({
   const setNavFrom = useResultNavFromClick(result, entry);
   const appConfig = useAppConfig();
   const compact = useCompactCard();
+  const signedIn = useSignedIn();
   const showPinned = compact && isPinned(result, appConfig);
 
   const url = withOptionalTrailingSlash(`/search/${result.id}`);
@@ -50,7 +52,8 @@ export function ResourceNameComponent({
     <div
       className={cn(
         'flex flex-row justify-between gap-2',
-        appConfig.featureFlags.enableV2Api && 'gap-2.5',
+        appConfig.featureFlags.enableV2Api &&
+          'gap-2.5 max-md:[[data-crisis]_&]:flex-wrap',
       )}
     >
       <Typography
@@ -72,10 +75,17 @@ export function ResourceNameComponent({
           trackListingClick('resource_details_click', String(result.id));
         }}
         data-testid="resource-link"
+        data-card-title
         className={cn(
           'min-w-0 flex-1 self-center',
           appConfig.featureFlags.enableV2Api &&
             'self-start text-[1.393rem] leading-snug lg:text-[1.215rem] !no-underline hover:!underline focus-visible:!underline',
+          appConfig.featureFlags.enableV2Api &&
+            compact &&
+            !signedIn &&
+            'text-[1.5rem] leading-snug lg:text-[1.35rem]',
+          appConfig.featureFlags.enableV2Api &&
+            'max-md:[[data-crisis]_&]:basis-4/5 max-md:[[data-crisis]_&]:text-lg',
         )}
       >
         {rank !== undefined && (
@@ -93,7 +103,7 @@ export function ResourceNameComponent({
       {showPinned && (
         <Badge
           variant="outline"
-          className="h-5 shrink-0 gap-1 self-center px-1.5 text-xs"
+          className="h-5 shrink-0 gap-1 self-center px-1.5 text-xs max-md:[[data-crisis]_&]:order-last"
           data-testid="pinned-badge"
         >
           {t('pinned', { ns: 'page-search' })}

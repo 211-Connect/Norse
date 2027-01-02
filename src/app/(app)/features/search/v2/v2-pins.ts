@@ -1,6 +1,7 @@
 import { formatAddressForDisplay } from '@/app/(app)/shared/lib/utils';
 
 import {
+  addAddressDistance,
   addAreaSettings,
   addDefaultDistance,
   type AreaSettingsSource,
@@ -39,6 +40,10 @@ export function pinsCallString(
   return new URLSearchParams(picked).toString();
 }
 
+export const isWholeDirectoryCall = (
+  incoming: Pick<URLSearchParams, 'entries'>,
+): boolean => pinsCallString(incoming) === '';
+
 function dropInvalid(params: URLSearchParams) {
   for (const key of V2_FORWARD) {
     const raw = params.get(key);
@@ -59,6 +64,7 @@ export function buildPinsUrl(
   dropInvalid(outgoing);
   keepOneArea(outgoing);
   addDefaultDistance(outgoing, areaSettings);
+  addAddressDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);
   addGrouping(outgoing, areaSettings);
   toApiNames(outgoing);
@@ -113,7 +119,7 @@ export function toSearchPins(
     id: pin.id,
     resourceId: pin.service_at_location_id ?? pin.id,
     name: pin.name,
-    address: formatAddressForDisplay(pin.physical_address),
+    address: formatAddressForDisplay(pin.physical_address) ?? '',
     coordinates: pinCoordinates(pin) as [number, number],
     ...(pin.group_key && { groupKey: pin.group_key }),
   }));

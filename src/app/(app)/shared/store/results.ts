@@ -5,6 +5,7 @@ import { FacetWithTranslation, Location, Taxonomy } from '@/types/resource';
 export type ResultType = {
   _id: string;
   id: string;
+  serviceId?: string;
   alert: string | null;
   alertStartDate: string | null;
   address: string;
@@ -21,6 +22,7 @@ export type ResultType = {
   priority: number;
   serviceName: string;
   website: string | null;
+  email?: string | null;
   taxonomies: Taxonomy[] | null;
   facets: FacetWithTranslation[] | null | undefined;
   attributeValues: Record<string, string>;

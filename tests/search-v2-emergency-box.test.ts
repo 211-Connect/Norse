@@ -9,66 +9,7 @@ import {
   CrisisCard,
   EmergencyBox,
   HotlineNumbers,
-  emergencyAnswerClass,
-  emergencyAnswerTone,
 } from '../src/app/(app)/features/search/components/emergency-box';
-import type {
-  Answer,
-  Question,
-} from '../src/app/(app)/features/search/v2/question-types';
-
-const SAMPLE_ANSWERS = [
-  { label: 'Yes, I am in danger', value: 'U-0' },
-  { label: 'No, I am safe, I need help today', value: 'U-1' },
-  { label: 'No, I am safe, I need help this week', value: 'U-2' },
-];
-
-const answer = (value?: string): Answer => ({
-  label: 'x',
-  add: [],
-  ...(value === undefined ? {} : { value }),
-});
-
-test('U-0 is danger, U-1 and U-2 are safe', () => {
-  assert.equal(emergencyAnswerTone(answer('U-0')), 'danger');
-  assert.equal(emergencyAnswerTone(answer('U-1')), 'safe');
-  assert.equal(emergencyAnswerTone(answer('U-2')), 'safe');
-});
-
-test('an answer with no value, or an unknown one, is danger', () => {
-  assert.equal(emergencyAnswerTone(answer()), 'danger');
-  assert.equal(emergencyAnswerTone(answer('U-X')), 'danger');
-  assert.equal(emergencyAnswerTone(answer('N-1')), 'danger');
-});
-
-test('a U-0, U-1, U-2 list maps to danger, safe, safe', () => {
-  assert.deepEqual(
-    SAMPLE_ANSWERS.map((a) => emergencyAnswerTone(answer(a.value))),
-    ['danger', 'safe', 'safe'],
-  );
-});
-
-test('danger classes: red when strong, the theme blue when soft', () => {
-  assert.equal(
-    emergencyAnswerClass('danger', false),
-    'border-red-700 text-red-700',
-  );
-  assert.equal(
-    emergencyAnswerClass('danger', true),
-    'border-primary text-primary',
-  );
-});
-
-test('safe classes are grey in both variants, with no red or orange', () => {
-  for (const soft of [false, true]) {
-    const cls = emergencyAnswerClass('safe', soft);
-    assert.equal(
-      cls,
-      'border-gray-500 bg-gray-100 text-gray-900 hover:bg-gray-200',
-    );
-    assert.doesNotMatch(cls, /red|orange/);
-  }
-});
 
 const hotlines = [
   { label: 'Crisis', number: '988' },
@@ -88,13 +29,13 @@ test('hotline Call buttons keep their strong color', () => {
   assert.match(soft, /border border-primary bg-white text-primary/);
 });
 
-const question: Question = {
-  id: 'emergency',
-  text: 'Are you in danger?',
-  answers: SAMPLE_ANSWERS.map((a) => ({
-    label: a.label,
-    add: [],
-    value: a.value,
+const prompt = {
+  title: 'Are you in danger?',
+  actions: ['Yes', 'No'].map((label) => ({
+    label,
+    testId: label,
+    params: new URLSearchParams(),
+    onClick: () => undefined,
   })),
 };
 
@@ -124,33 +65,15 @@ const mount = async (element: ReactElement) => {
   return { host, root, calls };
 };
 
-test('the box renders grey safe answers and a red danger answer', async () => {
-  const { host } = await mount(
-    createElement(EmergencyBox, { question, hotlines }),
-  );
-  const buttons = [...host.querySelectorAll('button')].filter(
-    (b) => b.textContent?.startsWith('Yes') || b.textContent?.startsWith('No'),
-  );
-  assert.equal(buttons.length, 3);
-  assert.match(buttons[0].className, /border-red-700/);
-  assert.doesNotMatch(buttons[0].className, /bg-gray-100/);
-  for (const b of buttons.slice(1)) {
-    assert.match(b.className, /bg-gray-100/);
-    assert.doesNotMatch(b.className, /red|orange/);
-  }
-});
-
 test('trackEmergencyShown fires once per shown box, not on a re-render', async () => {
   const { root, calls } = await mount(
-    createElement(EmergencyBox, { question, hotlines, soft: true }),
+    createElement(EmergencyBox, { prompt, soft: true }),
   );
   const shown = () => calls.filter(([e]) => e === 'v2_emergency_shown');
   assert.equal(shown().length, 1);
-  assert.deepEqual(shown()[0][1], { mode: 'box', soft: 'true' });
+  assert.deepEqual(shown()[0][1], { mode: 'prompt', soft: 'true' });
   await act(async () =>
-    root.render(
-      createElement(EmergencyBox, { question, hotlines, soft: true }),
-    ),
+    root.render(createElement(EmergencyBox, { prompt, soft: true })),
   );
   assert.equal(shown().length, 1);
 });
@@ -243,7 +166,6 @@ test('EmergencyBox prompt: two buttons, no hotlines, status role, tracked as pro
   const { host, calls } = await mount(
     createElement(EmergencyBox, {
       soft: true,
-      hotlines,
       prompt: {
         title: 'Going through a lot?',
         actions: [

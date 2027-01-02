@@ -8,9 +8,13 @@ import { publicSiteUrl } from './dev-access';
 import { e2eBypassToken, E2E_BYPASS_HEADER } from './e2e-bypass';
 
 const FEATURE_FLAGS_ENV = 'E2E_SITE_FEATURE_FLAGS';
+const DEFAULT_RADIUS_ENV = 'E2E_SITE_DEFAULT_RADIUS';
 const QUERY_PLACEHOLDER_ENV = 'E2E_SITE_QUERY_PLACEHOLDER';
 const NOINDEX_ENV = 'E2E_SITE_NOINDEX';
 const CARD_COMPONENTS_ENV = 'E2E_SITE_CARD_COMPONENTS';
+const TOOLTIP_BADGE_ENV = 'E2E_SITE_TOOLTIP_BADGE';
+
+export type TooltipBadge = { label: string; tooltip: string };
 
 export type FeatureFlags = Record<string, unknown>;
 
@@ -43,6 +47,11 @@ export function parseCardComponents(html: string): string[] | null {
   return items.map((item) => item.componentId);
 }
 
+export function parseDefaultRadius(html: string): number {
+  const configured = /"defaultRadius":(\d+)/.exec(readFlight(html))?.[1];
+  return configured === undefined ? 10 : Number(configured);
+}
+
 export function parseQueryPlaceholder(html: string): string {
   const flight = readFlight(html);
   if (!/"texts":\{/.test(flight)) throw new Error('No site texts in the page');
@@ -53,6 +62,13 @@ export function parseQueryPlaceholder(html: string): string {
   return configured && configured !== '$undefined'
     ? configured
     : en.search.query_placeholder;
+}
+
+export function parseTooltipBadge(html: string): TooltipBadge | null {
+  const match = /"badgeLabel":"([^"\\{]+)","tooltip":"([^"\\{]+)"/.exec(
+    readFlight(html),
+  );
+  return match ? { label: match[1], tooltip: match[2] } : null;
 }
 
 async function fetchHomePage(): Promise<string> {
@@ -77,8 +93,10 @@ export async function loadSiteConfig(): Promise<void> {
   const html = await fetchHomePage();
   process.env[FEATURE_FLAGS_ENV] = JSON.stringify(parseFeatureFlags(html));
   process.env[QUERY_PLACEHOLDER_ENV] = parseQueryPlaceholder(html);
+  process.env[DEFAULT_RADIUS_ENV] = String(parseDefaultRadius(html));
   process.env[NOINDEX_ENV] = JSON.stringify(parseNoindex(html));
   process.env[CARD_COMPONENTS_ENV] = JSON.stringify(parseCardComponents(html));
+  process.env[TOOLTIP_BADGE_ENV] = JSON.stringify(parseTooltipBadge(html));
 }
 
 function readLoadedConfig(name: string): string {
@@ -92,6 +110,10 @@ export function isLocationRequired(): boolean {
   return flags.requireUserLocation === true;
 }
 
+export function siteDefaultRadius(): number {
+  return Number(readLoadedConfig(DEFAULT_RADIUS_ENV));
+}
+
 export function siteQueryPlaceholder(): string {
   return readLoadedConfig(QUERY_PLACEHOLDER_ENV);
 }
@@ -100,11 +122,29 @@ export function isSiteNoindex(): boolean {
   return JSON.parse(readLoadedConfig(NOINDEX_ENV)) === true;
 }
 
-export function cardLayoutShows(componentId: string): boolean {
-  const configured: string[] | null = JSON.parse(
-    readLoadedConfig(CARD_COMPONENTS_ENV),
+export function siteCardLayout(): string[] | null {
+  return JSON.parse(readLoadedConfig(CARD_COMPONENTS_ENV));
+}
+
+export const CLOSED_CARD_WITHOUT_SETTING = [
+  'description',
+  'eligibility',
+  'hours',
+];
+
+export function isOnClosedV2Card(componentId: string): boolean {
+  return (siteCardLayout() ?? CLOSED_CARD_WITHOUT_SETTING).includes(
+    componentId,
   );
+}
+
+export function cardLayoutShows(componentId: string): boolean {
+  const configured = siteCardLayout();
   return configured === null || configured.includes(componentId);
+}
+
+export function siteTooltipBadge(): TooltipBadge | null {
+  return JSON.parse(readLoadedConfig(TOOLTIP_BADGE_ENV));
 }
 
 export function isV2SearchLive(): boolean {

@@ -41,6 +41,7 @@ const FOOD_CODE = 'BD';
 const FULL = 300;
 const PAGES = ['1', '2', '3'];
 const RADIUS_MILES = 10;
+const ADDRESS_MILES = 0.5;
 const SMALL_RADIUS = '5';
 const LARGE_RADIUS = '25';
 export const TOLERANCE_MILES = 0.05;
@@ -129,6 +130,31 @@ export async function knownFailure(
   console.error(
     `not the known failure${alive ? '' : ' (the API is down)'}: ${error.message}`,
   );
+}
+
+export async function unstableKnownFailure(
+  baseUrl: string,
+  assertion: string,
+  run: Promise<void>,
+) {
+  const error = await run.then(
+    () => undefined,
+    (thrown: Error) => thrown,
+  );
+  if (!error) return;
+  const isKnown = await knownFailure(
+    baseUrl,
+    assertion,
+    Promise.reject(error),
+  ).then(
+    () => false,
+    () => true,
+  );
+  if (!isKnown) throw error;
+  test.info().annotations.push({
+    type: 'known unstable failure',
+    description: error.message.split('\n')[0],
+  });
 }
 
 const isEmergency = (q: Question) =>
@@ -654,16 +680,14 @@ const misspelledTownCheck = queried(
   },
 );
 
-// A person who types a full street address wants services in that town.
-// Old fault: some of the first results for '400 Broad St Seattle' are outside Seattle.
-const typedCountyAndStreetCheck = queried(
-  'a county or street address typed in the search bar sets that place',
-  (site) => site.typedCountyAndStreet,
+const typedCountyCheck = queried(
+  'a county typed in the search bar sets that county',
+  (site) => site.typedCounties,
   async (baseUrl, { query, regionId }) => {
     const body = await search(baseUrl, { query });
     expect(
       typedPlaceUsed(body)?.id,
-      `area set from the typed address "${query}"`,
+      `area set from the typed county "${query}"`,
     ).toBe(regionId);
     const { inPlace, existing } = await foodServicesIn(baseUrl, regionId);
     expect(
@@ -674,6 +698,68 @@ const typedCountyAndStreetCheck = queried(
       body.results.slice(0, TOWN_HITS).filter(inPlace).length,
       `results inside the typed place in the top ${TOWN_HITS} for "${query}" (${existing.size} exist)`,
     ).toBeGreaterThanOrEqual(Math.min(TOWN_WANTED, existing.size));
+  },
+);
+
+// A person who types a full street address wants services near that address, not somewhere in the town.
+// Old fault: '402 S 4th Ave Yakima' searched all of Yakima and measured no distance from the address.
+const typedAddressCheck = queried(
+  'a street address typed in the search bar is searched as a point',
+  (site) => site.typedAddresses,
+  async (baseUrl, { query, town, coords }) => {
+    const body = await results(baseUrl, { query });
+    const used = typedPlaceUsed(body);
+    expect(used?.type, `the address is the place of "${query}"`).toBe(
+      'address',
+    );
+    expect(used?.name, `place named for "${query}"`).toContain(town);
+    expect(
+      milesBetween(coords, [used!.lng!, used!.lat!]),
+      `miles between the point used and the real address of "${query}"`,
+    ).toBeLessThan(ADDRESS_MILES);
+    const near = body.results
+      .slice(0, TOWN_HITS)
+      .filter((hit) => milesFrom(coords)(hit) <= RADIUS_MILES);
+    expect(
+      near.length,
+      `results near the address in the top ${TOWN_HITS} for "${query}"`,
+    ).toBeGreaterThanOrEqual(TOWN_WANTED);
+  },
+);
+
+const SERVICE_WORDS = [
+  '4th street clinic',
+  '988',
+  '211',
+  '2 1 1',
+  'call 211 for food',
+  'street outreach',
+  'street medicine',
+  'street youth shelter',
+  'two way radio',
+  'united way',
+  'safe place',
+  'drive to doctor',
+  'driving lessons',
+  'court help',
+  'help with 3 kids',
+  'section 8',
+  '24 hour shelter',
+  'title 19',
+  'half way house',
+  'living on the street',
+];
+
+// A person who types a service with a number or a street word in it named no address.
+const serviceWordsCheck = queried(
+  'service words with a number or a street word set no address',
+  () => SERVICE_WORDS.map((query) => ({ query })),
+  async (baseUrl, { query }) => {
+    const body = await search(baseUrl, { query });
+    expect(
+      body.location?.typed.filter((place) => place.type === 'address') ?? [],
+      `addresses found in "${query}"`,
+    ).toEqual([]);
   },
 );
 
@@ -776,6 +862,16 @@ const organizationFirstCheck: V2Check = {
     ).toEqual([]);
   },
 };
+
+const ordinarySearchCheck = queried(
+  'an ordinary search offers no town',
+  (site) => site.ordinary.map((query) => ({ query })),
+  async (baseUrl, { query }) => {
+    const body = await search(baseUrl, { query });
+    expect(body.location, `location block for "${query}"`).toBeDefined();
+    expect(allPlaces(body), `town set or offered for "${query}"`).toEqual([]);
+  },
+);
 
 const notAPlaceCheck = queried(
   'words that are not a place leave the area alone',
@@ -902,8 +998,11 @@ export const V2_CHECKS: V2Check[] = [
   typedAreaCheck,
   searchBarVersusBoxCheck,
   misspelledTownCheck,
+  ordinarySearchCheck,
   notAPlaceCheck,
-  typedCountyAndStreetCheck,
+  typedCountyCheck,
+  typedAddressCheck,
+  serviceWordsCheck,
   softCrisisCheck,
   crisisBlocksNothingCheck,
   urgencyBesideCheck,

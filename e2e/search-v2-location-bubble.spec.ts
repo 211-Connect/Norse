@@ -20,10 +20,10 @@ const RESTING_READS = 3;
 
 test.skip(() => !isV2SearchEnabled(), 'v2 search is off on this site');
 
-function searchUrl(): string {
+function searchUrl(query = 'food'): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
   const url = new URL(`${LOCALE}/search`, base);
-  url.searchParams.set('query', 'food');
+  url.searchParams.set('query', query);
   url.searchParams.set('query_type', 'text');
   url.searchParams.set('location', 'Seattle, Washington, United States');
   url.searchParams.set('coords', '-122.330286,47.603243');
@@ -50,9 +50,9 @@ async function waitForMapToRest(page: Page) {
     .toBeGreaterThanOrEqual(RESTING_READS);
 }
 
-async function openMap(page: Page) {
-  await page.goto(searchUrl(), { waitUntil: 'domcontentloaded' });
-  if (page.viewportSize()!.width < 768) {
+async function openMap(page: Page, query?: string) {
+  await page.goto(searchUrl(query), { waitUntil: 'domcontentloaded' });
+  if (page.viewportSize()!.width < 1024) {
     const button = page
       .getByTestId('results-view-toggle')
       .getByRole('button', { name: 'Map' });
@@ -215,8 +215,8 @@ async function watchDot(page: Page) {
     const record = () => {
       const dot = document.querySelector('[data-testid="location-dot"]');
       if (dot) {
-        const { x, y } = dot.getBoundingClientRect();
-        seen.push({ x, y });
+        const { x, y, width, height } = dot.getBoundingClientRect();
+        seen.push({ x: x + width / 2, y: y + height / 2 });
       }
       if (performance.now() < end) requestAnimationFrame(record);
     };
@@ -293,6 +293,45 @@ for (const viewport of VIEWPORTS) {
         });
         expect(alpha).toBe(1);
       }
+    });
+  });
+}
+
+test.describe('location bubble on an upright tablet', () => {
+  test.use({ viewport: { width: 834, height: 1112 } });
+
+  // A person who taps the bare map gets the location offer beside the dot, not
+  // a bar across the bottom.
+  test('the location offer stays beside its dot', async ({ page }) => {
+    await openMap(page);
+    const first = await bareSpot(page);
+    await page.mouse.click(first.x, first.y);
+    const offer = page.locator('.maplibregl-popup', {
+      has: page.getByTestId('location-bubble'),
+    });
+    await expect(offer).toBeVisible();
+    const dot = (await page.getByTestId('location-dot').boundingBox())!;
+    const bubble = (await offer.boundingBox())!;
+    expect(bubble.width).toBeLessThan(834 / 2);
+    expect(Math.abs(bubble.y + bubble.height - dot.y)).toBeLessThan(80);
+  });
+});
+
+for (const viewport of [...VIEWPORTS, { width: 834, height: 1112 }]) {
+  test.describe(`a tapped place at ${viewport.width}px`, () => {
+    test.use({ viewport });
+
+    // A person who typed a town and then taps a place on the map wants what is near the tap.
+    test('wins over the town in the words', async ({ page }) => {
+      await openMap(page, 'food seattle');
+      const spot = await bareSpot(page);
+      await page.mouse.click(spot.x, spot.y);
+      await page.getByTestId('location-bubble').click();
+      await expect
+        .poll(() => new URL(page.url()).searchParams.get('town'), {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        })
+        .toBe('off');
     });
   });
 }

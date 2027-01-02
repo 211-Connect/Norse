@@ -370,7 +370,8 @@ export const search: Tab = {
         },
         {
           admin: {
-            description: 'Must match one of the radius values above',
+            description:
+              'Must match one of the radius values above. Empty means 10 miles; 0 means any distance.',
           },
           name: 'defaultRadius',
           type: 'number',

@@ -6,11 +6,12 @@ import { useTranslation } from 'react-i18next';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { useSearchResults } from '../context/search-results-context';
+import { formatCount } from '../v2/format-count';
 import { tabTotalAtom } from '../v2/need-tab-state';
 import { useLoadedPages } from '../v2/use-loaded-pages';
 
 const formatTotal = (total: number, capped: boolean | undefined) =>
-  `${total.toLocaleString()}${capped ? '+' : ''}`;
+  `${formatCount(total)}${capped ? '+' : ''}`;
 
 export function useResultRange() {
   const appConfig = useAppConfig();

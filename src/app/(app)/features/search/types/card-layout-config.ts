@@ -22,3 +22,21 @@ export const DEFAULT_SEARCH_CARD_LAYOUT: SearchCardLayoutConfig = [
   { componentId: SearchCardComponentId.SEPARATOR },
   { componentId: SearchCardComponentId.ACTION_BUTTONS },
 ];
+
+export const DEFAULT_CLOSED_CARD_LAYOUT: SearchCardLayoutConfig = [
+  { componentId: SearchCardComponentId.BADGES },
+  { componentId: SearchCardComponentId.RESOURCE_NAME },
+  { componentId: SearchCardComponentId.SERVICE_NAME },
+  { componentId: SearchCardComponentId.DESCRIPTION },
+  { componentId: SearchCardComponentId.ELIGIBILITY },
+  { componentId: SearchCardComponentId.HOURS },
+];
+
+export const CARD_FIELD_ORDER: string[] = [
+  ...DEFAULT_CLOSED_CARD_LAYOUT.map(({ componentId }) => componentId),
+  SearchCardComponentId.ADDRESS,
+  SearchCardComponentId.PHONE,
+  SearchCardComponentId.WEBSITE,
+  SearchCardComponentId.APPLICATION_PROCESS,
+  SearchCardComponentId.CATEGORIES,
+];

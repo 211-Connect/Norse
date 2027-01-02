@@ -35,8 +35,7 @@ test('the results-page question has no Skip button', () => {
   assert.doesNotMatch(refine, />\s*Skip\s*</);
 });
 
-test('the find-page location input is 56 px with 18 px text, and its button matches on a computer', () => {
+test('the find-page location input is 56 px with 18 px text on a computer', () => {
   assert.match(guide, /large=\{onPage\}/);
   assert.match(locationBar, /large && 'h-14 text-lg'/);
-  assert.match(locationBar, /large && 'sm:h-14'/);
 });

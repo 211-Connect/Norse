@@ -23,7 +23,7 @@ import {
   waitForMapPinsLoaded,
   waitForSearchResultsSettled,
 } from './helpers';
-import { UI_SHELL_TIMEOUT_MS } from './timeouts';
+import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
 
 /**
  * The v2 results map frames the person and their top results once per search,
@@ -461,6 +461,7 @@ const BIG_MOVE_SHARE = 0.08;
 const RECENTER_WAIT_MS = 1800;
 const LOADING_DELAY_MS = 2500;
 const LOADING_SHOWN_MS = 1500;
+const MAP_DATA_HELD_MS = 6000;
 
 const centerOf = (bounds: number[]) => [
   (bounds[0] + bounds[2]) / 2,
@@ -616,12 +617,11 @@ for (const viewport of VIEWPORTS) {
       });
     }
 
-    test('the map says it is updating while new results load', async ({
-      page,
-    }) => {
+    // A person who waits for the map wants to see that it loads, so that they do not read old pins as the answer.
+    test('the map greys out while new results load', async ({ page }) => {
       await openMap(page, WALK_SEARCH);
       await settledMap(page);
-      const loading = page.getByTestId('map-results-loading');
+      const loading = page.getByTestId('map-area-loading');
       await expect(loading).toHaveAttribute('data-shown', 'false');
 
       await page.route('**/api/v2-search?*', async (route) => {
@@ -636,12 +636,41 @@ for (const viewport of VIEWPORTS) {
       await expect(loading).toHaveAttribute('data-shown', 'true', {
         timeout: LOADING_SHOWN_MS,
       });
+      await expect(loading).toHaveCSS('opacity', '1');
       await expect(loading).toHaveAttribute('data-shown', 'false', {
         timeout: UI_SHELL_TIMEOUT_MS,
       });
     });
   });
 }
+
+// A person who opens the results wants to see that the map loads, so that an empty map is not read as no services.
+test('the map greys out while it first loads', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0]);
+  const site = new URL(baseURL).origin;
+  let releaseMapData = () => {};
+  const isReleased = new Promise<void>((resolve) => (releaseMapData = resolve));
+  await page.route(
+    (url) => url.origin !== site,
+    async (route) => {
+      await isReleased;
+      await route.continue();
+    },
+  );
+  await openMap(page, LOCATED);
+  const loading = page.getByTestId('map-area-loading');
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+  await expect(loading).toHaveAttribute('data-shown', 'true');
+  await expect(loading).toHaveCSS('opacity', '1');
+  await page.waitForTimeout(MAP_DATA_HELD_MS);
+  await expect(loading).toHaveAttribute('data-shown', 'true');
+  releaseMapData();
+  await expect(loading).toHaveAttribute('data-shown', 'false', {
+    timeout: UI_SHELL_TIMEOUT_MS,
+  });
+});
 
 test.describe('v2 map card links', () => {
   test.use({ viewport: VIEWPORTS[0] });

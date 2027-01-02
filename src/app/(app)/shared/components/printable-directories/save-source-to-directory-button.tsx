@@ -4,6 +4,7 @@ import { BookPlus, LoaderCircle, TriangleAlert } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SavedSearchSummary } from './saved-search-summary';
 import { toast } from 'sonner';
 
 import {
@@ -34,6 +35,7 @@ import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import {
   QuerySourceParams,
   toQuerySourceParams,
+  updatedSourceTitle,
 } from '@/app/(app)/shared/utils/printableDirectoryQueryParams';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { TAP_AREA_BELOW_MD_CLASS } from '@/app/(app)/shared/lib/tap-area';
@@ -48,11 +50,9 @@ import { Button } from '@/app/(app)/shared/components/ui/button';
 import {
   PrintableDirectoryControllerCreateSourcePayload,
   PrintableDirectoryResponseDto,
-  PrintableDirectorySourceResponseDto,
 } from '@/lib/api/generated/data-contracts';
 
 import {
-  formatQueryParamValue,
   getLocationConflict,
   getPrintableDirectoryLocalizedText,
   LOCATION_QUERY_PARAM_KEYS,
@@ -76,29 +76,6 @@ type SaveSourceToDirectoryButtonProps = {
 };
 
 type SaveSourceKind = 'query' | 'favorites_list';
-
-/**
- * The source keeps its own title while what it searches for (its query or
- * organization) is unchanged, e.g. only filters or location changed, so a
- * title the search page couldn't reproduce isn't replaced by the raw query,
- * such as a taxonomy code.
- */
-function getUpdatedSourceTitle(
-  source: PrintableDirectorySourceResponseDto,
-  nextQuery: { title?: string; params: object },
-): string | undefined {
-  const previousParams = (source.query?.params ?? {}) as Record<
-    string,
-    unknown
-  >;
-  const nextParams = nextQuery.params as Record<string, unknown>;
-  const keepsTitle =
-    Boolean(source.query?.title) &&
-    previousParams.query === nextParams.query &&
-    previousParams.organization_id === nextParams.organization_id;
-
-  return keepsTitle ? (source.query?.title ?? undefined) : nextQuery.title;
-}
 
 export function SaveSourceToDirectoryButton({
   kind,
@@ -173,11 +150,6 @@ export function SaveSourceToDirectoryButton({
       effectiveQueryParams,
     );
   }, [includeSearchLocation, effectiveQueryParams, selectedDirectory]);
-
-  const queryPreviewEntries = useMemo(
-    () => (effectiveQueryParams ? Object.entries(effectiveQueryParams) : []),
-    [effectiveQueryParams],
-  );
 
   const kindTranslationNamespace =
     kind === 'query'
@@ -402,10 +374,7 @@ export function SaveSourceToDirectoryButton({
               directoryId: selectedDirectory.id,
               sectionId,
               sourceId: editedSource.id,
-              title: getUpdatedSourceTitle(
-                editedSource,
-                effectivePayload.query,
-              ),
+              title: updatedSourceTitle(editedSource, effectivePayload.query),
               queryParams: effectivePayload.query.params as Record<
                 string,
                 unknown
@@ -621,49 +590,36 @@ export function SaveSourceToDirectoryButton({
                         ns: 'common',
                       })}
                     </Typography>
-                    <div className="space-y-1">
-                      {queryPreviewEntries.length > 0 ? (
-                        queryPreviewEntries.map(([key, value]) => (
-                          <p key={key} className="break-all text-sm">
-                            <span className="font-medium">{key}</span>
-                            {LOCATION_QUERY_PARAM_KEYS.has(key) &&
-                            locationConflict ? (
-                              <TooltipProvider delayDuration={150}>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <span className="ml-1 inline-flex align-text-bottom">
-                                      <TriangleAlert
-                                        className="size-4 text-amber-500"
-                                        aria-label={t(
-                                          'printable_directories.save_source.location_conflict_warning',
-                                          { ns: 'common' },
-                                        )}
-                                      />
-                                    </span>
-                                  </TooltipTrigger>
-                                  <TooltipContent>
-                                    {t(
+                    <SavedSearchSummary
+                      params={effectiveQueryParams ?? {}}
+                      title={sourcePayload.query.title}
+                      mark={(key) =>
+                        LOCATION_QUERY_PARAM_KEYS.has(key) &&
+                        locationConflict ? (
+                          <TooltipProvider delayDuration={150}>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="ml-1 inline-flex align-text-bottom">
+                                  <TriangleAlert
+                                    className="size-4 text-amber-500"
+                                    aria-label={t(
                                       'printable_directories.save_source.location_conflict_warning',
                                       { ns: 'common' },
                                     )}
-                                  </TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                            ) : null}
-                            {': '}
-                            {formatQueryParamValue(value)}
-                          </p>
-                        ))
-                      ) : (
-                        <Typography
-                          variant="paragraph"
-                          size="sm"
-                          textColor="secondary"
-                        >
-                          -
-                        </Typography>
-                      )}
-                    </div>
+                                  />
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                {t(
+                                  'printable_directories.save_source.location_conflict_warning',
+                                  { ns: 'common' },
+                                )}
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        ) : null
+                      }
+                    />
                   </div>
                 </div>
               ) : null}

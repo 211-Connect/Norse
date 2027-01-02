@@ -7,10 +7,19 @@ export function dialDigits(number: string): string {
     : digits;
 }
 
+export const ROLE_HOTLINES = {
+  emergency: { label: 'Emergency: call 911', number: '911' },
+  crisis: { label: 'Crisis line', number: '988' },
+  community: { label: 'Call center', number: '211' },
+} satisfies Record<string, Hotline>;
+
 export const DEFAULT_HOTLINES: Hotline[] = [
-  { label: 'Emergency: call 911', number: '911' },
-  { label: 'Crisis line', number: '988' },
+  ROLE_HOTLINES.emergency,
+  ROLE_HOTLINES.crisis,
 ];
+
+export const contactNumberOf = (tenantNumber?: string | null): string =>
+  tenantNumber?.trim() || ROLE_HOTLINES.community.number;
 
 export function emergencyLineHotlines(
   ...lists: (readonly unknown[] | null | undefined)[]
@@ -33,9 +42,11 @@ export function emergencyLineHotlines(
 }
 
 export const withCommunityLine = (lines: Hotline[]): Hotline[] =>
-  lines.some((line) => dialDigits(line.number) === '211')
+  lines.some(
+    (line) => dialDigits(line.number) === ROLE_HOTLINES.community.number,
+  )
     ? lines
-    : [...lines, { label: '211', number: '211' }];
+    : [...lines, ROLE_HOTLINES.community];
 
 export const labelNamesNumber = ({ label, number }: Hotline): boolean =>
   label.includes(number);
@@ -77,6 +88,7 @@ export const hotlineHelp = (line: Hotline): HelpText | undefined =>
 const DEFAULT_LABEL_KEYS: Record<string, string> = {
   'Emergency: call 911': 'v2_hotline_emergency',
   'Crisis line': 'v2_hotline_crisis',
+  'Call center': 'v2_hotline_short_211',
   Emergency: 'v2_emergency_region',
 };
 

@@ -7,7 +7,8 @@ import {
   serializeSearchUrl,
   UNSTATED,
 } from '../intent';
-import type { V2Changes } from './v2-contract';
+import { newSearchChanges } from './search-params-table';
+import { nextV2Params, type V2Changes } from './v2-contract';
 import { taxonomyLinkCode } from './v2-request';
 
 export const LANDING_PATH = '/find';
@@ -96,6 +97,27 @@ export function locationChanges(
   };
 }
 
+export function withNewPlace(
+  current: Pick<URLSearchParams, 'get' | 'toString'>,
+  newSearchUrl: string,
+): string {
+  const written = new URLSearchParams(newSearchUrl.split('?')[1]);
+  const place = Object.fromEntries(
+    Object.keys(CLEAR_LOCATION_CHANGES).map((key) => [key, written.get(key)]),
+  );
+  return nextV2Params(current, place).toString();
+}
+
+export function placeChanges(
+  location: string,
+  coords: number[] | string | null | undefined,
+  region: string | null | undefined,
+): V2Changes | null {
+  if (isEverywhereLocation(location)) return CLEAR_LOCATION_CHANGES;
+  if (!isPickedPlace(coords, region)) return null;
+  return locationChanges(location, coords, region);
+}
+
 export function toLandingUrl(resultsUrl: string): string {
   const at = resultsUrl.indexOf('?');
   if (at === -1) return LANDING_PATH;
@@ -134,27 +156,22 @@ export function restorePlace<T extends object>(
   };
 }
 
-export function suggestionPickChanges(option: {
-  value: string;
-  query?: string;
-  queryType?: string;
-  organizationId?: string;
-}): V2Changes {
+export function suggestionPickChanges(
+  option: {
+    value: string;
+    query?: string;
+    queryType?: string;
+    organizationId?: string;
+  },
+  current: Pick<URLSearchParams, 'keys'>,
+): V2Changes {
   const code = option.queryType === 'taxonomy' ? option.query : undefined;
-  return {
+  return newSearchChanges(current, {
     query: code || option.value,
     query_type: code ? 'taxonomy' : null,
     query_label: code ? option.value : null,
-    asked: null,
-    refine: null,
-    needs: null,
-    not_needed: null,
-    unanswered: null,
-    passed_needs: null,
-    crisis: null,
-    urgency: null,
     organization_id: option.organizationId || null,
-  };
+  });
 }
 
 export function emptyPlaceEnter({

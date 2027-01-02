@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import {
   SEARCH_AREA_COLOR,
   SEARCH_AREA_FILL_OPACITY,
-  searchRadiusColor,
+  SEARCH_RADIUS_COLOR,
   SEARCH_REACH_COLOR,
 } from '@/app/(app)/shared/components/map/map-shared';
 import { cn } from '@/app/(app)/shared/lib/utils';
@@ -142,7 +142,10 @@ export function MapLegend({
           if (v2 && tappedPinUnder(currentTarget, clientX, clientY)) return;
           setIsOpen((open) => !open);
         }}
-        className="bg-card/95 text-card-foreground hover:bg-accent focus-visible:ring-ring pointer-events-auto flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs shadow-sm transition-colors focus-visible:ring-2 focus-visible:outline-none lg:hidden"
+        className={cn(
+          'bg-card/95 text-card-foreground hover:bg-accent focus-visible:ring-ring pointer-events-auto flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs shadow-sm transition-colors focus-visible:ring-2 focus-visible:outline-none',
+          v2 ? 'xl:hidden' : 'lg:hidden',
+        )}
       >
         {isLoadingPins ? (
           <Loader2 aria-hidden className="size-3.5 animate-spin" />
@@ -157,7 +160,7 @@ export function MapLegend({
         aria-label={label}
         className={cn(
           'bg-card/95 text-card-foreground flex-col gap-1 rounded-md border px-2 py-1.5 text-xs shadow-sm',
-          isOpen ? 'flex' : 'hidden lg:flex',
+          isOpen ? 'flex' : cn('hidden', v2 ? 'xl:flex' : 'lg:flex'),
         )}
       >
         {searchAreaName && (
@@ -196,7 +199,7 @@ export function MapLegend({
         {searchRadiusMiles ? (
           <li className={ROW} data-testid="map-legend-radius">
             <LegendSymbol>
-              <LegendRadius color={searchRadiusColor(v2)} />
+              <LegendRadius color={SEARCH_RADIUS_COLOR} />
             </LegendSymbol>
             {t('map_legend_radius', {
               miles: searchRadiusMiles,

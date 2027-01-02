@@ -144,6 +144,7 @@ stateDiagram-v2
   needs_prediction --> redirect_canonical: PREDICTION_RESOLVED [directScenario]
   needs_prediction --> redirect_clarify: PREDICTION_RESOLVED
   needs_prediction --> idle: PREDICTION_SETTLED
+  needs_prediction --> idle: DIALOG_CLOSED
   note right of needs_prediction: page:render-gate
   settled --> clarify_needs: always [clarifyStated]
   settled --> ready: always
@@ -169,6 +170,7 @@ stateDiagram-v2
   skipping --> idle: NAVIGATION_REFUSED
   skipping --> idle: NAVIGATION_SETTLED
   note right of skipping: page:redirect
+  confirming --> idle: DIALOG_CLOSED
   confirming --> idle: RERANK_RESOLVED [rerankFailed]
   confirming --> confirmed: RERANK_RESOLVED
   note right of confirming: page:render-gate

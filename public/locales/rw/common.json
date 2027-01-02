@@ -310,7 +310,22 @@
       "include_search_location_label": "Shyiramo aho ishakisha riri ubu muri iki kibazo",
       "preview_label": "Uku ni ko bizarokorwa",
       "location_conflict_warning": "Aha hantu hatandukanye n'aho ububiko busanzwe buri kandi hazahinduka",
-      "add_to_section_description": "Ubu bushakashatsi buzongerwa ku gice cya “{{section}}” cya “{{directory}}”."
+      "add_to_section_description": "Ubu bushakashatsi buzongerwa ku gice cya “{{section}}” cya “{{directory}}”.",
+      "params": {
+        "query": "Amagambo ashakishwa",
+        "query_type": "Ubwoko bw'ishakisha",
+        "taxonomy": "Kode z'ibyiciro",
+        "organization_id": "Umuryango",
+        "age": "Imyaka",
+        "filters": "Muyunguruzi",
+        "coords": "Ibipimo by'ahantu",
+        "region": "Akarere",
+        "distance": "Intera (mayilo)",
+        "location": "Aho biherereye",
+        "town": "Guhuza umujyi",
+        "topic": "Insanganyamatsiko",
+        "needs": "Ibikenewe"
+      }
     },
     "save_list": {
       "open": "Bika urutonde mu bubiko bw'inyandiko bushobora gucapwa",

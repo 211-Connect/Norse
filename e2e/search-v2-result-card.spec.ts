@@ -2,7 +2,15 @@ import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, LOCALE, test } from './helpers';
+import {
+  expect,
+  hasWashingtonV2Data,
+  isOnClosedV2Card,
+  LOCALE,
+  openTextSearch,
+  SEATTLE,
+  test,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** The v2 result card: title, rank box, favorite button and detail button. */
@@ -61,18 +69,6 @@ for (const width of [390, 1280]) {
       expect(alpha).toBeLessThan(0.5);
     });
 
-    test('the title is 5 to 10 percent bigger than before', async ({
-      page,
-    }) => {
-      const title = page.getByTestId('resource-link').first();
-      const size = await title.evaluate((node) =>
-        parseFloat(getComputedStyle(node).fontSize),
-      );
-      const before = width >= 1024 ? 18 : 20.64;
-      expect(size).toBeGreaterThanOrEqual(before * 1.05);
-      expect(size).toBeLessThanOrEqual(before * 1.1);
-    });
-
     test('the favorite button is at the top, clear of the title', async ({
       page,
     }) => {
@@ -119,5 +115,101 @@ for (const width of [390, 1280]) {
         page.getByRole('link', { name: 'Details Page' }).first(),
       ).toBeVisible();
     });
+  });
+}
+
+// A person looking for help on a phone or computer wants a card they can scan fast: a clear name over a short text, with no codes and no contact lines until they ask.
+for (const width of [390, 1280]) {
+  test(`at ${width} a logged-out card has a big name, four lines of text at most and no codes or contact lines`, async ({
+    page,
+  }) => {
+    test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+    await page.setViewportSize({ width, height: 900 });
+    await openTextSearch(page, 'food', SEATTLE);
+    const texts = page.getByTestId('card-description');
+    await expect(texts.first()).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    const measured = () =>
+      page.evaluate(() => {
+        const all = <T extends Element>(selector: string) => [
+          ...document.querySelectorAll<T & HTMLElement>(selector),
+        ];
+        const lines = all('[data-testid="card-description"]').map((wrap) => {
+          const text = wrap.querySelector<HTMLElement>(
+            '.parsed-html-content',
+          )?.parentElement;
+          if (!text) return 0;
+          return Math.round(
+            text.clientHeight / parseFloat(getComputedStyle(text).lineHeight),
+          );
+        });
+        const title = document.querySelector('[data-testid="resource-link"]')!;
+        return {
+          mostTextLines: Math.max(...lines),
+          title: parseFloat(getComputedStyle(title).fontSize),
+        };
+      });
+    await expect.poll(async () => (await measured()).mostTextLines).toBe(4);
+    const card = await measured();
+    expect(card.title, 'name size').toBeGreaterThanOrEqual(
+      width < 1024 ? 23.5 : 21,
+    );
+    const results = page.locator('#search-container');
+    for (const field of ['phone', 'categories']) {
+      if (isOnClosedV2Card(field)) continue;
+      await expect(
+        results.locator(`[data-component-id="${field}"]:visible`),
+      ).toHaveCount(0);
+    }
+  });
+}
+
+// A person scanning cards on a phone sees each long name set tight, every website inside its card, and whole code names.
+for (const width of [320, 390]) {
+  test(`at ${width} long names, websites and codes stay whole inside the card`, async ({
+    page,
+  }) => {
+    test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+    await page.setViewportSize({ width, height: 900 });
+    await openTextSearch(page, 'food', SEATTLE);
+    const title = page.getByTestId('resource-link').first();
+    await expect(title).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    const ratio = await title.evaluate(
+      (node) =>
+        parseFloat(getComputedStyle(node).lineHeight) /
+        parseFloat(getComputedStyle(node).fontSize),
+    );
+    expect(ratio, 'title line height').toBeCloseTo(1.375, 2);
+
+    const open = page.locator('[data-search-result] [data-card-toggle]');
+    await open.first().click();
+    const website = page
+      .locator('[data-search-result] [data-component-id="website"] a')
+      .filter({ visible: true })
+      .first();
+    const spill = await website.evaluate((link) => {
+      const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
+      const text = walker.nextNode()!;
+      text.textContent = `https://www.${'averylongwebsitename'.repeat(4)}.org`;
+      const card = link.closest('.bg-card')!;
+      return (
+        link.getBoundingClientRect().right - card.getBoundingClientRect().right
+      );
+    });
+    expect(spill, 'website inside the card').toBeLessThanOrEqual(0);
+
+    const cut = await page.evaluate(
+      () =>
+        [
+          ...document.querySelectorAll('[data-testid="categories-see-more"]'),
+        ].flatMap((more) => {
+          const row = more.previousElementSibling as HTMLElement;
+          const limit = row.getBoundingClientRect().bottom;
+          return [...row.children].filter((chip) => {
+            const box = chip.getBoundingClientRect();
+            return box.top < limit - 1 && box.bottom > limit + 1;
+          });
+        }).length,
+    );
+    expect(cut, 'codes cut in half').toBe(0);
   });
 }

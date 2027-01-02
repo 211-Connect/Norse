@@ -18,6 +18,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from './ui/pagination';
+import { PENDING_FOCUS_TARGET_STORAGE_KEY } from '@/app/(app)/features/search/components/filter/constants';
 
 const DOTS = 'dots';
 
@@ -114,7 +115,7 @@ export function CustomPagination({
 
   const queueFocus = useCallback((targetId?: string) => {
     if (typeof window === 'undefined' || !targetId) return;
-    window.sessionStorage.setItem('pending-search-focus-target', targetId);
+    window.sessionStorage.setItem(PENDING_FOCUS_TARGET_STORAGE_KEY, targetId);
   }, []);
 
   const createPageHref = useCallback(

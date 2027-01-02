@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import {
+  askForFirstPageFromBrowser,
   expect,
   getSearchMap,
   LOCALE,
@@ -28,6 +29,7 @@ const TARGET_PAGE = 3;
 const MIN_PIN_SPACING_PX = 14;
 const MAP_EDGE_PX = 60;
 const PERSON = [-122.3599, 47.6405];
+const RADIUS_MILES = 10;
 
 type Pin = {
   id: string;
@@ -43,6 +45,7 @@ function searchUrl(query = 'food'): string {
   url.searchParams.set('query_type', 'text');
   url.searchParams.set('location', '2453 1st Ave W');
   url.searchParams.set('coords', PERSON.join());
+  url.searchParams.set('distance', String(RADIUS_MILES));
   return url.href;
 }
 
@@ -233,7 +236,14 @@ async function mapBounds(page: Page) {
 
 const SHORT_PAGE = 5;
 
-async function serveShortFirstPage(page: Page) {
+const savedBeforePublish = (pins: (Pin & { group_key?: string })[]) =>
+  pins.map(({ group_key: _dropped, ...pin }) => ({
+    ...pin,
+    id: `saved-${pin.id}`,
+  }));
+
+async function serveShortFirstPage(page: Page, { savedPins = false } = {}) {
+  await askForFirstPageFromBrowser(page);
   const served = {
     hitIds: [] as string[],
     pins: [] as Pin[],
@@ -253,6 +263,7 @@ async function serveShortFirstPage(page: Page) {
     served.limit = Number(url.searchParams.get('limit'));
     served.pins = body.pins;
     served.hitIds = listedIds(body);
+    if (savedPins && body.pins) body.pins = savedBeforePublish(body.pins);
     if (!isLater) {
       cutList(body, SHORT_PAGE, served.limit + served.hitIds.length);
     }
@@ -287,26 +298,31 @@ test.describe('a tap on a phone pin at 390px', () => {
   }) => {
     const { pins } = await openResultsWithTarget(page, searchUrl(), 1);
     const loaded = await cardIds(page);
-    const target = await placeOfTarget(page, loaded, pins);
-    const rank = await rankOnCard(page, target.id);
+    const first = await placeOfTarget(page, loaded, pins);
 
-    await page.touchscreen.tap(target.x, target.y);
+    await page.touchscreen.tap(first.x, first.y);
 
-    await expectPinCard(page, rank);
+    await expectPinCard(page, await rankOnCard(page, first.id));
     await expect(getSearchMap(page)).toBeVisible();
     const box = (await pinCard(page).boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(VIEWPORTS[1].width);
     const framed = await mapBounds(page);
 
-    const popup = (await pinCard(page).boundingBox())!;
-    const from = popup.y > 250 ? 220 : popup.y + popup.height + 40;
+    const from = box.y > 250 ? 220 : box.y + box.height + 40;
     await page.mouse.move(200, from);
     await page.mouse.down();
     await page.mouse.move(150, from - 40, { steps: 8 });
     await page.mouse.up();
+    await expect(pinCard(page)).toHaveCount(0);
     const panned = await mapBounds(page);
     expect(panned).not.toBe(framed);
+
+    const target = await placeOfTarget(page, loaded, pins);
+    await page.touchscreen.tap(target.x, target.y);
+    await expectPinCard(page, await rankOnCard(page, target.id));
+    await page.waitForTimeout(3000);
+    const left = await mapBounds(page);
     await pinCard(page).getByRole('link', { name: 'See more' }).tap();
     await expect(page).toHaveURL(new RegExp(`/search/${target.pageId}`), {
       timeout: UI_SHELL_TIMEOUT_MS,
@@ -321,7 +337,7 @@ test.describe('a tap on a phone pin at 390px', () => {
       timeout: UI_SHELL_TIMEOUT_MS,
     });
     await page.waitForTimeout(3000);
-    expect(await mapBounds(page)).toBe(panned);
+    expect(await mapBounds(page)).toBe(left);
   });
 
   test('numbers a result the list has not loaded, and stays on the map', async ({
@@ -443,6 +459,29 @@ test.describe('a pin click past a short first page at 1280px', () => {
       timeout: UI_SHELL_TIMEOUT_MS,
     });
     await expect(pinCard(page)).toHaveCount(0);
+  });
+
+  // A person who clicks a pin wants its card, also when the map was saved before
+  // the last data update. The update gives every result a new id, so the click
+  // on such a pin did nothing.
+  test('finds the card of a pin that was saved before a data update', async ({
+    page,
+  }) => {
+    const served = await serveShortFirstPage(page, { savedPins: true });
+    await openResults(page);
+    const loaded = await cardIds(page);
+    const target = await placeOfTarget(
+      page,
+      served.hitIds.filter((id) => !loaded.includes(id)),
+      served.pins,
+    );
+    served.releaseLaterPages();
+
+    await page.mouse.click(target.x, target.y);
+
+    await expect(picked(page)).toHaveAttribute('id', target.id, {
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
   });
 
   test('stays on the results when a later page fails to load', async ({

@@ -8,8 +8,12 @@ import {
 import {
   getResultTotalNumber,
   goHome,
+  expectSearchDialogDismissed,
   isV2SearchEnabled,
+  isV2SearchLive,
+  openSearchDialog,
   test,
+  isServerAction,
 } from './helpers';
 import {
   ASYNC_UI_TIMEOUT_MS,
@@ -39,6 +43,8 @@ import {
  * than silently skip - add a newly-verified query to the fixture instead of
  * reintroducing branching here.
  */
+
+const LATE_ANSWER_WINDOW_MS = 3000;
 
 const V1_ONLY_REASON =
   'the AI clarification dialog and its resolver redirects belong to v1 search; v2 asks its own need questions (see the v2 guide specs). Lucas SEO rule 12-14: v2 text and hybrid /search URLs have no v1-style redirect';
@@ -293,6 +299,23 @@ test.describe('AI classification search flow (real data, no mocks)', () => {
       });
     });
 
+    test('a failed network ends the confirm loading state', async ({
+      page,
+    }) => {
+      await page.route('**/*', (route) =>
+        isServerAction(route.request())
+          ? route.abort('internetdisconnected')
+          : route.fallback(),
+      );
+      const confirm = page.getByRole('button', { name: /^confirm/i });
+      await confirm.click();
+
+      await expect(page.locator('[data-sonner-toast]')).toBeVisible({
+        timeout: ASYNC_UI_TIMEOUT_MS,
+      });
+      await expect(confirm).toBeEnabled();
+    });
+
     test('accepting the pre-selected options and confirming navigates to the canonical hybrid+taxonomy URL', async ({
       page,
     }) => {
@@ -371,5 +394,86 @@ test.describe('AI classification search flow (real data, no mocks)', () => {
         timeout: UI_SHELL_TIMEOUT_MS,
       });
     });
+  });
+});
+
+test.describe('a search while the AI step fails or is slow', () => {
+  test.skip(
+    !isAiSearchEnabledForCurrentTenant(),
+    'AI classification search is not enabled for this tenant/environment (see e2e/fixtures/tenants.ts)',
+  );
+
+  const words = 'I need food';
+
+  test.beforeEach(async ({ page }) => {
+    test.skip(isV2SearchLive(), V1_ONLY_REASON);
+    await goHome(page);
+  });
+
+  // A person whose connection drops after they press Search wants their words
+  // searched and a Search button that works again, not one that spins until a
+  // reload.
+  test('a failed AI step runs the words as typed and frees the controls', async ({
+    page,
+  }) => {
+    await page.route('**/*', (route) =>
+      isServerAction(route.request())
+        ? route.abort('internetdisconnected')
+        : route.fallback(),
+    );
+    const input = await openSearchDialog(page);
+    await input.fill(words);
+    await page.getByTestId('search-submit-btn').click();
+
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get('query'), {
+        timeout: SEARCH_NAV_TIMEOUT_MS,
+      })
+      .toBe(words);
+    await expectSearchDialogDismissed(page);
+    await openSearchDialog(page);
+    await expect(page.getByTestId('search-submit-btn')).toBeEnabled();
+  });
+
+  // A person who goes back while the AI step is slow has moved on: Search
+  // works when they return, and the old answer does not take them away.
+  test('after Back, Search works and the late AI answer changes nothing', async ({
+    page,
+  }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/*', async (route) => {
+      if (isServerAction(route.request())) await held;
+      await route.fallback();
+    });
+    const home = page.url();
+    const input = await openSearchDialog(page);
+    await input.fill(words);
+    const submit = page.getByTestId('search-submit-btn');
+    await submit.click();
+    await expect(submit).toBeDisabled();
+    await page
+      .getByTestId('search-dialog')
+      .getByRole('button', { name: /^back$/i })
+      .click();
+    await expectSearchDialogDismissed(page);
+    await openSearchDialog(page);
+    await expect(submit).toBeEnabled();
+
+    const answered = page.waitForResponse((response) =>
+      isServerAction(response.request()),
+    );
+    const moved = page
+      .waitForRequest((request) => request.url().includes('/search?'), {
+        timeout: LATE_ANSWER_WINDOW_MS,
+      })
+      .catch(() => null);
+    release();
+    await answered;
+    expect(await moved).toBeNull();
+    expect(page.url()).toBe(home);
+    await expect(submit).toBeEnabled();
   });
 });

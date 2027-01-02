@@ -55,6 +55,7 @@ test('need_names leaves a tier-1 code unnamed, so an area question keeps its ste
     withShortAreaName(
       { id: 'area:N-FOD', kind: 'area', about: 'N-FOD', text },
       (code) => labels.get(code),
+      'en',
     ),
     text,
   );

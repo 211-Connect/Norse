@@ -68,7 +68,7 @@ import {
   dropOverlayEntry,
   useCloseOnBack,
 } from '@/app/(app)/shared/lib/overlay-history';
-import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
+import { useSearchLocationPayload } from '@/app/(app)/shared/hooks/use-search-location-payload';
 import {
   QUICK_EXIT_CLASSNAME,
   SafeExitLink,
@@ -79,17 +79,16 @@ import {
   hasSavedLocation,
   keepsGuideOpen,
   asksLocationStep,
-  blocksResultsWithoutLocation,
   LOCATION_STEP,
   MIN_PLACE_LOADING_MS,
   placeWriteStillValid,
   showBottomBar,
   skipLocationChanges,
+  resultsBlockedWithoutPlace,
 } from '@/app/(app)/features/search/v2/guide-rules';
 import {
-  CLEAR_LOCATION_CHANGES,
-  isPickedPlace,
   type PlaceBeforeChange,
+  placeChanges,
 } from '@/app/(app)/features/search/v2/landing';
 import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 import {
@@ -99,7 +98,6 @@ import {
   visibleOptions,
 } from '@/app/(app)/features/search/v2/v2-contract';
 
-import { useAppConfig } from '../../hooks/use-app-config';
 import { useFlag } from '../../hooks/use-flag';
 import {
   CHANGE_PLACE_INPUT_ID,
@@ -113,10 +111,10 @@ import {
   searchCoordinatesAtom,
   searchLocationAtom,
   searchRegionAtom,
-  userCoordinatesAtom,
 } from '../../store/search';
 import { LocationSearchBar } from './location-search-bar';
 import { SearchNeedInput } from './search-need-form';
+import { LandingLocation } from '../../../features/search/components/landing-location';
 
 const CARD_SCROLL_CLASS = 'overflow-y-auto overscroll-contain scroll-pb-24';
 const CARD_INNER_SCROLL_CLASS = 'overflow-hidden';
@@ -170,7 +168,7 @@ export function GuideShell({
         data-testid={SEARCH_DIALOG_ID}
         data-step={dataStep}
         className={cn(
-          'fixed top-[calc(var(--guide-top)+12px)] left-1/2 z-50 flex max-h-[calc(100dvh-var(--guide-top)-24px-var(--exit-room,0px))] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 flex-col gap-4 rounded-2xl bg-white p-5 shadow-2xl max-xl:[--exit-room:3.5rem] max-sm:[--exit-room:0px] max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:rounded-none max-sm:pt-[4.25rem] max-sm:pb-[calc(1.25rem+var(--exit-room))] max-sm:shadow-none',
+          'fixed top-[calc(var(--guide-top)+12px)] left-1/2 z-50 flex max-h-[calc(var(--vh,100dvh)-var(--guide-top)-24px-var(--exit-room,0px))] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 flex-col gap-4 rounded-2xl bg-white p-5 shadow-2xl max-xl:[--exit-room:3.5rem] max-sm:[--exit-room:0px] max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:rounded-none max-sm:pt-[4.25rem] max-sm:pb-[calc(1.25rem+var(--exit-room))] max-sm:shadow-none',
           innerScroll ? CARD_INNER_SCROLL_CLASS : CARD_SCROLL_CLASS,
         )}
         style={
@@ -211,6 +209,7 @@ export function GuideShell({
           className="fixed inset-x-0 top-0 z-[55] h-[3.25rem] border-b border-gray-200 bg-white sm:hidden"
         />
         <DialogClose
+          data-skip-blur-pick
           data-testid="guide-close"
           className="absolute top-4 right-4 z-30 flex size-9 cursor-pointer items-center justify-center rounded-lg after:absolute after:-inset-1 after:content-[''] max-sm:fixed max-sm:top-2 max-sm:right-auto max-sm:left-2 max-sm:z-[56] max-sm:h-11 max-sm:w-auto max-sm:min-w-11 max-sm:gap-1 max-sm:px-3 max-sm:text-sm max-sm:font-semibold"
         >
@@ -299,9 +298,7 @@ export function SearchGuide({
   restoreFocusElement?: HTMLElement | null;
   setOpen: (open: boolean) => void;
 }) {
-  const appConfig = useAppConfig();
-  const searchCoordinates = useAtomValue(searchCoordinatesAtom);
-  const userCoordinates = useAtomValue(userCoordinatesAtom);
+  const locationPayload = useSearchLocationPayload();
   const [isPending, startTransition] = useTransition();
   const navigate = useNavigateAiSearch({
     setDialogOpen: setOpen,
@@ -321,11 +318,7 @@ export function SearchGuide({
     event.preventDefault();
     const sent = navigate({
       landing: true,
-      locationPayload: buildSearchLocationPayload(
-        searchCoordinates,
-        userCoordinates,
-        appConfig.tenantId,
-      ),
+      locationPayload: locationPayload(),
     });
     setNeedError(!sent);
   };
@@ -341,22 +334,21 @@ export function SearchGuide({
         dropOverlayEntry();
       }}
     >
-      <form
-        onSubmit={submitNeed}
-        className="flex flex-col gap-2"
-        aria-busy={isPending}
-      >
-        <SearchNeedInput
-          inputId={SEARCH_INPUT_ID}
-          busy={isPending}
-          onChange={() => setNeedError(false)}
-        />
+      <div className="flex flex-col">
+        <form onSubmit={submitNeed} className="contents" aria-busy={isPending}>
+          <SearchNeedInput
+            inputId={SEARCH_INPUT_ID}
+            busy={isPending}
+            onChange={() => setNeedError(false)}
+          />
+        </form>
+        <LandingLocation keepInUrl={false} />
         {needError && (
-          <p role="alert" className="text-red-700 font-semibold">
+          <p role="alert" className="text-red-700 pt-2 font-semibold">
             Tell us what you need help with first.
           </p>
         )}
-      </form>
+      </div>
     </GuideShell>
   );
 }
@@ -425,13 +417,11 @@ export function SearchGuideFromUrl({
     searchCoordinates,
     searchRegion,
   };
-  const hasLocation = hasSavedLocation(place);
+  const placeNeeded = resultsBlockedWithoutPlace(place);
   const locationDone =
     hasSavedLocation({ ...place, replacedPlace }) ||
     asked.includes(LOCATION_STEP);
-  const awaitsNewPlace =
-    Boolean(replacedPlace) &&
-    blocksResultsWithoutLocation({ requireLocation, hasLocation });
+  const awaitsNewPlace = Boolean(replacedPlace) && placeNeeded;
   const used = answered;
   const hasGuideQuestion = v2 !== undefined;
   const showLocation =
@@ -462,7 +452,7 @@ export function SearchGuideFromUrl({
   useEffect(() => setShowAll(false), [question?.id]);
   const confirmsPreticks = sameLabels(picks, preselectedLabels(card));
   const { shown: shownAnswers, hidden: hiddenCount } = visibleOptions(
-    { id: question?.id, placement: question?.placement },
+    { kind: question?.kind },
     (card?.answers ?? []).map((a) => ({ ...a, value: a.value ?? a.label })),
     showAll,
   );
@@ -517,20 +507,18 @@ export function SearchGuideFromUrl({
     if (lastLocation.current === searchLocation) return;
     lastLocation.current = searchLocation;
     if (!wasShowingLocation.current || !searchLocation) return;
+    const written = placeChanges(
+      searchLocation,
+      searchCoordinates,
+      searchRegion,
+    );
+    if (!written) return;
     const everywhere = isEverywhereLocation(searchLocation);
-    if (!everywhere && !isPickedPlace(searchCoordinates, searchRegion)) return;
     setLocationError(false);
-    const coords = Array.isArray(searchCoordinates)
-      ? searchCoordinates.join(',')
-      : String(searchCoordinates ?? '');
-    const changes: V2Changes = everywhere
-      ? { ...CLEAR_LOCATION_CHANGES, asked: [...asked, LOCATION_STEP] }
-      : {
-          location: searchLocation,
-          coords: coords || null,
-          region: searchRegion || null,
-          asked: [...asked, LOCATION_STEP],
-        };
+    const changes: V2Changes = {
+      ...written,
+      asked: [...asked, LOCATION_STEP],
+    };
     setPlaceSaving(true);
     clearTimeout(placeTimer.current);
     const scheduledParams = currentParams.current;
@@ -584,9 +572,7 @@ export function SearchGuideFromUrl({
     if (awaitsNewPlace) {
       return document.getElementById(CHANGE_PLACE_INPUT_ID)?.focus();
     }
-    if (blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
-      return setLocationError(true);
-    }
+    if (placeNeeded) return setLocationError(true);
     if (showLocation) return toResults(skipLocationChanges(asked));
     if (question) setSkipped({ query, id: question.id });
     return toResults();
@@ -730,10 +716,11 @@ export function SearchGuideFromUrl({
                   <LocationSearchBar
                     inputId={LOCATION_INPUT_ID}
                     listClassName="z-30 rounded-md border border-gray-300 shadow-lg"
-                    myLocationInline
                     anchorList="input"
                     commitAfterLoad
                     rankEverywhere
+                    clearTo="empty"
+                    myLocationInList
                     large={onPage}
                     excludeEverywhere={requireLocation}
                     className="w-full"

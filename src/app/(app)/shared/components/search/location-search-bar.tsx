@@ -1,8 +1,9 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import { MapPin } from 'lucide-react';
+import { Locate, MapPin } from 'lucide-react';
 import {
+  KeyboardEvent,
   MutableRefObject,
   useCallback,
   useEffect,
@@ -12,7 +13,10 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { firstPlaceIndex, useLocations } from '../../hooks/api/use-locations';
-import { excludesEverywhere } from '@/app/(app)/features/search/v2/guide-rules';
+import {
+  type ClearTo,
+  excludesEverywhere,
+} from '@/app/(app)/features/search/v2/guide-rules';
 import { useAppConfig } from '../../hooks/use-app-config';
 import { useDebounce } from '../../hooks/use-debounce';
 import { useSearchResources } from '../../hooks/use-search-resources';
@@ -34,6 +38,7 @@ import {
   searchLocationValidationErrorAtom,
 } from '../../store/search';
 import { Autocomplete, FLOATING_LISTBOX_CLASSNAME } from '../ui/autocomplete';
+import { useMyLocation } from './use-my-location';
 import { UseMyLocationButton } from './use-my-location-button';
 
 type BaseProps = {
@@ -43,7 +48,6 @@ type BaseProps = {
   showIcon?: boolean;
   placeholder?: string;
   listClassName?: string;
-  myLocationInline?: boolean;
   large?: boolean;
   anchorList?: 'form' | 'input';
   commitAfterLoad?: boolean;
@@ -59,6 +63,8 @@ type BaseProps = {
 // Integrated mode - uses global atoms and context
 type IntegratedModeProps = BaseProps & {
   mode?: 'integrated';
+  clearTo?: ClearTo;
+  myLocationInList?: boolean;
 };
 
 // Standalone mode - uses local state and callbacks
@@ -71,6 +77,8 @@ type StandaloneModeProps = BaseProps & {
     regionId: string | null,
   ) => void;
   initialValue?: string;
+  clearTo?: never;
+  myLocationInList?: never;
 };
 
 type LocationSearchBarProps = IntegratedModeProps | StandaloneModeProps;
@@ -82,12 +90,13 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     inputId,
     showIcon = true,
     placeholder,
-    myLocationInline = false,
     large = false,
     anchorList = 'form',
     commitAfterLoad = false,
     rankEverywhere = false,
     excludeEverywhere = false,
+    clearTo = 'everywhere',
+    myLocationInList = false,
     onUncommitted,
     onCommitted,
     commitRef,
@@ -95,14 +104,14 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   } = props;
   const mode = props.mode || 'integrated';
   const isStandalone = mode === 'standalone';
-  const clearOnlyEmpties = rankEverywhere && !isStandalone;
+  const keepsEmptyBox = clearTo === 'empty';
 
   const appConfig = useAppConfig();
   const { t } = useTranslation('common');
-  // True while the user is actively typing an uncommitted value — drives the
-  // debounced geocode lookup. Set by Autocomplete's onInputChange (typing)
-  // and cleared by onCommit/onDecommit-to-empty (a value settled).
-  const [isTyping, setIsTyping] = useState(false);
+  // The place that stood when the user began to type an uncommitted value
+  // (the debounced geocode lookup follows the typed text); null when settled.
+  // Set by onInputChange, cleared by onCommit and by a place set elsewhere.
+  const [typingOver, setTypingOver] = useState<string | null>(null);
 
   // Local state for standalone mode
   const [localSearchLocation, setLocalSearchLocation] = useState(
@@ -129,9 +138,12 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   const searchLocation = isStandalone
     ? localSearchLocation
     : globalSearchLocation;
-  const prevSearchLocation = isStandalone
-    ? localPrevSearchLocation
-    : globalPrevSearchLocation;
+  const isTyping =
+    typingOver !== null && (isStandalone || typingOver === searchLocation);
+  const prevSearchLocation =
+    isStandalone || isTyping
+      ? localPrevSearchLocation
+      : globalPrevSearchLocation;
   // "Everywhere" is an option of its own, not a place: never geocode it
   // (that would suggest e.g. "Everywhere Street, Houston").
   const everywhereLabel = t('search.everywhere', 'Everywhere');
@@ -162,7 +174,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     excludeEverywhere ||
       excludesEverywhere({
         isStandalone,
-        rankEverywhere,
+        clearTo,
         requireLocation: appConfig?.featureFlags?.requireUserLocation === true,
       }),
     { rankEverywhere: rankEverywhere && !isStandalone },
@@ -196,7 +208,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   // auto-select with, so it always defaults to index 0.
   //
   // A committed "Everywhere" is a valid value, so nothing replaces it.
-  const autoSelectIndex =
+  const placeIndex =
     !isTyping && isEverywhere(searchLocation)
       ? undefined
       : rankEverywhere && isTyping
@@ -210,6 +222,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
               : 1;
 
   const { setSearch } = useSearchResources();
+  const myLocation = useMyLocation();
 
   const findCoords = useCallback(
     (value: string) => {
@@ -252,7 +265,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
         clearLocationCookies();
       }
 
-      setIsTyping(false);
+      setTypingOver(null);
 
       if (isStandalone && 'onLocationChange' in props) {
         setLocalSearchLocation(value);
@@ -321,11 +334,11 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   // the committed searchLocation/searchCoordinates; see handleCommit for that.
   const handleInputChange = useCallback(
     (value: string) => {
-      setIsTyping(true);
+      setTypingOver(searchLocation);
+      setLocalPrevSearchLocation(value);
 
       if (isStandalone) {
         setLocalSearchLocation(value);
-        setLocalPrevSearchLocation(value);
       } else {
         setSearch((prev) => ({
           ...prev,
@@ -333,7 +346,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
         }));
       }
     },
-    [setSearch, isStandalone],
+    [setSearch, isStandalone, searchLocation],
   );
 
   // Called by Autocomplete when the committed block is burst-cleared by a
@@ -343,12 +356,12 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   const handleDecommit = useCallback(
     (nextValue: string) => {
       clearLocationCookies();
-      setIsTyping(nextValue.length > 0);
+      setTypingOver(nextValue || null);
+      setLocalPrevSearchLocation(nextValue);
       onUncommitted?.(nextValue);
 
       if (isStandalone && 'onLocationChange' in props) {
         setLocalSearchLocation(nextValue);
-        setLocalPrevSearchLocation(nextValue);
       } else {
         setSearch((prev) => ({
           ...prev,
@@ -377,7 +390,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   );
 
   const handleClear = useCallback(() => {
-    if (clearOnlyEmpties) {
+    if (keepsEmptyBox) {
       handleDecommit('');
       return;
     }
@@ -392,11 +405,10 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
     setSearch,
     handleCommit,
     everywhereLabel,
-    clearOnlyEmpties,
+    keepsEmptyBox,
     handleDecommit,
   ]);
 
-  const inline = !isStandalone && myLocationInline;
   const shownText = isTyping
     ? isStandalone
       ? searchLocation
@@ -405,22 +417,63 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
   if (uncommittedRef) {
     uncommittedRef.current = isTyping && shownText.trim().length > 0;
   }
-  const showInlineMyLocation = inline && !shownText.trim();
+  const myLocationRow = myLocationInList && myLocation.available;
+  const rowOptions = useMemo(
+    () =>
+      myLocationRow
+        ? [
+            {
+              value: t('search.use_my_location'),
+              Icon: Locate,
+              onPick: () => {
+                setTypingOver(null);
+                myLocation.getUserLocation();
+              },
+            },
+            ...displayOptions,
+          ]
+        : displayOptions,
+    [myLocationRow, myLocation.getUserLocation, displayOptions, t],
+  );
+  const everywhereIndex = displayOptions.findIndex((option) =>
+    isEverywhere(option.value),
+  );
+  const enterIndex =
+    keepsEmptyBox && !shownText.trim() && everywhereIndex >= 0
+      ? everywhereIndex
+      : placeIndex;
+  const autoSelectIndex =
+    myLocationRow && enterIndex !== undefined ? enterIndex + 1 : enterIndex;
   const anchorToInput = !isStandalone && anchorList === 'input';
+
+  const searchAnywhereOnEmptyEnter = (event: KeyboardEvent<HTMLElement>) => {
+    const input = event.target;
+    if (
+      !keepsEmptyBox ||
+      excludeEverywhere ||
+      event.key !== 'Enter' ||
+      !(input instanceof HTMLInputElement) ||
+      input.value.trim() ||
+      input.hasAttribute('aria-activedescendant')
+    ) {
+      return;
+    }
+    event.preventDefault();
+    handleCommit(everywhereLabel);
+  };
 
   return (
     <div
       className={cn(
-        'location-box',
-        inline ? 'flex flex-row flex-wrap items-start gap-2' : 'flex flex-col',
-        !inline && (isStandalone ? 'gap-2' : 'gap-4'),
+        'location-box flex flex-col',
+        isStandalone ? 'gap-2' : 'gap-4',
       )}
+      onKeyDownCapture={searchAnywhereOnEmptyEnter}
     >
       <Autocomplete
         className={cn(
           className,
           !isStandalone && 'search-box',
-          inline && 'min-w-0 flex-1',
           large && '[&_.lucide-map-pin]:top-5',
         )}
         wrapperTestId="location-field"
@@ -444,7 +497,7 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
             t('search.location_placeholder'),
         }}
         defaultOpen={focusByDefault}
-        options={displayOptions}
+        options={rowOptions}
         Icon={showIcon ? MapPin : () => null}
         onInputChange={handleInputChange}
         onCommit={handleCommit}
@@ -458,10 +511,10 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
             : searchLocation
         }
         clearButtonLabel={t('call_to_action.remove')}
-        clearButtonTooltip={!clearOnlyEmpties}
+        clearButtonTooltip={!keepsEmptyBox}
         autoSelectIndex={autoSelectIndex}
         autoSelectOnBlurIndex={autoSelectIndex}
-        skipBlurPickWhenEmpty={clearOnlyEmpties}
+        skipBlurPickWhenEmpty={keepsEmptyBox}
         loading={isPendingResults}
         // Standalone fields live in dialogs, where the list floats over the
         // dialog's other content.
@@ -483,26 +536,9 @@ export function LocationSearchBar(props: LocationSearchBarProps) {
         commitRef={commitRef}
       />
       {validationError && (
-        <p
-          className={cn(
-            'min-h-4 px-3 text-xs text-red-500',
-            inline && 'order-last basis-full',
-          )}
-        >
-          {validationError}
-        </p>
+        <p className="min-h-4 px-3 text-xs text-red-500">{validationError}</p>
       )}
-      {showInlineMyLocation && (
-        <div className="shrink-0">
-          <UseMyLocationButton
-            className={cn(
-              'h-[34px] min-h-0 py-0 whitespace-nowrap',
-              large && 'sm:h-14',
-            )}
-          />
-        </div>
-      )}
-      {!isStandalone && !inline && (
+      {!isStandalone && !myLocationInList && (
         <div>
           <UseMyLocationButton />
         </div>

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  isRequestPending,
   requestStillOpen,
   type RequestedFilters,
 } from '../src/app/(app)/features/search/components/filter/filter-request';
@@ -26,4 +27,17 @@ test('the request closes once the URL moves', () => {
 test('Back to the URL before the click shows the URL filters, not the old click', () => {
   const kept = requestStillOpen(click, after);
   assert.equal(requestStillOpen(kept, before), null);
+});
+
+test('a click waits for the URL', () => {
+  assert.equal(
+    isRequestPending(click, { focus_population: ['Hispanic'] }),
+    true,
+  );
+  assert.equal(isRequestPending(null, {}), false);
+});
+
+test('a choice ticked and unticked before the URL moves waits for nothing', () => {
+  const undone = { onUrl: '{}', filters: { focus_population: [] } };
+  assert.equal(isRequestPending(undone, {}), false);
 });

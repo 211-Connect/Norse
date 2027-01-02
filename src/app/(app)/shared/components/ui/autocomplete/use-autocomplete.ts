@@ -17,7 +17,12 @@ import {
 import { useOnPointerDownOutside } from '../../../hooks/use-on-pointer-down-outside';
 import { enterAction } from './enter-action';
 import { groupAutocompleteOptions } from './group-options';
-import { AutocompleteOption, AutocompleteProps } from './types';
+import { highlightedIndex } from './highlighted-index';
+import {
+  AutocompleteOption,
+  AutocompleteProps,
+  IndexedAutocompleteOption,
+} from './types';
 
 export const SKIP_BLUR_PICK_SELECTOR = '[data-skip-blur-pick]';
 
@@ -54,8 +59,9 @@ type UseAutocompleteParams = Pick<
  *   highlight matches, and shown again when no option is highlighted.
  * - `inputText` — what the input displays: `typedText`, or the highlighted
  *   option's value while navigating with the keyboard/mouse (a preview).
- * - `activeIndex` — the highlighted option (`NONE` = none), indexing
- *   `flatOptions`, which is in display order.
+ * - `highlighted` — the highlighted option itself, so new options never change
+ *   which one is picked. `activeIndex` is its place in `flatOptions` (display
+ *   order), `NONE` when nothing is highlighted or it left the list.
  *
  * Nothing reaches the caller while the user is merely navigating. Typing
  * echoes through `onInputChange`; a value is *settled* only by `commit()` →
@@ -87,7 +93,9 @@ export function useAutocomplete({
   );
 
   const [open, setOpen] = useState(defaultOpen);
-  const [activeIndex, setActiveIndex] = useState(NONE);
+  const [highlighted, setHighlighted] =
+    useState<IndexedAutocompleteOption | null>(null);
+  const activeIndex = highlightedIndex(flatOptions, highlighted);
   const [inputText, setInputText] = useState(value ?? '');
   const [typedText, setTypedText] = useState(value ?? '');
 
@@ -101,6 +109,7 @@ export function useAutocomplete({
   const skipBlurPickRef = useRef(false);
   /** Focus is being restored programmatically (after clearing): don't open. */
   const skipNextFocusOpenRef = useRef(false);
+  const highlightedByKeyRef = useRef(false);
   const openOnFocusTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pendingCommitRef = useRef<{ form: HTMLFormElement | null } | null>(
     null,
@@ -120,9 +129,7 @@ export function useAutocomplete({
     [flatOptions, value],
   );
   const isBlockCommitted =
-    blockMode &&
-    (valueCommitted || Boolean(selectedOption)) &&
-    activeIndex === NONE;
+    blockMode && (valueCommitted || Boolean(selectedOption)) && !highlighted;
 
   const optionId = (index: number) => `${listboxId}-option-${index}`;
 
@@ -135,15 +142,17 @@ export function useAutocomplete({
 
   const closeList = () => {
     setOpen(false);
-    setActiveIndex(NONE);
+    setHighlighted(null);
     keepOpenOnBlurRef.current = false;
   };
 
   /** Highlights an option (or `NONE`) and previews it in the input. */
   const highlight = (index: number, { scroll = true } = {}) => {
-    const text = flatOptions[index]?.value ?? typedText;
+    const option = flatOptions[index];
+    const text = option && !option.onPick ? option.value : typedText;
 
-    setActiveIndex(index);
+    highlightedByKeyRef.current = scroll;
+    setHighlighted(option ?? null);
     setInputText(text);
     moveCaretToEnd(text);
 
@@ -168,14 +177,23 @@ export function useAutocomplete({
 
   const select = (option: AutocompleteOption) => {
     closeList();
+    if (option.onPick) {
+      setInputText(value ?? '');
+      setTypedText(value ?? '');
+      option.onPick();
+      return;
+    }
     commit(option.value, option);
   };
+
+  const keyboardActionRow = () =>
+    highlightedByKeyRef.current ? highlighted?.onPick : undefined;
 
   /** Enter/Tab: the highlighted option, else `autoSelectIndex`, else the
    *  text as typed — so a typed value is never silently discarded. */
   const commitFromKeyboard = () => {
     const option =
-      flatOptions[activeIndex] ??
+      (highlighted?.onPick ? null : highlighted) ??
       (autoSelectIndex != null ? flatOptions[autoSelectIndex] : undefined);
     commit(option?.value ?? inputText, option);
   };
@@ -210,7 +228,7 @@ export function useAutocomplete({
 
   const type = (text: string) => {
     pendingCommitRef.current = null;
-    setActiveIndex(NONE);
+    setHighlighted(null);
     setTypedText(text);
     setInputText(text);
     onInputChange?.(text);
@@ -221,7 +239,7 @@ export function useAutocomplete({
   const replaceCommittedValue = (text: string) => {
     pendingCommitRef.current = null;
     onDecommit?.(text);
-    setActiveIndex(NONE);
+    setHighlighted(null);
     setTypedText(text);
     setInputText(text);
     setOpen(text.length > 0);
@@ -275,7 +293,7 @@ export function useAutocomplete({
       case 'ArrowLeft':
       case 'ArrowRight':
         // Editing resumes from the typed text.
-        if (activeIndex !== NONE) {
+        if (highlighted) {
           highlight(NONE);
         }
         return;
@@ -292,10 +310,9 @@ export function useAutocomplete({
         if (!open) {
           return;
         }
-        const option = flatOptions[activeIndex];
         closeList();
-        if (option) {
-          commit(option.value, option);
+        if (highlighted && !highlighted.onPick) {
+          commit(highlighted.value, highlighted);
         } else {
           onEscape?.();
         }
@@ -319,6 +336,10 @@ export function useAutocomplete({
           return; // The browser submits the form natively.
         }
         event.preventDefault();
+        if (highlighted && keyboardActionRow()) {
+          select(highlighted);
+          return;
+        }
         if (mustWait()) {
           pendingCommitRef.current = {
             form: event.currentTarget.closest('form'),
@@ -420,7 +441,7 @@ export function useAutocomplete({
 
   const handleClear = (event?: MouseEvent) => {
     event?.preventDefault();
-    setActiveIndex(NONE);
+    setHighlighted(null);
 
     if (onClear) {
       onClear();
@@ -466,7 +487,7 @@ export function useAutocomplete({
   };
 
   const handleListMouseLeave = () => {
-    if (activeIndex !== NONE) {
+    if (highlighted) {
       highlight(NONE, { scroll: false });
     }
   };
@@ -480,7 +501,7 @@ export function useAutocomplete({
       return;
     }
     setOpen(false);
-    setActiveIndex(NONE);
+    setHighlighted(null);
     keepOpenOnBlurRef.current = false;
     skipBlurPickRef.current =
       event.target instanceof Element &&

@@ -78,7 +78,9 @@ test.describe('v2 mobile map view at 390px', () => {
     expect(await isSeen(page, '#app-header')).toBe(false);
     expect(await isSeen(page, 'footer')).toBe(false);
     await expect(page.getByTestId('search-refine-question')).toBeHidden();
-    await expect(page.getByTestId('search-inline-input')).toBeHidden();
+    await expect(
+      page.getByTestId('map-search-bar').getByTestId('search-inline-input'),
+    ).toBeVisible();
   });
 
   test('the page does not scroll', async ({ page }) => {
@@ -113,9 +115,7 @@ test.describe('v2 mobile map view at 390px', () => {
     await expect(page.locator('#app-header')).toBeVisible();
   });
 
-  test('the search bar opens the list with the search box focused', async ({
-    page,
-  }) => {
+  test('the search bar takes typed words on the map', async ({ page }) => {
     await openMapView(page);
     await page.getByTestId('map-search-bar').click();
     await expect(page.getByTestId('search-inline-input')).toBeFocused();

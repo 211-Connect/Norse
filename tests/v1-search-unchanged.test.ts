@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { FilterGroup } from '../src/app/(app)/features/search/components/filter/filter-group';
 import { filterView } from '../src/app/(app)/features/search/components/filter/filter-request';
 import { MapLegend } from '../src/app/(app)/features/search/components/map-legend';
-import { searchRadiusColor } from '../src/app/(app)/shared/components/map/map-shared';
+import { SEARCH_RADIUS_COLOR } from '../src/app/(app)/shared/components/map/map-shared';
 
 const MAP = 'src/app/(app)/shared/components/map/';
 const read = (path: string) => readFileSync(path, 'utf8');
@@ -30,11 +30,17 @@ const boxClasses = (html: string) =>
 const listClasses = (html: string) =>
   classesOf(html, /<ul[^>]*class="([^"]*)"/);
 
-test('the desktop legend is open and needs no button', () => {
-  for (const v2 of [false, true]) {
-    assert.ok(listClasses(legend(v2)).includes('lg:flex'));
+test('the desktop legend is open and needs no button, on v2 from xl', () => {
+  for (const [v2, from] of [
+    [false, 'lg'],
+    [true, 'xl'],
+  ] as const) {
+    assert.ok(listClasses(legend(v2)).includes(`${from}:flex`));
     assert.ok(listClasses(legend(v2)).includes('hidden'));
-    assert.match(legend(v2), /<button[^>]*class="[^"]*\blg:hidden\b/);
+    assert.match(
+      legend(v2),
+      new RegExp(`<button[^>]*class="[^"]*\\b${from}:hidden\\b`),
+    );
   }
 });
 
@@ -51,13 +57,12 @@ test('v2: the legend sits at the bottom left', () => {
 });
 
 test('the radius circle is yellow on v1 and v2', () => {
-  assert.equal(searchRadiusColor(false), '#eab308');
-  assert.equal(searchRadiusColor(true), '#eab308');
+  assert.equal(SEARCH_RADIUS_COLOR, '#eab308');
   assert.match(legend(false), /border-color:#eab308/);
   assert.match(legend(true), /border-color:#eab308/);
   assert.match(
     read(`${MAP}maplibre/map.tsx`),
-    /isRadius \? searchRadiusColor\(isV2\) : SEARCH_AREA_COLOR/,
+    /isRadius \? SEARCH_RADIUS_COLOR : SEARCH_AREA_COLOR/,
   );
 });
 
@@ -75,10 +80,10 @@ test('v1: the legend button does not pass its tap to a pin under it', () => {
   );
 });
 
-test('v1: a late re-aim of a result only runs when a bar is pinned', () => {
+test('v1: a late re-aim of a result needs a pinned bar or the compact v2 header', () => {
   assert.match(
     read('src/app/(app)/shared/lib/scroll-to-result.ts'),
-    /!document\.querySelector\('\[data-pinned\]'\)\s*\)\s*return stop\(\);/,
+    /!document\.querySelector\('\[data-pinned\], \[data-compact\]'\)\s*\)\s*return bars\.stop\(\);/,
   );
 });
 

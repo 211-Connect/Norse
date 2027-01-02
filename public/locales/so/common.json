@@ -310,7 +310,22 @@
       "include_search_location_label": "Ku dar goobta raadinta hadda su'aashan",
       "preview_label": "Sidan ayaa loo badbaadin doonaa",
       "location_conflict_warning": "Goobtani way ka duwan tahay goobta caadiga ah ee tusmada waana la beddeli doonaa",
-      "add_to_section_description": "Raadintan waxaa lagu dari doonaa qaybta \"{{section}}\" ee \"{{directory}}\"."
+      "add_to_section_description": "Raadintan waxaa lagu dari doonaa qaybta \"{{section}}\" ee \"{{directory}}\".",
+      "params": {
+        "query": "Erayada raadinta",
+        "query_type": "Nooca raadinta",
+        "taxonomy": "Koodhadhka qaybaha",
+        "organization_id": "Hay'adda",
+        "age": "Da'da",
+        "filters": "Shaandheeyayaal",
+        "coords": "Isku-duwayaasha",
+        "region": "Aagga",
+        "distance": "Masaafada (mayl)",
+        "location": "Goobta",
+        "town": "Isu-eegga magaalada",
+        "topic": "Mawduuc",
+        "needs": "Baahiyaha"
+      }
     },
     "save_list": {
       "open": "Liiska ku kaydi galka la daabacan karo",

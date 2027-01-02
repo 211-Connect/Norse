@@ -310,7 +310,22 @@
       "include_search_location_label": "Bao gồm vị trí tìm kiếm hiện tại trong truy vấn này.",
       "preview_label": "Đây là cách nó sẽ được lưu",
       "location_conflict_warning": "Vị trí này khác với vị trí mặc định của thư mục và sẽ ghi đè lên vị trí mặc định đó.",
-      "add_to_section_description": "Kết quả tìm kiếm này sẽ được thêm vào phần “{{section}}” của “{{directory}}”."
+      "add_to_section_description": "Kết quả tìm kiếm này sẽ được thêm vào phần “{{section}}” của “{{directory}}”.",
+      "params": {
+        "query": "Từ khóa tìm kiếm",
+        "query_type": "Loại tìm kiếm",
+        "taxonomy": "Mã danh mục",
+        "organization_id": "Tổ chức",
+        "age": "Tuổi",
+        "filters": "Bộ lọc",
+        "coords": "Tọa độ",
+        "region": "Khu vực",
+        "distance": "Khoảng cách (dặm)",
+        "location": "Vị trí",
+        "town": "Khớp thị trấn",
+        "topic": "Chủ đề",
+        "needs": "Nhu cầu"
+      }
     },
     "save_list": {
       "open": "Lưu danh sách vào thư mục có thể in",

@@ -25,9 +25,13 @@ export function Footer() {
         'mt-12 border-t px-3 py-5 print:mt-6',
         v2 && 'mt-2 bg-white py-3',
         v2 && onResults && 'py-1',
-        appConfig.featureFlags.enableV2Api &&
+        v2 &&
           appConfig.header.safeExit?.enabled &&
-          'max-xl:pb-20',
+          (appConfig.header.position === 'sticky'
+            ? !onResults && 'max-md:pb-20'
+            : 'max-xl:pb-20'),
+        v2 && onResults && 'max-lg:pb-36',
+        v2 && 'md:max-xl:text-[11px] md:max-xl:[&_a]:h-7 md:max-xl:[&_a]:px-1',
       )}
     >
       {appConfig.footer?.disclaimer && (
@@ -43,7 +47,8 @@ export function Footer() {
       <div
         className={cn(
           'flex flex-col items-center gap-x-6 gap-y-2 text-xs font-medium sm:flex-row',
-          v2 && 'flex-row flex-wrap justify-center gap-y-0',
+          v2 &&
+            'flex-row flex-wrap justify-center gap-y-0 md:max-xl:text-[11px]',
         )}
       >
         <p className="text-muted-foreground">

@@ -7,11 +7,14 @@ import {
 } from './fixtures/tenants';
 import {
   expect,
+  getFilterContainer,
   getSearchMap,
   isLocationRequired,
   LOCALE,
+  settledBox,
   test,
 } from './helpers';
+import { openSearchBox } from './helpers/search-box';
 import {
   AUTOCOMPLETE_TIMEOUT_MS,
   KEYBOARD_UI_STABILITY_MS,
@@ -30,10 +33,15 @@ const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 900 };
 const OPTIONS_PER_GROUP = 3;
 
-async function openResults(page: Page) {
+async function openResults(
+  page: Page,
+  topic: Record<string, string> = { query: tenant.broadQuery },
+) {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
   const url = new URL(`${LOCALE}/search`, base);
-  url.searchParams.set('query', tenant.broadQuery);
+  for (const [key, value] of Object.entries(topic)) {
+    url.searchParams.set(key, value);
+  }
   url.searchParams.set('coords', '-122.33,47.60');
   url.searchParams.set('distance', '10');
   await page.goto(url.href, { waitUntil: 'networkidle' });
@@ -64,6 +72,16 @@ const showMoreControls = (page: Page) =>
   page.getByTestId('search-need-suggestions-more');
 const visibleCallLinks = (page: Page) =>
   page.getByTestId('always-on-911-link').filter({ visible: true });
+const isPhone = (page: Page) => page.viewportSize()!.width < 768;
+async function expectHelpAtHand(page: Page) {
+  if (!isPhone(page)) {
+    await expect(visibleCallLinks(page).first()).toBeVisible();
+    return;
+  }
+  const icons = page.getByTestId('emergency-phone').filter({ visible: true });
+  await expect(icons.first()).toBeInViewport();
+  await expect(visibleCallLinks(page)).toHaveCount(0);
+}
 const isGray = ([red, green, blue]: number[]) =>
   Math.abs(red - green) <= 30 && Math.abs(green - blue) <= 30;
 const channelsOf = (element: Locator) =>
@@ -90,22 +108,6 @@ async function settledTop(locator: Locator) {
   return previous;
 }
 
-async function settledBox(locator: Locator) {
-  let previous = '';
-  await expect
-    .poll(
-      async () => {
-        const current = JSON.stringify(await locator.boundingBox());
-        const stable = current === previous;
-        previous = current;
-        return stable;
-      },
-      { intervals: [250] },
-    )
-    .toBe(true);
-  return (await locator.boundingBox())!;
-}
-
 async function settledScrollTop(list: Locator) {
   let previous = -1;
   await expect
@@ -120,6 +122,11 @@ async function settledScrollTop(list: Locator) {
     )
     .toBe(true);
 }
+
+const shortenList = (list: Locator) =>
+  list.evaluate((el) => {
+    el.style.maxHeight = '80px';
+  });
 
 async function expectCappedGroups(list: Locator) {
   const groups = groupsOf(list);
@@ -171,8 +178,30 @@ for (const viewport of [DESKTOP, PHONE]) {
       ).toBeLessThanOrEqual(1);
     });
 
-    // A phone user wants the suggestions below the place line, not over it.
-    test('the call buttons sit above the box and the list opens directly below it', async ({
+    test('a pick on a topic link drops the old topic and keeps the place', async ({
+      page,
+    }) => {
+      await openResults(page, { taxonomy: 'BD-1800.2000' });
+      const input = page.getByTestId('search-inline-input');
+      await input.click();
+      await input.fill(tenant.broadQuery.slice(0, 4));
+      const option = suggestionList(page).getByRole('option').first();
+      await expect(option).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+      await option.click();
+
+      await expect
+        .poll(() => new URL(page.url()).searchParams.get('query'), {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        })
+        .not.toBeNull();
+      const picked = new URL(page.url()).searchParams;
+      expect(picked.get('taxonomy')).toBeNull();
+      expect(picked.get('coords')).toBe('-122.33,47.6');
+      expect(picked.get('distance')).toBe('10');
+    });
+
+    // A person typing wants the call buttons at hand and the list below the box, not over the place line on a phone.
+    test('the call buttons stay clear of the box and the list opens directly below it', async ({
       page,
     }) => {
       await openResults(page);
@@ -185,23 +214,17 @@ for (const viewport of [DESKTOP, PHONE]) {
       const list = suggestionList(page);
       await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
       const calls = visibleCallLinks(page);
-      await expect(calls.first()).toBeVisible();
-
       const inputBox = await settledBox(input);
-      for (const call of await calls.all()) {
-        const callBox = (await call.boundingBox())!;
-        expect(callBox.y + callBox.height).toBeLessThanOrEqual(inputBox.y + 1);
+      await expectHelpAtHand(page);
+      if (!isPhone(page)) {
+        for (const call of await calls.all()) {
+          const callBox = (await call.boundingBox())!;
+          expect(callBox.x).toBeGreaterThanOrEqual(inputBox.x + inputBox.width);
+          expect(callBox.y).toBeLessThan(inputBox.y + inputBox.height);
+        }
       }
       const listBox = await settledBox(list);
-      const above =
-        page.viewportSize()!.width < 768
-          ? await settledBox(
-              page
-                .getByTestId('search-serving-sentence')
-                .filter({ visible: true }),
-            )
-          : inputBox;
-      const gap = listBox.y - (above.y + above.height);
+      const gap = listBox.y - (inputBox.y + inputBox.height);
       expect(gap).toBeGreaterThanOrEqual(0);
       expect(gap).toBeLessThanOrEqual(12);
     });
@@ -218,16 +241,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       await input.fill(tenant.broadQuery.slice(0, 2));
       const list = suggestionList(page);
       await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
-      const more = showMoreControls(page);
-      while (await more.count()) {
-        const options = await list.getByRole('option').count();
-        const controls = await more.count();
-        await more.first().click();
-        await expect
-          .poll(() => list.getByRole('option').count())
-          .toBeGreaterThan(options);
-        await expect.poll(() => more.count()).toBeLessThan(controls);
-      }
+      await shortenList(list);
       await expect
         .poll(() => list.evaluate((el) => el.scrollHeight - el.clientHeight))
         .toBeGreaterThan(0);
@@ -269,8 +283,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       page,
     }) => {
       await openResults(page);
-      const input = page.getByTestId('search-inline-input');
-      await input.click();
+      const input = await openSearchBox(page);
       await input.fill('zzqxv unmatched words');
       await input.press('Enter');
       await expect
@@ -282,25 +295,35 @@ for (const viewport of [DESKTOP, PHONE]) {
   });
 }
 
+for (const viewport of [
+  DESKTOP,
+  { width: 1280, height: 720 },
+  { width: 834, height: 1112 },
+]) {
+  test.describe(`v2 suggestion group headers at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('each group shows at most 3 options and every group header is in view', async ({
+      page,
+    }) => {
+      await openLanding(page);
+      await page.getByTestId('landing-input').fill(tenant.broadQuery);
+      const list = suggestionList(page);
+      await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+      await expectCappedGroups(list);
+
+      const groups = await groupsOf(list).all();
+      for (const group of groups) {
+        const headerId = await group.getAttribute('aria-labelledby');
+        if (!headerId) continue;
+        await expect(page.locator(`[id="${headerId}"]`)).toBeInViewport();
+      }
+    });
+  });
+}
+
 test.describe('v2 suggestion groups at 1280px', () => {
   test.use({ viewport: DESKTOP });
-
-  test('each group shows at most 3 options and every group header is in view', async ({
-    page,
-  }) => {
-    await openLanding(page);
-    await page.getByTestId('landing-input').fill(tenant.broadQuery);
-    const list = suggestionList(page);
-    await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
-    await expectCappedGroups(list);
-
-    const groups = await groupsOf(list).all();
-    for (const group of groups) {
-      const headerId = await group.getAttribute('aria-labelledby');
-      if (!headerId) continue;
-      await expect(page.locator(`[id="${headerId}"]`)).toBeInViewport();
-    }
-  });
 
   test('each group with more options ends with its own gray Show more row, and a click lists more of that group in place', async ({
     page,
@@ -553,38 +576,47 @@ async function expectCollapsed(page: Page) {
     .toBeLessThan(COLLAPSED_BOX_MAX_PX);
 }
 
-async function recordPanelOpacity(page: Page, run: () => Promise<void>) {
-  await page.evaluate(() => {
-    const frames: Array<number | null> = [];
-    (window as any).__panelFrames = frames;
-    (window as any).__panelRecording = true;
-    const effectiveOpacity = () => {
-      let node = document.querySelector(
-        '[data-testid="search-need-suggestions"] [role="listbox"]',
-      );
-      if (!node) return null;
-      let opacity = 1;
-      for (; node; node = node.parentElement) {
-        opacity *= Number(getComputedStyle(node).opacity);
-      }
-      return opacity;
-    };
-    const tick = () => {
-      frames.push(effectiveOpacity());
-      if ((window as any).__panelRecording) requestAnimationFrame(tick);
-    };
-    tick();
-  });
-  await run();
-  await page.waitForTimeout(ANIMATION_WINDOW_MS);
-  return page.evaluate(() => {
-    (window as any).__panelRecording = false;
-    return (window as any).__panelFrames as Array<number | null>;
-  });
+async function resultsPointBelowSuggestions(page: Page) {
+  const list = await settledBox(suggestionList(page));
+  const listBottom = list.y + list.height + 8;
+  for (const card of await visibleCards(page).all()) {
+    const box = (await card.boundingBox())!;
+    if (box.y + box.height > listBottom + 8) {
+      return { x: box.x + 4, y: Math.max(box.y, listBottom) + 4 };
+    }
+  }
+  throw new Error('no result card reaches below the suggestion list');
 }
 
-const inBetween = (frames: Array<number | null>) =>
-  frames.filter((value) => value !== null && value > 0.02 && value < 0.98);
+type Fade = { from: number; to: number };
+
+async function recordPanelFades(page: Page) {
+  await page.evaluate(() => {
+    const fades: Fade[] = [];
+    (window as any).__panelFades = fades;
+    const record = () => {
+      const list = document.querySelector(
+        '[data-testid="search-need-suggestions"] [role="listbox"]',
+      );
+      for (let node = list; node; node = node.parentElement) {
+        for (const { effect } of node.getAnimations()) {
+          const frames = (effect as KeyframeEffect).getKeyframes();
+          const opacities = frames.map((frame) => Number(frame.opacity));
+          const lasts = Number(effect!.getComputedTiming().duration) > 0;
+          if (lasts && !opacities.some(Number.isNaN)) {
+            fades.push({ from: opacities[0], to: opacities.at(-1)! });
+          }
+        }
+      }
+    };
+    new MutationObserver(record).observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ['data-state'],
+    });
+  });
+  return () => page.evaluate(() => (window as any).__panelFades as Fade[]);
+}
 
 const OUTSIDE_ACTIONS: Array<{
   name: string;
@@ -617,8 +649,8 @@ const OUTSIDE_ACTIONS: Array<{
     name: 'a scroll of the results list',
     map: false,
     act: async (page) => {
-      const box = (await visibleCards(page).first().boundingBox())!;
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      const { x, y } = await resultsPointBelowSuggestions(page);
+      await page.mouse.move(x, y);
       await page.mouse.wheel(0, 400);
     },
   },
@@ -626,16 +658,8 @@ const OUTSIDE_ACTIONS: Array<{
     name: 'a click on a result card',
     map: false,
     act: async (page) => {
-      const listBottom =
-        (await suggestionList(page).boundingBox())!.y +
-        (await suggestionList(page).boundingBox())!.height;
-      for (const card of await visibleCards(page).all()) {
-        const box = (await card.boundingBox())!;
-        if (box.y > listBottom + 8) {
-          return page.mouse.click(box.x + 4, box.y + 4);
-        }
-      }
-      throw new Error('no result card below the suggestion list');
+      const { x, y } = await resultsPointBelowSuggestions(page);
+      await page.mouse.click(x, y);
     },
   },
 ];
@@ -654,9 +678,7 @@ for (const viewport of [DESKTOP, PHONE]) {
     }) => {
       await openExpandedBox(page);
       const list = suggestionList(page);
-      await list.evaluate((el) => {
-        el.style.maxHeight = '80px';
-      });
+      await shortenList(list);
       await expect
         .poll(() => list.evaluate((el) => el.scrollHeight - el.clientHeight))
         .toBeGreaterThan(0);
@@ -665,44 +687,28 @@ for (const viewport of [DESKTOP, PHONE]) {
       await settledScrollTop(list);
       expect(await list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
       await expectExpanded(page);
-      await expect(visibleCallLinks(page).first()).toBeVisible();
+      await expectHelpAtHand(page);
     });
 
     for (const outside of OUTSIDE_ACTIONS) {
       test(`${outside.name} closes the list, the box and shrinks the header`, async ({
         page,
       }) => {
-        test.skip(
-          outside.map && viewport === PHONE,
-          'the phone Map view has no search box (checked below)',
-        );
         await openExpandedBox(page, { map: outside.map });
         await outside.act(page);
         await expectCollapsed(page);
       });
     }
 
-    test('the phone Map view has no search box, so the box and the map are never open together', async ({
-      page,
-    }) => {
-      test.skip(viewport !== PHONE, 'phone only');
-      await openResults(page);
-      const mapButton = page
-        .getByTestId('results-view-toggle')
-        .getByRole('button', { name: 'Map' });
-      await mapButton.click();
-      await expect(mapButton).toHaveAttribute('aria-pressed', 'true');
-      await expect(searchInput(page)).toBeHidden();
-    });
-
     test('the suggestion list fades in when it opens', async ({ page }) => {
       await openResults(page);
+      const fades = await recordPanelFades(page);
       await searchInput(page).click();
-      const frames = await recordPanelOpacity(page, () =>
-        searchInput(page).fill(tenant.broadQuery.slice(0, 2)),
-      );
-      expect(inBetween(frames).length).toBeGreaterThan(0);
-      expect(frames.at(-1)).toBeGreaterThan(0.98);
+      await searchInput(page).fill(tenant.broadQuery.slice(0, 2));
+      await expect(suggestionList(page)).toBeVisible({
+        timeout: AUTOCOMPLETE_TIMEOUT_MS,
+      });
+      await expect.poll(fades).toContainEqual({ from: 0, to: 1 });
     });
 
     test('the suggestion list fades out when it closes', async ({ page }) => {
@@ -711,11 +717,10 @@ for (const viewport of [DESKTOP, PHONE]) {
       const scrollResults = OUTSIDE_ACTIONS.find((action) =>
         action.name.includes('results list'),
       )!;
-      const frames = await recordPanelOpacity(page, () =>
-        scrollResults.act(page),
-      );
-      expect(inBetween(frames).length).toBeGreaterThan(0);
-      expect(frames.at(-1)).toBeNull();
+      const fades = await recordPanelFades(page);
+      await scrollResults.act(page);
+      await expect.poll(fades).toContainEqual({ from: 1, to: 0 });
+      await expect(suggestionList(page)).toHaveCount(0);
     });
   });
 }
@@ -813,6 +818,215 @@ for (const viewport of SUBMIT_BOX_VIEWPORTS) {
   });
 }
 
+// A person who picks a suggestion is done typing and wants the box out of the way of the results.
+for (const [how, viewport] of [
+  ['slow click', DESKTOP],
+  ['quick click', DESKTOP],
+  ['the keyboard', DESKTOP],
+  ['a tap', PHONE],
+] as const) {
+  test.describe(`v2 results suggestion picked by ${how}`, () => {
+    test.use({ viewport, hasTouch: viewport === PHONE });
+
+    test(`the box closes after ${how}`, async ({ page }) => {
+      await openResults(page);
+      const box = page.getByTestId('search-inline-input');
+      await box.click();
+      await box.fill('mental heal');
+      const option = suggestionList(page)
+        .getByRole('option', { name: /Mental Health Screening/ })
+        .first();
+      await expect(option).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+      await settledBox(option);
+      if (how === 'the keyboard') {
+        for (let step = 0; step < 12; step += 1) {
+          if ((await option.getAttribute('aria-selected')) === 'true') break;
+          await box.press('ArrowDown');
+        }
+        await box.press('Enter');
+      } else if (how === 'a tap') await option.tap();
+      else {
+        await option.hover();
+        await page.mouse.down();
+        if (how === 'slow click') await page.waitForTimeout(500);
+        await page.mouse.up();
+      }
+      await expect(box).not.toBeFocused();
+    });
+  });
+}
+
+// A person who types in the results box wants 911 and 988 at hand without the box jumping down.
+for (const width of [1280, 1440]) {
+  test(`at ${width} the help numbers open beside the box and the box stays put`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openResults(page);
+    const box = page.getByTestId('search-inline-input');
+    const filter = page.getByTestId('toolbar-filter').filter({ visible: true });
+    const tools = page.getByTestId('toolbar-tools');
+    await expect(tools).toBeVisible();
+    const closed = await settledBox(box);
+    await box.click();
+    const call = visibleCallLinks(page);
+    await expect(call).toBeVisible();
+    const open = await settledBox(box);
+    const help = await settledBox(call);
+    expect(open.y, 'the box keeps its top').toBe(closed.y);
+    expect(help.x, 'the numbers are right of the box').toBeGreaterThanOrEqual(
+      open.x + open.width,
+    );
+    expect(help.y, 'on the same row').toBeLessThan(open.y + open.height);
+    if ((await filter.count()) > 0)
+      await expect(filter).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId('matches-select')).toBeInViewport({
+      ratio: 1,
+    });
+    if (width < 1440) await expect(tools).not.toBeInViewport();
+    else await expect(tools).toBeInViewport({ ratio: 1 });
+    await page.mouse.click(width - 40, 500);
+    await expect(tools).toBeVisible();
+  });
+}
+
+const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
+
+// A person with the results box open finds Matches, Sort and Filter in place, and Print and Share either beside them or gone, never on a row of their own.
+for (const width of [768, 834, 1280, 1440]) {
+  test(`at ${width} Print and Share never take a second row while the box is open`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openResults(page);
+    const tools = page.getByTestId('toolbar-tools');
+    const matches = page
+      .getByTestId('matches-select')
+      .filter({ visible: true });
+    await expect(tools).toBeVisible();
+    await page.getByTestId('search-inline-input').click();
+    if (width >= 1280)
+      await expect(visibleCallLinks(page).first()).toBeVisible();
+    const row = middle(await settledBox(matches));
+    if (await tools.isVisible()) {
+      const box = await settledBox(tools);
+      const clipped = await tools.evaluate(
+        (node) =>
+          node.getBoundingClientRect().top >=
+          node.parentElement!.getBoundingClientRect().bottom,
+      );
+      expect(
+        clipped || Math.abs(middle(box) - row) < 3,
+        'beside Matches or gone',
+      ).toBe(true);
+    }
+    await page.mouse.click(width - 40, 500);
+    await expect(tools).toBeInViewport();
+  });
+}
+
+// A person sees what 211 is before they call it.
+for (const width of [390, 1280]) {
+  test(`at ${width} the 211 chip says what it is before the number`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openResults(page);
+    await page.getByTestId('search-inline-input').click();
+    await expect(
+      page.getByTestId('always-on-211-link').filter({ visible: true }).first(),
+    ).toHaveText('Call center: 211', { useInnerText: true });
+  });
+}
+
+// A person reads the help numbers and the tools as one row.
+for (const width of [1280, 1440]) {
+  test(`at ${width} the help numbers stand on the middle line of the tools`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openResults(page);
+    await page.getByTestId('search-inline-input').click();
+    const matches = await settledBox(
+      page.getByTestId('matches-select').filter({ visible: true }),
+    );
+    for (const number of ['911', '988', '211']) {
+      const chip = page
+        .getByTestId(`always-on-${number}-link`)
+        .filter({ visible: true })
+        .first();
+      const box = await settledBox(chip);
+      expect(Math.abs(middle(box) - middle(matches)), number).toBeLessThan(3);
+    }
+  });
+}
+
+// A person who goes from the box to Filter gets the filters on the first click.
+for (const width of [1024, 1280]) {
+  test(`at ${width} the first click on Filter works with the box focused`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openResults(page);
+    await page.getByTestId('search-inline-input').click();
+    if (width >= 1280)
+      await expect(visibleCallLinks(page).first()).toBeVisible();
+    const filter = page.getByTestId('toolbar-filter').filter({ visible: true });
+    await settledBox(filter);
+    await filter.click();
+    await expect(getFilterContainer(page)).toBeVisible();
+    await expect(page.getByTestId('search-inline-input')).not.toBeFocused();
+  });
+}
+
+// A person who types a very long need keeps the tools on one row.
+test('at 1280 a long query leaves the tools on one row', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openResults(page);
+  const bar = page.getByTestId('results-bar').filter({ visible: true });
+  await page.getByTestId('search-inline-input').click();
+  const before = await settledBox(bar);
+  await page.getByTestId('search-inline-input').fill('food '.repeat(100));
+  await expect(
+    page
+      .getByRole('status')
+      .filter({ hasText: /characters|long/i })
+      .first(),
+  ).toBeVisible();
+  const after = await settledBox(bar);
+  expect(after.height).toBeLessThanOrEqual(before.height + 1);
+});
+
+// A person who reads Spanish, with longer labels, also never gets Print and Share on a row of their own.
+for (const width of [768, 1024, 1366]) {
+  test(`at ${width} in Spanish Print and Share never drop below Matches`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const url = new URL(`es/search`, baseURL);
+    url.searchParams.set('query', tenant.broadQuery);
+    url.searchParams.set('coords', '-122.33,47.60');
+    url.searchParams.set('distance', '10');
+    await page.goto(url.href, { waitUntil: 'networkidle' });
+    const tools = page.getByTestId('toolbar-tools');
+    const matches = page
+      .getByTestId('matches-select')
+      .filter({ visible: true });
+    await expect(tools).toBeVisible();
+    await page.getByTestId('search-inline-input').click();
+    if (width >= 1280)
+      await expect(visibleCallLinks(page).first()).toBeVisible();
+    const row = middle(await settledBox(matches));
+    const clipped = await tools.evaluate(
+      (node) =>
+        node.getBoundingClientRect().top >=
+        node.parentElement!.getBoundingClientRect().bottom,
+    );
+    const box = await settledBox(tools);
+    expect(clipped || Math.abs(middle(box) - row) < 3).toBe(true);
+  });
+}
+
 // A person who types the whole name of a long topic wants to see it and pick it.
 test('the whole name of a long topic is suggested and a pick searches it', async ({
   page,
@@ -837,6 +1051,38 @@ test('the whole name of a long topic is suggested and a pick searches it', async
     })
     .toBe(code);
 });
+
+// A person who works with taxonomy codes wants to read the whole code beside a
+// topic. A long code ended in dots.
+for (const viewport of [PHONE, DESKTOP]) {
+  test(`no code in the suggestions is cut off at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openResults(page);
+    const box = searchInput(page);
+    await box.click();
+    await box.fill('rent help');
+    const codes = suggestionList(page).getByText(/^[A-Z]{1,2}-\d{4}/);
+    await expect(codes.first()).toBeVisible({
+      timeout: AUTOCOMPLETE_TIMEOUT_MS,
+    });
+    expect(
+      Math.max(
+        ...(await codes.allInnerTexts()).map((code) => code.trim().length),
+      ),
+      'a long code is in the list',
+    ).toBeGreaterThan(12);
+    expect(
+      await codes.evaluateAll((nodes) =>
+        nodes
+          .filter((node) => node.scrollWidth > node.clientWidth)
+          .map((node) => node.textContent),
+      ),
+      'codes that do not fit',
+    ).toEqual([]);
+  });
+}
 
 // A person who writes what happened to them wants no list of names in the way.
 for (const sentence of [

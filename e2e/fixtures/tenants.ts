@@ -70,6 +70,8 @@ export type AreaSearchFixture = {
   address: PointPick;
 };
 
+export type Place = { location: string; coords: string; region?: string };
+
 export type TenantFixture = {
   key: TenantKey;
   displayName: string;
@@ -86,6 +88,11 @@ export type TenantFixture = {
    * location-gated assertions rely on.
    */
   testLocation: string;
+  /**
+   * Two real places of a v2 site: a test searches from `city` when any place
+   * will do, and from `town`, which has fewer services.
+   */
+  v2Places?: { city: Place; town: Place };
   /**
    * Base URL for each environment. Used to derive `E2E_BASE_URL` in CI and
    * local runs unless it is explicitly overridden.
@@ -236,6 +243,18 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     broadQuery: 'health',
     taxonomy: { code: 'LV-1600', label: 'Dental Care' },
     testLocation: 'Seattle',
+    v2Places: {
+      city: {
+        location: 'Seattle, Washington',
+        coords: '-122.3321,47.6062',
+        region: 'place:5363000',
+      },
+      town: {
+        location: 'Yakima, Washington',
+        coords: '-120.5059,46.6021',
+        region: 'place:5380010',
+      },
+    },
     baseUrl: {
       dev: 'https://dev-wa211.c211.io',
       prod: 'https://search.wa211.org',
@@ -310,6 +329,18 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       label: 'At Risk/Homeless Housing Related Assistance Programs',
     },
     testLocation: 'Richmond',
+    v2Places: {
+      city: {
+        location: 'Richmond, Virginia',
+        coords: '-77.436,37.5407',
+        region: 'place:5167000',
+      },
+      town: {
+        location: 'Roanoke, Virginia',
+        coords: '-79.9414,37.271',
+        region: 'place:5168000',
+      },
+    },
     baseUrl: {
       dev: 'https://dev-va211.c211.io',
       prod: 'https://search.211virginia.org',
@@ -495,6 +526,18 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     broadQuery: 'food',
     taxonomy: { code: 'BD-1800.2000', label: 'Food Pantries' },
     testLocation: 'Warrenville',
+    v2Places: {
+      city: {
+        location: 'Wheaton, Illinois',
+        coords: '-88.107,41.8661',
+        region: 'place:1781048',
+      },
+      town: {
+        location: 'Warrenville, Illinois',
+        coords: '-88.1734,41.8178',
+        region: 'place:1779085',
+      },
+    },
     baseUrl: {
       dev: 'https://dev-dupage211.c211.io',
       prod: 'https://search.211dupage.gov',
@@ -712,7 +755,9 @@ export type V2ApiSite = {
   zips: V2Place[];
   typed: { query: string; regionId: string; need?: string }[];
   misspelled: { query: string; regionId: string }[];
-  typedCountyAndStreet: { query: string; regionId: string }[];
+  ordinary: string[];
+  typedCounties: { query: string; regionId: string }[];
+  typedAddresses: { query: string; town: string; coords: [number, number] }[];
   notPlaces: string[];
   areas: V2Place[];
   points: V2Place[];
@@ -819,12 +864,52 @@ export const V2_API_SITES: V2ApiSite[] = [
     misspelled: [
       { query: 'rent payment seattl', regionId: SEATTLE.regionId! },
       { query: 'rent payment seatle', regionId: SEATTLE.regionId! },
+      { query: 'rent payment seattel', regionId: SEATTLE.regionId! },
       { query: 'food spokan', regionId: 'place:5367000' },
+      { query: 'food spokne', regionId: 'place:5367000' },
+      { query: 'food tacma', regionId: 'place:5370000' },
+      { query: 'food yakma', regionId: 'place:5380010' },
+      { query: 'food bellingam', regionId: 'place:5305280' },
+      { query: 'food vancover', regionId: 'place:5374060' },
+      { query: 'food evrett', regionId: 'place:5322640' },
+    ],
+    ordinary: [
+      'grants for single parents',
+      'summer camp for kids',
+      'rent assistance',
+      'food bank',
+      'utility bill help',
+      'dental care for seniors',
+      'bus passes',
+      'mental health counseling',
+      'child care',
+      'diapers',
+      'legal aid for eviction',
+      'job training',
+      'domestic violence shelter',
+      'free clothing',
+      'veterans housing',
+      'wheelchair ramp',
+      'drug treatment',
+      'tax preparation',
+      'senior center',
+      'summer meals',
     ],
     notPlaces: ['summer meals'],
-    typedCountyAndStreet: [
+    typedCounties: [
       { query: 'food in Okanogan County', regionId: 'county:53047' },
-      { query: 'food 400 Broad St Seattle WA', regionId: SEATTLE.regionId! },
+    ],
+    typedAddresses: [
+      {
+        query: 'food 400 Broad St Seattle WA',
+        town: 'Seattle',
+        coords: [-122.3493, 47.6205],
+      },
+      {
+        query: 'food 402 S 4th Ave Yakima',
+        town: 'Yakima',
+        coords: [-120.5124, 46.5948],
+      },
     ],
     areas: [
       SEATTLE,
@@ -855,12 +940,16 @@ export const V2_API_SITES: V2ApiSite[] = [
     ],
     typed: typedPlaces('60187', WHEATON),
     misspelled: [{ query: 'food napervile', regionId: NAPERVILLE.regionId! }],
+    ordinary: [],
     notPlaces: [],
-    typedCountyAndStreet: [
+    typedCounties: [
       { query: 'food in DuPage County', regionId: 'county:17043' },
+    ],
+    typedAddresses: [
       {
         query: 'food 421 N County Farm Rd Wheaton IL',
-        regionId: WHEATON.regionId!,
+        town: 'Wheaton',
+        coords: [-88.1305, 41.872],
       },
     ],
     areas: [
@@ -891,12 +980,16 @@ export const V2_API_SITES: V2ApiSite[] = [
       { query: 'Roanoke School', regionId: 'place:5168000', need: 'school' },
     ],
     misspelled: [{ query: 'food richmnd', regionId: RICHMOND.regionId! }],
+    ordinary: [],
     notPlaces: [],
-    typedCountyAndStreet: [
+    typedCounties: [
       { query: 'food in Highland County', regionId: 'county:51091' },
+    ],
+    typedAddresses: [
       {
         query: 'food 900 E Broad St Richmond VA',
-        regionId: RICHMOND.regionId!,
+        town: 'Richmond',
+        coords: [-77.4335, 37.5407],
       },
     ],
     areas: [

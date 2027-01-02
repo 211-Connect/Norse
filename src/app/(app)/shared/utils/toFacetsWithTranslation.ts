@@ -3,9 +3,20 @@ import { FacetWithTranslation } from '@/types/resource';
 
 const log = createLogger('toFacetsWithTranslation');
 
+type FacetTerms = string[] | Record<string, string[]>;
+
+type FacetDefinitions = Record<string, Record<string, string>>;
+
+function termsByLanguage(terms: FacetTerms, locale: string) {
+  if (Array.isArray(terms)) return { local: terms, english: terms };
+  const listOf = (language: string) =>
+    Array.isArray(terms?.[language]) ? terms[language] : [];
+  return { local: listOf(locale), english: listOf('en') };
+}
+
 export function transformFacetsToArray(
-  sourceFacets: unknown, // expected { [taxonomyCode: string]: string[] }
-  facetDefinitions: unknown, // expected { [taxonomyCode: string]: { en: string; [locale: string]: string } }
+  sourceFacets: Record<string, FacetTerms> | null | undefined,
+  facetDefinitions: FacetDefinitions,
   locale: string,
 ): FacetWithTranslation[] {
   if (!sourceFacets || typeof sourceFacets !== 'object') {
@@ -16,33 +27,11 @@ export function transformFacetsToArray(
 
   try {
     for (const [taxonomyCode, terms] of Object.entries(sourceFacets)) {
-      let taxonomyNameEn: string | undefined;
-      let taxonomyName: string | undefined;
-
-      if (facetDefinitions && typeof facetDefinitions === 'object') {
-        const taxDef = facetDefinitions[taxonomyCode];
-        if (taxDef && typeof taxDef === 'object') {
-          taxonomyNameEn = taxDef.en;
-          taxonomyName = taxDef[locale] || taxDef.en;
-        } else if (typeof taxDef === 'string') {
-          taxonomyNameEn = taxDef;
-          taxonomyName = taxDef;
-        }
-      }
-
-      let currentLocaleTerms: string[] = [];
-      let englishTerms: string[] = [];
-
-      if (Array.isArray(terms)) {
-        currentLocaleTerms = terms;
-        englishTerms = terms;
-      } else if (terms && typeof terms === 'object') {
-        const termsObj: Record<string, unknown> = terms;
-        currentLocaleTerms = Array.isArray(termsObj[locale])
-          ? termsObj[locale]
-          : [];
-        englishTerms = Array.isArray(termsObj.en) ? termsObj.en : [];
-      }
+      const definition = facetDefinitions[taxonomyCode];
+      const taxonomyNameEn = definition?.en;
+      const taxonomyName = definition?.[locale] || definition?.en;
+      const { local: currentLocaleTerms, english: englishTerms } =
+        termsByLanguage(terms, locale);
 
       const maxLength = Math.max(
         currentLocaleTerms.length,

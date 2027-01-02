@@ -48,9 +48,9 @@
   z-index: 2;
 }
 
-@media (width < 48rem) {
+@media (width < 64rem) {
   .phone-map [data-testid='map-zoom-controls'] {
-    top: 6rem;
+    top: 3.5rem;
   }
 
   .phone-map .map-legend,
@@ -59,6 +59,20 @@
   }
 }
 
-.map-location-card:not(:empty) ~ * .map-zoom {
-  top: 4.75rem;
+@media (48rem <= width < 64rem) {
+  .phone-map .maplibregl-popup.pin-card-popup-result {
+    top: auto;
+    bottom: calc(max(0.5rem, env(safe-area-inset-bottom)) + 3.25rem);
+    right: 0;
+    max-width: none !important;
+    transform: none !important;
+  }
+
+  .phone-map .pin-card-popup-result .maplibregl-popup-content {
+    flex: 1;
+  }
+
+  .phone-map .pin-card-popup-result .maplibregl-popup-content > div > div {
+    width: 100%;
+  }
 }

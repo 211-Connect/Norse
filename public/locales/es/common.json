@@ -39,8 +39,9 @@
     "everywhere_word": "todas partes",
     "radius_around_one": "a menos de {{count}} milla",
     "radius_around_other": "a menos de {{count}} millas",
-    "radius_based_within_one": "ubicados a menos de {{count}} milla",
-    "radius_based_within_other": "ubicados a menos de {{count}} millas",
+    "radius_based_within_one": "a menos de {{count}} milla",
+    "radius_based_within_other": "a menos de {{count}} millas",
+    "located": "ubicados",
     "lead_and_places": "y lugares",
     "lead_and": "y",
     "add_radius": "+ Añadir un radio",
@@ -73,6 +74,7 @@
     "geocoding_unsupported": "La geolocalización no es compatible con su navegador",
     "geocoding_unable_to_retrieve": "No se puede recuperar su ubicación. Compruebe la configuración de ubicación de su navegador y vuelva a intentarlo.",
     "categories": "Temas",
+    "loading_filters": "Cargando filtros…",
     "show_all": "Mostrar todo ({{count}})",
     "show_less": "Mostrar menos",
     "query_input_label": "Buscar recursos",
@@ -97,9 +99,16 @@
     "v2_option_services_count_other": "{{count}} servicios ofrecen esto",
     "virtual": "Virtual",
     "query_too_long": "Su búsqueda es demasiado larga. Use 500 caracteres o menos.",
-    "query_at_limit": "Llegó al límite de 500 caracteres."
+    "query_at_limit": "Llegó al límite de 500 caracteres.",
+    "filter": "Filtrar"
   },
   "call_to_action": {
+    "more_info": "Más información",
+    "less_info": "Menos información",
+    "link_copied": "Enlace copiado",
+    "address": "Dirección",
+    "phone": "Teléfono",
+    "email": "Correo electrónico",
     "click_for_more": "Haga clic para ver más",
     "tap_for_more": "Toque para ver más",
     "click_to_collapse": "Haga clic para contraer",
@@ -347,7 +356,22 @@
       "include_search_location_label": "Incluir la ubicación de búsqueda actual en esta consulta.",
       "preview_label": "Así es como se guardará",
       "location_conflict_warning": "Esta ubicación es diferente de la ubicación predeterminada del directorio y la sobrescribirá.",
-      "add_to_section_description": "Esta búsqueda se agregará a la sección “{{section}}” de “{{directory}}”."
+      "add_to_section_description": "Esta búsqueda se agregará a la sección “{{section}}” de “{{directory}}”.",
+      "params": {
+        "query": "Palabras de búsqueda",
+        "query_type": "Tipo de búsqueda",
+        "taxonomy": "Códigos de categoría",
+        "organization_id": "Organización",
+        "age": "Edad",
+        "filters": "Filtros",
+        "coords": "Coordenadas",
+        "region": "Área",
+        "distance": "Distancia (millas)",
+        "location": "Ubicación",
+        "town": "Coincidencia de ciudad",
+        "topic": "Tema",
+        "needs": "Necesidades"
+      }
     },
     "save_list": {
       "open": "Guardar la lista en el directorio imprimible",

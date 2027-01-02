@@ -1,11 +1,17 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { getCurrentTenant, type PointPick } from './fixtures/tenants';
+import {
+  getCurrentTenant,
+  getRequiredOrganizationFixture,
+  isOrganizationSearchEnabledForCurrentTenant,
+  type PointPick,
+} from './fixtures/tenants';
 import {
   expect,
   getSearchMap,
   isLocationRequired,
+  siteDefaultRadius,
   LOCALE,
   test,
   waitForSearchResultsSettled,
@@ -104,6 +110,49 @@ test.describe('v2 location box', () => {
     expect(param(page, 'coords')).toBeNull();
   });
 
+  for (const width of [390, 1280]) {
+    for (const [how, leave] of [
+      ['Escape', (page: Page) => page.keyboard.press('Escape')],
+      ['a click elsewhere', (page: Page) => page.mouse.click(5, 600)],
+    ] as const) {
+      test(`${how} over a half typed town keeps the last picked one at ${width}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await openLocationBox(page);
+        const picked = await field(page).inputValue();
+        await field(page).pressSequentially('Taco');
+        await expect(field(page)).toHaveValue('Taco');
+        await leave(page);
+        await expect(field(page)).toBeHidden();
+        await openLocationBox(page);
+        await expect(field(page)).toHaveValue(picked);
+        expect(param(page, 'location')).toBe(START.location);
+      });
+    }
+  }
+
+  test('Escape after an unknown place keeps the last picked one', async ({
+    page,
+  }) => {
+    await openLocationBox(page);
+    const picked = await field(page).inputValue();
+    await field(page).pressSequentially('Xqzvbk');
+    await expect(
+      page.getByRole('option', { name: 'Everywhere' }),
+    ).toBeVisible();
+    await field(page).press('Enter');
+    await expect(
+      page.getByText('could not find', { exact: false }),
+    ).toBeVisible({
+      timeout: UI_SHELL_TIMEOUT_MS,
+    });
+    await field(page).press('Escape');
+    await expect(field(page)).toBeHidden();
+    await openLocationBox(page);
+    await expect(field(page)).toHaveValue(picked);
+  });
+
   test('typing after a clear keeps the typed text and focus', async ({
     page,
   }) => {
@@ -132,6 +181,15 @@ test.describe('v2 location box', () => {
     await expect(options.nth(1)).toHaveText(/^\d+ mi$/);
     await expect(page.getByRole('option', { name: / borders$/ })).toHaveCount(
       0,
+    );
+  });
+
+  // A person who picks a street address wants to see how far the search reaches.
+  test('an address starts at the radius of the site', async ({ page }) => {
+    const miles = siteDefaultRadius();
+    await pick(page, areas!.address);
+    await expect(radius(page)).toContainText(
+      miles === 0 ? 'Add a radius' : `${miles} mile`,
     );
   });
 
@@ -367,3 +425,164 @@ for (const viewport of [
     });
   });
 }
+
+// A person who narrowed the results expects a new place to change the place only (ISS-3372).
+test.describe('v2 a new place keeps the picked choices', () => {
+  test.skip(!areas?.city, 'needs WA-style area fixtures');
+
+  const CHOICES = { sort: 'name', age: '30' };
+  const PHONE_USER_AGENT =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+
+  function choicesUrl(extra: Record<string, string> = {}): string {
+    const url = new URL(searchUrl());
+    for (const [key, value] of Object.entries({ ...CHOICES, ...extra })) {
+      url.searchParams.set(key, value);
+    }
+    return url.href;
+  }
+
+  const expectChoicesKept = (page: Page) => {
+    for (const [key, value] of Object.entries(CHOICES)) {
+      expect(param(page, key), key).toBe(value);
+    }
+  };
+
+  async function open(page: Page, url: string) {
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await waitForSearchResultsSettled(page);
+    test.skip(
+      !(await page.getByTestId('search-inline-input').isVisible()),
+      'tenant has no v2 search',
+    );
+  }
+
+  test('a new place in the box keeps the organization, filters and sort', async ({
+    page,
+  }) => {
+    test.skip(
+      !isOrganizationSearchEnabledForCurrentTenant(),
+      'tenant has no organization search',
+    );
+    const organization = getRequiredOrganizationFixture();
+    await open(
+      page,
+      choicesUrl({
+        query: organization.name,
+        organization_id: organization.id,
+      }),
+    );
+
+    await pick(page, areas!.city!);
+    expect(param(page, 'organization_id')).toBe(organization.id);
+    expect(param(page, 'query')).toBe(organization.name);
+    expectChoicesKept(page);
+  });
+
+  test('a new place on a topic page keeps the topic, filters and sort', async ({
+    page,
+  }) => {
+    const topic = {
+      query: 'BD-1800.2000',
+      query_type: 'taxonomy',
+      query_label: 'Food Pantries',
+    };
+    await open(page, choicesUrl(topic));
+
+    await pick(page, areas!.city!);
+    for (const [key, value] of Object.entries(topic)) {
+      expect(param(page, key), key).toBe(value);
+    }
+    expectChoicesKept(page);
+  });
+
+  test.describe('on the phone map', () => {
+    test.use({
+      viewport: { width: 390, height: 844 },
+      userAgent: PHONE_USER_AGENT,
+      isMobile: true,
+      hasTouch: true,
+      permissions: ['geolocation'],
+      geolocation: { latitude: 47.0379, longitude: -122.9007 },
+    });
+
+    test('Use my location keeps the filters and sort', async ({ page }) => {
+      await open(page, choicesUrl());
+      const toggle = page.getByTestId('results-view-toggle');
+      await expect(async () => {
+        await toggle.getByRole('button', { name: 'Map' }).click();
+        await expect(page.getByTestId('map-search-bar')).toBeVisible({
+          timeout: KEYBOARD_UI_STABILITY_MS,
+        });
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      await page.getByRole('button', { name: /use my location/i }).tap();
+      await expect
+        .poll(() => param(page, 'coords'), { timeout: SEARCH_NAV_TIMEOUT_MS })
+        .not.toBe(START.coords);
+      expectChoicesKept(page);
+    });
+  });
+});
+
+// A person who reads Spanish on a phone wants an example in the place field that
+// does not stop in the middle of a word.
+test('a place example that does not fit ends in dots on a phone', async ({
+  page,
+}) => {
+  test.skip(!areas, 'tenant has no v2 search');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(new URL('es/find?query=food&refine=1', `${baseURL}/`).href);
+  const example = page
+    .getByTestId('guide-step-body')
+    .getByTestId('location-field')
+    .getByRole('combobox');
+  await expect(example).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  const shown = await example.evaluate((input: HTMLInputElement) => {
+    const style = getComputedStyle(input);
+    const pen = document.createElement('canvas').getContext('2d')!;
+    pen.font = style.font;
+    const room =
+      input.clientWidth -
+      parseFloat(style.paddingLeft) -
+      parseFloat(style.paddingRight);
+    return {
+      fits: pen.measureText(input.placeholder).width <= room,
+      end: style.textOverflow,
+    };
+  });
+  expect(
+    shown.fits || shown.end === 'ellipsis',
+    'the example fits or ends in dots',
+  ).toBe(true);
+});
+
+test.describe('v2 guide place step', () => {
+  test.skip(!areas?.county, 'needs area fixtures');
+  test.skip(
+    () => !isLocationRequired(),
+    'the guide holds its place step only where a place is required',
+  );
+
+  test('a county picked in the guide drops the radius of an address', async ({
+    page,
+  }) => {
+    const url = new URL(searchUrl());
+    url.searchParams.delete('location');
+    url.searchParams.delete('coords');
+    url.searchParams.set('distance', '25');
+    url.searchParams.set('refine', '1');
+    await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+    const county = areas!.county;
+    const input = page.locator('#location-input');
+    await expect(input).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+    await input.click();
+    await input.pressSequentially(county.typed);
+    await page
+      .getByRole('option', { name: county.suggestion, exact: true })
+      .click();
+    await expect
+      .poll(() => param(page, 'region'), { timeout: SEARCH_NAV_TIMEOUT_MS })
+      .toBe(county.regionId);
+    expect(param(page, 'distance')).toBeNull();
+  });
+});

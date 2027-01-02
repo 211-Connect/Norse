@@ -46,7 +46,7 @@ Scope: `e2e/**`. Read this before adding or editing Playwright specs or helpers.
 
 The full suite (`search-taxonomy`, `translations`, `search-geocode`, `area-search`,
 `favorites`, `accessibility`, `ai-classification`, `resource-direct-link`,
-`organization`, `mboa-qa-checklist`, `map-pins`, `landing-pages`, `search-page-seo`, `guides`, `dev-access-gate`, `cms`, then `arcjet-protection`) runs against the 7 tenants' dev hosts in CI — see
+`organization`, `mboa-qa-checklist`, `map-pins`, `landing-pages`, `search-page-seo`, `guides`, `dev-access-gate`, `cms`, `search-badges`, then `arcjet-protection`) runs against the 7 tenants' dev hosts in CI — see
 `.github/workflows/e2e-tests.yaml` for the matrix (tenant + environment only).
 Pushes to `main` run dev only. Production runs are ad hoc: start the workflow
 by hand (Actions → Run E2E Test → `environment: prod`, optionally one
@@ -177,7 +177,9 @@ host. Keep it in step with `ARCJET_ENFORCED_HOSTS` on the DO apps.
   after zooming in on a shared address (from zoom 10 on v1, 8 on v2), then,
   at street level where circles no longer overlap, a click on a list circle
   (a shared address in one test, a single resource in the other) opens its
-  popup on v1 and none on v2. The canvas has no
+  popup on v1 and none on v2. The single-resource test loads further list
+  pages until one shows. Each wheel step first leaves the map, so that a hover
+  card under the pointer does not take the wheel. The canvas has no
   DOM, so the map writes `data-zoom`, `data-shown-places` and
   `data-shown-counts` on `search-map` each time it settles, and each list
   circle's focus target (`map-point`) carries `data-resources`. Popups are
@@ -422,6 +424,17 @@ only, never production**, so customers never see test-account activity.
   indirection with no real duplication removed. Leave it as an explicit
   one-liner.
 
+## Secrets in reports
+
+The reports that CI uploads are public. Playwright writes typed passwords into
+step titles, error text and traces, and request headers and bodies into traces
+and API errors. `scripts/scrub-report-secrets.py` masks them in both report
+folders before the upload, and nothing is uploaded unless it passed. It reads
+every environment variable whose name ends in `PASSWORD`, `TOKEN` or `SECRET`,
+so give a new secret such a name. A new upload of test output needs the same
+step. It does not read pictures or video (a password field shows dots there),
+and it does not know session tokens that a sign-in creates.
+
 ## Running tests
 
 - `npm run test:e2e` — full suite (all projects, Desktop Chrome only).
@@ -466,6 +479,9 @@ A test that is red because of the product is listed with its reason in
 It turns red when the product is fixed (then remove the entry) and when it fails
 any other way, such as a 404. A known failure counts only when a control
 search (`food`, no place) still returns results, so an outage turns it red.
+An entry with `unstable: true` is for a fault that comes and goes: a pass and
+its listed failure are both green, and any other failure is red. Use it only
+after the same code both passed and failed the check.
 Never loosen or skip a check.
 
 Two dev index copies can order equal results differently, and a new pair of

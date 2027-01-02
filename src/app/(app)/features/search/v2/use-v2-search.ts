@@ -31,6 +31,7 @@ import {
   searchDistanceAtom,
   searchLocationAtom,
   searchRegionAtom,
+  needLabelMemoryAtom,
 } from '@/app/(app)/shared/store/search';
 
 import { addChosenDistance } from '../utils/area-settings';
@@ -238,6 +239,11 @@ function useResultsBlockedWithoutPlace(): boolean {
   });
 }
 
+export const firstPageCallString = (
+  params: Pick<URLSearchParams, 'get' | 'entries'>,
+  limit: number | undefined,
+) => v2CallString(params, { includePins: Boolean(limit && limit > 0) });
+
 export function useV2Search() {
   const { params, query: urlQuery } = useV2Url();
   const { tenantId, featureFlags, search } = useAppConfig();
@@ -246,10 +252,9 @@ export function useV2Search() {
   const query = v2On ? urlQuery : '';
   const pathname = usePathname();
   const active = v2SearchActive(v2On, query, pathname);
-  const paged = Boolean(search.resultsLimit && search.resultsLimit > 0);
   const callString = useMemo(
-    () => v2CallString(params, { includePins: paged }),
-    [params, paged],
+    () => firstPageCallString(params, search.resultsLimit),
+    [params, search.resultsLimit],
   );
   const placeBlocked = useResultsBlockedWithoutPlace();
   const seed = useContext(V2SeedContext);
@@ -342,8 +347,6 @@ export const answerTrailAtom = atomWithStorage<TrailEntry[]>(
   [],
   createJSONStorage<TrailEntry[]>(() => sessionStorage),
 );
-
-export const needLabelMemoryAtom = atom<Record<string, string>>({});
 
 export function useNeedLabels(
   data: V2Response | null | undefined,

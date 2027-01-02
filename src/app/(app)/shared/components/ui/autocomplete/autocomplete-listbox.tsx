@@ -30,6 +30,7 @@ type AutocompleteListboxProps = {
   loadingLabel: string;
   className?: string;
   style?: CSSProperties;
+  compact?: boolean;
   onListPointerDown: () => void;
   onListMouseLeave: () => void;
   onOptionMouseDown: (event: MouseEvent, option: AutocompleteOption) => void;
@@ -49,6 +50,7 @@ export function AutocompleteListbox({
   loadingLabel,
   className,
   style,
+  compact = false,
   onListPointerDown,
   onListMouseLeave,
   onOptionMouseDown,
@@ -90,14 +92,19 @@ export function AutocompleteListbox({
             ) : (
               <h3
                 id={groupId}
-                className="mb-3 px-3 py-1 text-xs font-medium [&:not(:first-child)]:mt-3"
+                className={cn(
+                  'px-3 py-1 text-xs font-medium',
+                  compact
+                    ? 'mb-0.5 [&:not(:first-child)]:mt-1'
+                    : 'mb-3 [&:not(:first-child)]:mt-3',
+                )}
                 role="presentation"
               >
                 {group.name}
               </h3>
             )}
             <div
-              className="flex flex-col gap-2"
+              className={cn('flex flex-col', compact ? 'gap-0.5' : 'gap-2')}
               role="group"
               aria-labelledby={group.name === undefined ? undefined : groupId}
             >
@@ -139,7 +146,10 @@ function AutocompleteListboxOption({
 }: AutocompleteListboxOptionProps) {
   const appConfig = useAppConfig();
   const { Icon } = option;
-  const parts = parse(option.value, match(option.value, highlightText));
+  const parts = parse(
+    option.value,
+    match(option.value, option.onPick ? '' : highlightText),
+  );
   const showMore = option.showMore;
 
   return (
@@ -147,7 +157,11 @@ function AutocompleteListboxOption({
       id={id}
       role="option"
       data-testid={
-        showMore ? 'search-need-suggestions-more' : 'autocomplete-option'
+        showMore
+          ? 'search-need-suggestions-more'
+          : option.onPick
+            ? 'use-my-location-row'
+            : 'autocomplete-option'
       }
       data-more-row={showMore ? '' : undefined}
       aria-label={
@@ -193,12 +207,12 @@ function AutocompleteListboxOption({
         <Badge
           variant="outline"
           className={cn(
-            'w-[100px] shrink-0 text-xs',
+            'max-w-1/2 min-w-[100px] shrink-0 text-xs',
             isActive &&
               'border-primary-foreground/30 bg-primary-foreground/10 text-primary-foreground',
           )}
         >
-          <p className="mx-auto truncate">{option.badge}</p>
+          <p className="mx-auto min-w-0 truncate">{option.badge}</p>
         </Badge>
       )}
     </div>

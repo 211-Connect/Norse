@@ -14,6 +14,8 @@ export type AutocompleteOption = {
   target?: '_self' | '_blank';
   /** A row that lists more options of its group when picked: not a choice. */
   showMore?: boolean;
+  /** A row that runs an action instead of becoming the value. */
+  onPick?: () => void;
 };
 
 /** An option plus its position in display (= keyboard navigation) order. */

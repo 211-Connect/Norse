@@ -141,6 +141,7 @@ for (const width of [390, 1280]) {
       const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
       const topicUrl = new URL(`${LOCALE}/${topic!.topicSlug}`, base);
       await page.goto(topicUrl.href, { waitUntil: 'networkidle' });
+      const topicPath = new URL(page.url()).pathname;
       const input = page.getByTestId('search-inline-input');
       await expect(input).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       await input.fill('');
@@ -149,7 +150,7 @@ for (const width of [390, 1280]) {
         page.getByRole('option', { name: areas.city!.suggestion, exact: true }),
       ).toHaveCount(0);
       await page.waitForTimeout(3_000);
-      expect(new URL(page.url()).pathname).toBe(topicUrl.pathname);
+      expect(new URL(page.url()).pathname).toBe(topicPath);
     });
   });
 }

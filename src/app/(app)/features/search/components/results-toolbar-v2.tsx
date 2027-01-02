@@ -10,6 +10,13 @@ import {
   searchWithoutTab,
   useSelectNeedTab,
 } from '../v2/need-tab-state';
+import { buttonVariants } from '@/app/(app)/shared/components/ui/button';
+import {
+  HIDDEN_UNDER_A_PANEL,
+  QUICK_EXIT_CLASSNAME,
+  SafeExitLink,
+} from '@/app/(app)/shared/components/safe-exit-link';
+import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { menuToolsHostAtom } from '@/app/(app)/shared/store/dialogs';
 import { toolbarHostAtom } from '../v2/desktop-slots';
@@ -35,6 +42,8 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
   const host = useAtomValue(toolbarHostAtom);
   const menuHost = useAtomValue(menuToolsHostAtom);
   useTabScrollMemory();
+  const { safeExit, position } = useAppConfig().header;
+  const exitTakesToolsPlace = safeExit?.enabled && position === 'sticky';
   const barRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const bar = barRef.current;
@@ -56,13 +65,19 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
   const matches = (
     <MatchesSelect tabs={tabs} active={active} onSelect={selectTab} />
   );
+  const menuTools = menuHost && createPortal(tools, menuHost);
   if (host) {
-    return createPortal(
+    const bar = createPortal(
       <div
-        className="flex min-w-0 flex-wrap items-center gap-2"
+        className="flex min-w-0 flex-wrap items-center gap-2 md:max-lg:group-data-compact/toolbar:flex-nowrap xl:group-has-[#search-input:focus]/view:flex-nowrap xl:group-has-[#search-input:focus]/view:items-start"
         data-testid="results-bar"
       >
-        <div className={cn('contents', NEXT_STEPS)}>
+        <div
+          className={cn(
+            'contents xl:group-has-[#search-input:focus]/view:flex xl:group-has-[#search-input:focus]/view:min-w-0 xl:group-has-[#search-input:focus]/view:flex-wrap xl:group-has-[#search-input:focus]/view:items-center xl:group-has-[#search-input:focus]/view:gap-2',
+            NEXT_STEPS,
+          )}
+        >
           <NeedTabsFailedNotice failed={failed === true} />
           <div className="flex min-w-0 [&>div]:flex-none">{matches}</div>
           <div className="contents group-data-[view=expert]/view:hidden">
@@ -70,14 +85,41 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
           </div>
           <ToolbarFilterButton labelled filterOnly />
         </div>
-        <div
-          className="ml-3 flex shrink-0 items-center gap-2"
-          data-testid="toolbar-tools"
-        >
-          {tools}
+        <div className="contents xl:group-has-[#search-input:focus]/view:-ml-2 xl:group-has-[#search-input:focus]/view:flex xl:group-has-[#search-input:focus]/view:h-9 xl:group-has-[#search-input:focus]/view:min-w-0 xl:group-has-[#search-input:focus]/view:flex-1 xl:group-has-[#search-input:focus]/view:flex-wrap xl:group-has-[#search-input:focus]/view:gap-y-3 xl:group-has-[#search-input:focus]/view:overflow-clip xl:group-has-[#search-input:focus]/view:[overflow-clip-margin:4px]">
+          <span
+            className="hidden h-9 w-px xl:group-has-[#search-input:focus]/view:block"
+            aria-hidden="true"
+          />
+          {exitTakesToolsPlace && (
+            <SafeExitLink
+              className={cn(
+                buttonVariants({ variant: 'outline' }),
+                'ml-3 hidden h-9 shrink-0 items-center gap-1 lg:max-xl:[html[data-header-leaving]_&]:flex',
+                QUICK_EXIT_CLASSNAME,
+                HIDDEN_UNDER_A_PANEL,
+              )}
+              testId="quick-exit-toolbar"
+            />
+          )}
+          <div
+            className={cn(
+              'ml-3 flex shrink-0 items-center gap-2 md:max-lg:group-data-compact/toolbar:hidden lg:max-xl:group-has-[#search-input:focus]/view:invisible',
+              exitTakesToolsPlace &&
+                'lg:max-xl:[html[data-header-leaving]_&]:hidden',
+            )}
+            data-testid="toolbar-tools"
+          >
+            {tools}
+          </div>
         </div>
       </div>,
       host,
+    );
+    return (
+      <>
+        {bar}
+        {menuTools}
+      </>
     );
   }
   return (
@@ -92,7 +134,7 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
         <div className="flex min-w-0 flex-1">{matches}</div>
         <ToolbarFilterButton labelled />
       </div>
-      {menuHost && createPortal(tools, menuHost)}
+      {menuTools}
     </div>
   );
 }

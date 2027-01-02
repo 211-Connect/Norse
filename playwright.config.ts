@@ -81,6 +81,7 @@ export default defineConfig({
         '**/search-taxonomy.spec.ts',
         '**/search-suggestions.spec.ts',
         '**/search-guide-close.spec.ts',
+        '**/search-v2-walk-0102.spec.ts',
       ],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
@@ -115,6 +116,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-back-popups',
+      testMatch: ['**/search-v2-back-popups.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-location-box',
       testMatch: ['**/search-v2-location-box.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
@@ -142,6 +148,11 @@ export default defineConfig({
     {
       name: 'v2-need-tab-switch',
       testMatch: ['**/search-v2-need-tab-switch.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-need-title',
+      testMatch: ['**/search-v2-need-title.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
@@ -193,6 +204,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-early-enter',
+      testMatch: ['**/search-v2-early-enter.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-question-scroll',
       testMatch: ['**/search-v2-question-scroll.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
@@ -208,8 +224,18 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-emergency-reach',
+      testMatch: ['**/search-v2-emergency-reach.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-crisis-layout',
       testMatch: ['**/search-v2-crisis-layout.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-crisis-lines',
+      testMatch: ['**/search-v2-crisis-lines.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
@@ -258,6 +284,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'search-badges',
+      testMatch: ['**/search-badge-tooltip.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-load-jump',
       testMatch: ['**/search-v2-load-jump.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
@@ -298,8 +329,18 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-shown-number',
+      testMatch: ['**/search-v2-shown-number.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-taxonomy-last-page',
       testMatch: ['**/search-v2-taxonomy-last-page.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-typed-address',
+      testMatch: ['**/search-v2-typed-address.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
@@ -315,6 +356,16 @@ export default defineConfig({
     {
       name: 'v2-blank-search',
       testMatch: ['**/search-v2-blank-search.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-pin-card-data',
+      testMatch: ['**/search-v2-pin-card-data.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-tablet',
+      testMatch: ['**/search-v2-tablet.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {

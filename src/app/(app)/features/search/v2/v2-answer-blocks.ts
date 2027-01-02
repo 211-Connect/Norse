@@ -17,6 +17,7 @@ export type V2AnswerPlace = {
 export type V2LocationBlock = {
   typed: V2AnswerPlace[];
   selected: V2AnswerPlace[];
+  replaced?: V2AnswerPlace;
 };
 
 export type V2NewBlocks = {
@@ -42,10 +43,17 @@ export const isPartialAnswer = (
 
 const NAME_WITH_STATE = /^(.*), ([A-Z]{2})$/;
 
-const regionOf = ({ id, name, lat, lng }: V2AnswerPlace): V2LocationRegion => {
+const regionOf = ({
+  id,
+  type,
+  name,
+  lat,
+  lng,
+}: V2AnswerPlace): V2LocationRegion => {
   const [, town, state] = NAME_WITH_STATE.exec(name) ?? [];
   return {
     id,
+    ...(type && { type }),
     name: town ?? name,
     ...(state && { state }),
     ...(lat !== null && lng !== null && { centroid: { lat, lng } }),
@@ -53,11 +61,11 @@ const regionOf = ({ id, name, lat, lng }: V2AnswerPlace): V2LocationRegion => {
 };
 
 const placeBlocksOf = (
-  { typed, selected }: V2LocationBlock,
+  { typed, selected, replaced }: V2LocationBlock,
   townLookupFailed: boolean,
 ): Pick<LegacyBlocks, 'location_used' | 'location_note'> => {
   const applied = typed.find((place) => place.used);
-  const offered = applied ? [] : typed;
+  const offered = typed.filter((place) => !place.used);
   const source: V2LocationUsed['source'] = applied
     ? 'query'
     : selected.length
@@ -73,6 +81,13 @@ const placeBlocksOf = (
       location_note: {
         type: 'offer' as const,
         options: offered.map((place) => ({ region: regionOf(place) })),
+      },
+    }),
+    ...(replaced && {
+      location_note: {
+        type: 'offer' as const,
+        reason: 'replaced' as const,
+        options: [{ region: regionOf(replaced) }],
       },
     }),
   };

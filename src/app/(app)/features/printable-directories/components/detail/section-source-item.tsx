@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 
 import { directorySourceSearchHref } from '@/app/(app)/features/search/utils/handBuiltSearchLinks';
 import { Link } from '@/app/(app)/shared/components/link';
+import { SavedSearchSummary } from '@/app/(app)/shared/components/printable-directories/saved-search-summary';
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import {
   Tooltip,
@@ -24,7 +25,6 @@ import {
 } from '@/lib/api/generated/data-contracts';
 
 import { LOCATION_QUERY_PARAM_KEYS } from '../../utils/constants';
-import { formatQueryParamValue } from '../../utils/formatQueryParamValue';
 import { getLocationConflict } from '../../utils/getLocationConflict';
 import { withDefaultQueryParams } from '../../utils/withDefaultQueryParams';
 import { CollapseToggleButton } from './collapse-toggle-button';
@@ -63,10 +63,6 @@ export function SectionSourceItem({
 }: SectionSourceItemProps) {
   const { t } = useTranslation('page-directories');
 
-  // Older sources may have stored empty params (e.g. `query_label: ''`).
-  const queryParamsEntries = Object.entries(source.query?.params ?? {}).filter(
-    ([, value]) => value !== '' && value != null,
-  );
   const hasLocationConflict =
     source.type === 'query'
       ? getLocationConflict(
@@ -110,7 +106,7 @@ export function SectionSourceItem({
 
   return (
     <div className="rounded-md border border-dashed p-2">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-1">
           <div className="flex min-w-0 items-center gap-2">
             <Typography as="p" variant="heading" size="sm" className="shrink-0">
@@ -139,57 +135,31 @@ export function SectionSourceItem({
 
           {isExpanded && source.type === 'query' ? (
             <>
-              {queryParamsEntries.length > 0 ? (
-                <div className="text-sm break-all">
-                  <span className="font-medium">
-                    {t('query_params_label')}:
-                  </span>
-                  <div className="mt-1 space-y-1">
-                    {queryParamsEntries.map(([key, value]) => {
-                      return (
-                        <p key={key} className="break-all pl-4 text-sm">
-                          <span className="font-medium">{key}</span>
-                          {LOCATION_QUERY_PARAM_KEYS.has(key) &&
-                          Boolean(value) &&
-                          hasLocationConflict ? (
-                            <TooltipProvider delayDuration={150}>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <span className="ml-1 inline-flex align-text-bottom">
-                                    <TriangleAlert
-                                      className="size-4 text-amber-500"
-                                      aria-label={t(
-                                        'query_param_overrides_default_location',
-                                      )}
-                                    />
-                                  </span>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                  {t('query_param_overrides_default_location')}
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          ) : null}
-                          {': '}
-                          {formatQueryParamValue(value)}
-                        </p>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : (
-                <Typography
-                  as="p"
-                  variant="paragraph"
-                  size="sm"
-                  className="break-all"
-                >
-                  <span className="font-medium">
-                    {t('query_params_label')}:
-                  </span>{' '}
-                  -
-                </Typography>
-              )}
+              <SavedSearchSummary
+                params={(source.query?.params ?? {}) as Record<string, unknown>}
+                title={source.query?.title ?? undefined}
+                mark={(key) =>
+                  LOCATION_QUERY_PARAM_KEYS.has(key) && hasLocationConflict ? (
+                    <TooltipProvider delayDuration={150}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="ml-1 inline-flex align-text-bottom">
+                            <TriangleAlert
+                              className="size-4 text-amber-500"
+                              aria-label={t(
+                                'query_param_overrides_default_location',
+                              )}
+                            />
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          {t('query_param_overrides_default_location')}
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  ) : null
+                }
+              />
             </>
           ) : null}
 

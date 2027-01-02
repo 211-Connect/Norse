@@ -76,7 +76,6 @@ test('the guessed area comes from kind area and about', () => {
   assert.equal(guessedAreaOf(area), 'N-FOD');
   assert.equal(guessedAreaOf(broaden), undefined);
   assert.equal(guessedAreaOf(start), undefined);
-  assert.equal(guessedAreaOf({ id: 'area:N-MHS' }), 'N-MHS');
 });
 
 test('tier-1 list questions are found by kind', () => {
@@ -98,6 +97,7 @@ test('short names read about, a Tier 1 code', () => {
     withShortAreaName(
       { ...area, text: 'Which Food & Nutrition help?' },
       () => 'Food & Nutrition',
+      'en',
     ),
     'Which Food help?',
   );

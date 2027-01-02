@@ -28,6 +28,8 @@ import {
   WebsiteComponent,
 } from './search-card-components';
 import { AttributionComponent } from './search-card-components/attribution';
+import { cardDescription } from '../utils/card-description';
+import { isPinned } from '../utils/is-pinned';
 
 export const searchCardComponentRegistry: Record<
   SearchCardComponentId,
@@ -68,12 +70,6 @@ export function getSearchCardComponentById(
   }
 
   return component;
-}
-
-export function isPinned(result: ResultType, appConfig: AppConfig): boolean {
-  return (
-    result.priority === 1 && appConfig.search.pinnedResourcesMode !== 'ignore'
-  );
 }
 
 export function shouldSearchCardComponentRender(
@@ -125,7 +121,7 @@ export function shouldSearchCardComponentRender(
     case SearchCardComponentId.WEBSITE:
       return Boolean(result.website);
     case SearchCardComponentId.DESCRIPTION:
-      return Boolean(result.summary || result.description);
+      return Boolean(cardDescription(result));
     case SearchCardComponentId.CATEGORIES:
       return Boolean(result.taxonomies && result.taxonomies.length > 0);
     case SearchCardComponentId.ACTION_BUTTONS:

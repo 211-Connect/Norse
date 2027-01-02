@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createInstance } from 'i18next';
-import { createStore, Provider } from 'jotai';
+import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import {
   PathnameContext,
   SearchParamsContext,
@@ -17,12 +17,9 @@ import {
   useSearchResults,
 } from '../src/app/(app)/features/search/context/search-results-context';
 import { handlePinsRequest } from '../src/app/(app)/features/search/v2/v2-pins-handler';
-import {
-  needTabsAtom,
-  searchWithoutTab,
-} from '../src/app/(app)/features/search/v2/need-tab-state';
 import { V2SeedProvider } from '../src/app/(app)/features/search/v2/use-v2-search';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
+import { cachePins } from '../src/app/(app)/shared/services/search-pins-service';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
 
 const V1_PINS_QUERY = 'query=food&query_type=text&locale=en';
@@ -40,29 +37,31 @@ function mapPinsQuery({
   responsePins = false,
   read = 'query' as 'query' | 'pins',
 } = {}) {
-  const seed = responsePins
-    ? {
-        tenantId: 'tenant-a',
-        callString: v2CallString(new URLSearchParams(page), {
-          includePins: true,
-        }),
-        fetchedAt: Date.now(),
-        data: {
-          search: { hits: { total: { value: 1 }, hits: [] } },
-          pins: [{ id: 'a', lat: 43, lng: -76, name: 'n' }],
-          clarification: { questions: [] },
-        } as never,
-      }
+  const needTabs = tab
+    ? [
+        { key: 'all_results', count: 1, hits: [] },
+        ...(tab === 'all_results' ? [] : [{ key: tab, count: 1, hits: [] }]),
+      ]
     : undefined;
-  const store = createStore();
-  if (tab) {
-    store.set(needTabsAtom, {
-      tabs: [{ key: tab, label: tab, count: 1 }],
-      active: tab,
-      holdsOwnHits: true,
-      search: searchWithoutTab(new URLSearchParams(page).toString()),
-    });
-  }
+  const address = tab ? `${page}&need_tab=${tab}` : page;
+  const seed =
+    responsePins || tab
+      ? {
+          tenantId: 'tenant-a',
+          callString: v2CallString(new URLSearchParams(address), {
+            includePins: true,
+          }),
+          fetchedAt: Date.now(),
+          data: {
+            search: { hits: { total: { value: 1 }, hits: [] } },
+            need_tabs: needTabs,
+            ...(responsePins && {
+              pins: [{ id: 'a', lat: 43, lng: -76, name: 'n' }],
+            }),
+            clarification: { questions: [] },
+          } as never,
+        }
+      : undefined;
   let seen: unknown;
   const Probe = () => {
     const results = useSearchResults();
@@ -87,8 +86,8 @@ function mapPinsQuery({
   };
   renderToStaticMarkup(
     createElement(
-      Provider,
-      { store },
+      AppRouterContext.Provider,
+      { value: {} as never },
       createElement(
         QueryClientProvider,
         { client: new QueryClient() },
@@ -103,7 +102,7 @@ function mapPinsQuery({
               { value: '/en/search' },
               createElement(
                 SearchParamsContext.Provider,
-                { value: new URLSearchParams(page) },
+                { value: new URLSearchParams(address) },
                 createElement(
                   SearchResultsProvider,
                   { value: base as never },
@@ -220,6 +219,7 @@ test('one map load on v2 calls /v2/search/pins once and v1 pins zero times', asy
         v1Calls += 1;
         return [];
       },
+      cachePins,
       parseQuery: (text) => Object.fromEntries(new URLSearchParams(text)),
     },
   );

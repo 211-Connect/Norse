@@ -33,6 +33,7 @@ import {
   randomSlugSuffix,
   toLocalizedValues,
 } from '../../utils';
+import { newestSection } from '../../utils/newest-section';
 
 type CloneDirectoryDialogProps = {
   open: boolean;
@@ -237,9 +238,7 @@ export function CloneDirectoryDialog({
           }
 
           latestDirectory = sectionCreated;
-          const targetSection = [...latestDirectory.sections].sort(
-            (first, second) => first.order - second.order,
-          )[latestDirectory.sections.length - 1];
+          const targetSection = newestSection(latestDirectory.sections);
 
           if (!targetSection) {
             toast.error(t('clone_failed', { ns: 'page-directories' }));

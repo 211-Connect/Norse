@@ -1,18 +1,21 @@
 import { useEffect, useRef } from 'react';
 
-import { useCardOpen } from './useCardOpen';
+import { useAlwaysOpenCard } from '../components/search-card-components/compact-card-context';
+import { useCardOpen, useOpeningPin } from './useCardOpen';
 
 const DRAG_PX = 5;
 const KEEPS_CARD_OPEN =
-  '[role="dialog"], [role="menu"], [role="tooltip"], .maplibregl-control-container, [data-testid="map-zoom-controls"]';
+  '[role="dialog"], [role="menu"], [role="tooltip"], .maplibregl-popup, .maplibregl-control-container, [data-testid="map-zoom-controls"]';
 
 export function useCloseOnClickAway(cardId: string) {
   const [isOpen, setOpenCardId] = useCardOpen(cardId);
+  const canClose = !useAlwaysOpenCard();
+  const openingPin = useOpeningPin(cardId);
   const details = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const card = document.getElementById(cardId);
-    if (!isOpen || !card) return;
+    if (!isOpen || !canClose || !card) return;
     const close = () =>
       setOpenCardId((current) => (current === cardId ? null : current));
     let pressed: { x: number; y: number } | null = null;
@@ -51,7 +54,7 @@ export function useCloseOnClickAway(cardId: string) {
       document.removeEventListener('click', clickAway);
       document.removeEventListener('keydown', escape);
     };
-  }, [isOpen, cardId]);
+  }, [isOpen, canClose, cardId, openingPin]);
 
   return { isOpen, details };
 }

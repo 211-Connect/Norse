@@ -1,8 +1,11 @@
 'use server';
 
 import { favoriteListApiClient, getApiHeaders } from '@/lib/api';
+import { createLogger } from '@/lib/logger';
 
-export type SyncLocalFavoriteListResult = 'created' | 'exists';
+const log = createLogger('syncLocalFavoriteList');
+
+export type SyncLocalFavoriteListResult = 'created' | 'exists' | 'failed';
 
 const MAX_LOCAL_FAVORITES_SYNC = 100;
 
@@ -27,7 +30,8 @@ export const syncLocalFavoriteList = async (
       );
 
     return response.status === 201 ? 'created' : 'exists';
-  } catch {
-    return 'exists';
+  } catch (error) {
+    log.error({ error }, 'Failed to sync local favorites');
+    return 'failed';
   }
 };

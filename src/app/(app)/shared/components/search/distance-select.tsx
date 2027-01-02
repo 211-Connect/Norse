@@ -39,6 +39,9 @@ import {
   SelectValue,
 } from '../ui/select';
 
+const SMALL_TABLET_TEXT = 'md:max-lg:text-xs';
+const LEAD_TEXT = cn(SMALL_TABLET_TEXT, '@max-[27.5rem]:sr-only');
+
 export interface DistanceSelectProps {
   className?: string;
   triggerClassName?: string;
@@ -46,6 +49,7 @@ export interface DistanceSelectProps {
   onValueChange?: (value: string) => void;
   compact?: boolean;
   idSuffix?: string;
+  typedAddressMiles?: number;
 }
 
 export function DistanceSelect({
@@ -55,14 +59,18 @@ export function DistanceSelect({
   onValueChange,
   compact = false,
   idSuffix = '',
+  typedAddressMiles,
 }: DistanceSelectProps) {
   const { t } = useTranslation('common');
 
   const appConfig = useAppConfig();
   const setSearch = useSetAtom(searchAtom);
   const coords = useAtomValue(searchCoordinatesAtom);
-  const distance = useAtomValue(searchDistanceAtom);
-  const region = useAtomValue(searchRegionAtom);
+  const pickedDistance = useAtomValue(searchDistanceAtom);
+  const pickedRegion = useAtomValue(searchRegionAtom);
+  const hasTypedAddress = typedAddressMiles !== undefined;
+  const distance = hasTypedAddress ? typedAddressMiles : pickedDistance;
+  const region = hasTypedAddress ? '' : pickedRegion;
   const location = useAtomValue(searchLocationAtom);
   const triggerId = DISTANCE_SELECT_TRIGGER_ID + idSuffix;
   const radiusOptions = useMemo(() => {
@@ -86,7 +94,7 @@ export function DistanceSelect({
       : options;
   }, [appConfig?.search?.radiusOptions, distance, region]);
 
-  const hasLocation = coords?.length == 2 || Boolean(region);
+  const hasLocation = hasTypedAddress || coords?.length == 2 || Boolean(region);
   const current = searchDistance(distance, Boolean(region));
   const selected = current ? String(current) : '0';
 
@@ -129,8 +137,15 @@ export function DistanceSelect({
         className,
       )}
     >
-      {compact && hasLocation && lead && !isPlaceComma(lead) && (
-        <span>{t(lead.key, { defaultValue: lead.fallback })}</span>
+      {compact && hasLocation && lead && (
+        <>
+          {!isPlaceComma(lead) && (
+            <span className={LEAD_TEXT}>
+              {t(lead.key, { defaultValue: lead.fallback })}
+            </span>
+          )}
+          <span className={LEAD_TEXT}>{t('search.located', 'located')}</span>
+        </>
       )}
       <Select
         a11yLabel={
@@ -152,6 +167,7 @@ export function DistanceSelect({
             compact
               ? 'text-primary relative h-auto w-auto justify-start gap-0 border-0 bg-transparent p-0 hover:bg-transparent text-sm font-medium whitespace-nowrap text-left underline shadow-none after:absolute after:inset-x-0 after:-inset-y-3 [&>svg]:hidden'
               : 'h-8 w-31.25',
+            compact && SMALL_TABLET_TEXT,
             compact && !current && 'ml-2',
             triggerClassName,
           )}

@@ -172,7 +172,8 @@ jobs:
             --project=mboa-qa-checklist \
             --project=dev-access-gate \
             --project=cms \
-            --project=v2-api
+            --project=v2-api \
+            --project=search-badges
 
       # Last, and even when the suite failed: its rate-limit test leaves this
       # runner's IP denied for a while (the suite itself bypasses Arcjet, so
@@ -185,8 +186,17 @@ jobs:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-arcjet
         run: npx playwright test --project=arcjet-protection
 
-      - name: Upload Playwright report
+      # The repository is public and so are these reports. Typed passwords and
+      # request headers reach step titles, error text and traces, so the
+      # values are masked here, after every test step, and nothing is
+      # uploaded unless the mask step passed (e2e/AGENTS.md).
+      - name: Mask secrets in the reports
+        id: mask-secrets
         if: always()
+        run: python3 scripts/scrub-report-secrets.py playwright-report playwright-report-arcjet
+
+      - name: Upload Playwright report
+        if: always() && steps.mask-secrets.outcome == 'success'
         uses: actions/upload-artifact@v6
         with:
           name: playwright-report-${{ matrix.tenant }}-${{ matrix.env }}

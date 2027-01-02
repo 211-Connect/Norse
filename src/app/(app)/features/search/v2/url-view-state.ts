@@ -26,6 +26,11 @@ export const isMapShown = ({
   crisisShown: boolean;
 }): boolean => view === 'map' && hasResults && (wide || !crisisShown);
 
+export function keepingView(url: string, current: Reader): string {
+  const [path, search] = url.split('?');
+  return `${path}${urlWithViewState(search ?? '', { view: viewFromParams(current) })}`;
+}
+
 type ViewState = { view?: 'list' | 'map'; card?: string | null };
 
 export function urlWithViewState(search: string, state: ViewState): string {

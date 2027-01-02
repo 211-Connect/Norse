@@ -1,23 +1,30 @@
 import type { ResultType } from '@/app/(app)/shared/store/results';
 
+import type { SearchPin } from '../utils/map-pins';
 import type { V2Response } from './v2-contract';
 import { v2Results } from './v2-results';
 
 export const PAGES_PER_BATCH = 3;
 
-/** The id of the card that shows `pinId`, as a leader, a folded follower or, by group key, the leader of a follower the page cut. */
+export type WantedPin = Pick<SearchPin, 'id' | 'groupKey'> &
+  Partial<Pick<SearchPin, 'resourceId'>>;
+
+export const showsPin = (result: ResultType, pin: WantedPin): boolean =>
+  result._id === pin.id ||
+  Boolean(pin.resourceId && result.id === pin.resourceId);
+
+/** The id of the card that shows `pin`, as a leader, a folded follower or, by group key, the leader of a follower the page cut. */
 export const cardShowing = (
   results: readonly ResultType[],
-  pinId: string,
-  groupKey?: string,
+  pin: WantedPin,
 ): string | null =>
   results.find(
     (result) =>
-      result._id === pinId ||
-      result.followers?.some((follower) => follower._id === pinId),
+      showsPin(result, pin) ||
+      result.followers?.some((follower) => showsPin(follower, pin)),
   )?._id ??
-  (groupKey
-    ? results.find((result) => result.groupKey === groupKey)?._id
+  (pin.groupKey
+    ? results.find((result) => result.groupKey === pin.groupKey)?._id
     : undefined) ??
   null;
 
@@ -30,14 +37,12 @@ export type FoundResult = {
 };
 
 export async function findResultPage({
-  pinId,
-  groupKey,
+  pin,
   pages,
   load,
   locale,
 }: {
-  pinId: string;
-  groupKey?: string;
+  pin: WantedPin;
   pages: readonly number[];
   load: (page: number) => Promise<V2Response | undefined>;
   locale: string;
@@ -47,7 +52,7 @@ export async function findResultPage({
     const loaded = await Promise.all(batch.map((page) => load(page)));
     for (const [index, data] of loaded.entries()) {
       const results = v2Results(data, [], locale)?.results ?? [];
-      const cardId = cardShowing(results, pinId, groupKey);
+      const cardId = cardShowing(results, pin);
       if (!cardId) continue;
       const at = results.findIndex((result) => result._id === cardId);
       return { page: batch[index], cardId, index: at, result: results[at] };

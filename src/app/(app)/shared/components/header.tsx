@@ -22,13 +22,17 @@ import { useAppConfig } from '../hooks/use-app-config';
 import {
   HEADER_DESKTOP_ID,
   HEADER_ID,
-  PHONE_LOGO_BAR_STAYS,
   HEADER_MOBILE_ID,
   MAIN_CONTENT_ID,
   NEW_TAB_WARNING,
 } from '../lib/constants';
 import { cn, withOptionalTrailingSlash } from '../lib/utils';
-import { QUICK_EXIT_CLASSNAME, SafeExitLink } from './safe-exit-link';
+import {
+  HIDDEN_UNDER_A_PANEL,
+  HIDDEN_WHILE_HEADER_LEAVES,
+  QUICK_EXIT_CLASSNAME,
+  SafeExitLink,
+} from './safe-exit-link';
 import {
   dialogsAtom,
   menuToolsHostAtom,
@@ -383,9 +387,9 @@ export function Header() {
       className={cn(
         'z-[3] px-3 print:hidden',
         appConfig.header?.position === 'sticky' && 'sticky top-0',
-        PHONE_LOGO_BAR_STAYS
-          ? 'max-md:[html[data-search-stuck]_&]:sticky max-md:[html[data-search-stuck]_&]:top-0 max-md:[html[data-search-stuck]_&]:z-40 max-md:[html[data-search-stuck]_&]:mb-[38px] max-md:[html[data-search-stuck]_&]:h-[39px] max-md:[html[data-search-stuck]_&]:overflow-hidden'
-          : 'max-md:[html[data-search-stuck]_&]:static',
+        v2 &&
+          'lg:max-xl:top-[calc(-1*var(--header-shrink,0px))] lg:max-xl:-mt-[var(--header-shrink,0px)]',
+        'max-lg:[html[data-search-stuck]_&]:static',
         newLayoutEnabled
           ? 'py-[18px] lg:p-8'
           : 'border-b bg-white/95 shadow-xs backdrop-blur supports-[backdrop-filter]:bg-white/85',
@@ -394,11 +398,7 @@ export function Header() {
       <div
         className={cn(
           v2
-            ? cn(
-                'relative flex h-[76px] items-center justify-between gap-16 px-4 py-1.5 sm:gap-4 sm:px-6 sm:py-2',
-                PHONE_LOGO_BAR_STAYS &&
-                  'max-md:[html[data-search-stuck]_&]:h-[38px] max-md:[html[data-search-stuck]_&]:py-0',
-              )
+            ? 'relative flex h-[76px] items-center justify-between gap-16 px-4 py-1.5 sm:gap-4 sm:px-6 sm:py-2'
             : 'relative flex h-[104px] items-center justify-between gap-16 px-4 py-2 sm:gap-4 sm:px-6 sm:py-3',
           newLayoutEnabled &&
             'from-header-start to-header-end rounded-xl bg-gradient-to-r',
@@ -437,8 +437,20 @@ export function Header() {
 
         <div
           id={HEADER_MOBILE_ID}
-          className="flex w-full flex-1 justify-end xl:hidden"
+          className="flex w-full flex-1 items-center justify-end gap-3 xl:hidden"
         >
+          {v2 && appConfig.header?.position === 'sticky' && (
+            <SafeExitLink
+              className={cn(
+                buttonVariants({ variant: 'outline' }),
+                'hidden h-11 items-center gap-1 md:flex',
+                QUICK_EXIT_CLASSNAME,
+                HIDDEN_WHILE_HEADER_LEAVES,
+                HIDDEN_UNDER_A_PANEL,
+              )}
+              testId="quick-exit-header"
+            />
+          )}
           <Sheet open={opened} onOpenChange={setOpened}>
             <SheetTrigger
               aria-label="Toggle navigation menu"

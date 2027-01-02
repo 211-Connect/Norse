@@ -310,7 +310,22 @@
       "include_search_location_label": "यस क्वेरीमा हालको खोज स्थान समावेश गर्नुहोस्",
       "preview_label": "यसरी बचाइनेछ",
       "location_conflict_warning": "यो स्थान निर्देशिकाको पूर्वनिर्धारित स्थान भन्दा फरक छ र यसलाई ओभरराइड गर्नेछ।",
-      "add_to_section_description": "यो खोज “{{section}}” को “{{directory}}” खण्डमा थपिनेछ।"
+      "add_to_section_description": "यो खोज “{{section}}” को “{{directory}}” खण्डमा थपिनेछ।",
+      "params": {
+        "query": "खोज शब्दहरू",
+        "query_type": "खोजको प्रकार",
+        "taxonomy": "वर्ग कोडहरू",
+        "organization_id": "संस्था",
+        "age": "उमेर",
+        "filters": "फिल्टरहरू",
+        "coords": "निर्देशाङ्क",
+        "region": "क्षेत्र",
+        "distance": "दूरी (माइल)",
+        "location": "स्थान",
+        "town": "सहर मिलान",
+        "topic": "विषय",
+        "needs": "आवश्यकताहरू"
+      }
     },
     "save_list": {
       "open": "सूचीलाई प्रिन्ट गर्न मिल्ने डाइरेक्टरीमा सेभ गर्नुहोस्",

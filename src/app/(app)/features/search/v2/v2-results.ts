@@ -3,6 +3,7 @@ import type { ResultType } from '@/app/(app)/shared/store/results';
 import { transformFacetsToArray } from '@/app/(app)/shared/utils/toFacetsWithTranslation';
 import { toResultTaxonomies } from '@/app/(app)/shared/utils/toResultTaxonomies';
 import { ensureUrlProtocol } from '@/utils';
+import { contactNumberOf } from '@/utils/emergency-hotlines';
 
 import {
   crisisPinsOf,
@@ -36,6 +37,7 @@ export function hitToResult(
   const result = {
     _id: hit._id,
     id: source.service_at_location_id ?? null,
+    serviceId: source.service_id ?? null,
     alert: service.alert ?? null,
     alertStartDate: service.alert_start_date ?? null,
     priority: source.priority,
@@ -48,7 +50,8 @@ export function hitToResult(
     description: service.description ?? null,
     phone: source.phone ?? null,
     website: ensureUrlProtocol(source.url as string | undefined),
-    address: formatAddressForDisplay(location.physical_address),
+    email: source.email ?? null,
+    address: formatAddressForDisplay(location.physical_address) ?? '',
     location: location.point ?? null,
     distanceMiles: hit.distance_miles ?? null,
     virtual: obj(location.physical_address).type === 'virtual' || null,
@@ -76,17 +79,47 @@ const facetDefinitionsOf = (
     ]),
   );
 
-export function crisisMoreResults(
+export type CrisisLines = {
+  lines: ResultType[];
+  pinned: number;
+};
+
+export const NO_CRISIS_LINES: CrisisLines = { lines: [], pinned: 0 };
+
+const serviceKeyOf = ({ _id, serviceId }: ResultType) => serviceId ?? _id;
+
+export function crisisLinesOf(
   data: V2Response | null | undefined,
+  results: readonly ResultType[],
   locale = 'en',
-  exclude: readonly string[] = [],
-): ResultType[] {
-  const hits = data?.crisis_more;
-  if (!Array.isArray(hits)) return [];
+): CrisisLines {
+  const pinnedIds = crisisPinsOf(data?.search?.hits?.hits ?? []);
+  const pinned = results.filter(({ _id }) => pinnedIds.includes(_id));
+  if (!data || pinned.length === 0) return NO_CRISIS_LINES;
+  const cardOf = new Map(results.map((card) => [serviceKeyOf(card), card]));
+  const leading = new Set(pinned.map(serviceKeyOf));
   const facetDefinitions = facetDefinitionsOf(data, locale);
-  return hits
-    .filter((hit) => !exclude.includes(hit._id))
-    .map((hit) => hitToResult(hit, facetDefinitions, locale));
+  const extra = (Array.isArray(data.crisis_more) ? data.crisis_more : [])
+    .map((hit) => hitToResult(hit, facetDefinitions, locale))
+    .filter((card) => !leading.has(serviceKeyOf(card)));
+  return {
+    lines: [
+      ...pinned,
+      ...extra.map((card) => cardOf.get(serviceKeyOf(card)) ?? card),
+    ],
+    pinned: pinned.length,
+  };
+}
+
+export function crisisFirst(
+  results: readonly ResultType[],
+  { lines }: CrisisLines,
+): ResultType[] {
+  const leading = new Set(lines.map(serviceKeyOf));
+  return [
+    ...lines,
+    ...results.filter((result) => !leading.has(serviceKeyOf(result))),
+  ];
 }
 
 export function foldFollowers(
@@ -217,7 +250,6 @@ export function nearbyNote({
 }
 
 export type ResultsNote =
-  | { kind: 'town'; line: TypedTownLine }
   | { kind: 'weak'; text: string; number: string }
   | { kind: 'nearby'; text: string };
 
@@ -231,10 +263,7 @@ export type ResultsNoteState = {
 };
 
 export function resultsNoteOf(
-  data:
-    | Pick<V2Response, 'nearby' | 'location_used' | 'location_note'>
-    | null
-    | undefined,
+  data: Pick<V2Response, 'nearby'> | null | undefined,
   {
     weak,
     resultCount,
@@ -244,15 +273,17 @@ export function resultsNoteOf(
     loading,
   }: ResultsNoteState,
 ): ResultsNote | undefined {
-  const line = typedTownLine(data);
-  if (line?.kind === 'offer') return { kind: 'town', line };
   if (!loading) {
     const weakText =
       page === 1
         ? weakNoteWithHits({ weak, resultCount: matchCount })
         : undefined;
     if (weakText) {
-      return { kind: 'weak', text: weakText, number: contactNumber ?? '211' };
+      return {
+        kind: 'weak',
+        text: weakText,
+        number: contactNumberOf(contactNumber),
+      };
     }
     const nearText = nearbyNote({ nearby: data?.nearby, resultCount, page });
     if (nearText) return { kind: 'nearby', text: nearText };

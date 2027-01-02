@@ -956,7 +956,8 @@ async function expectDocumentLanguage(page: Page, lang: string) {
 
 /**
  * The header "Feedback" link opens the "Report a data problem" form in a new
- * tab with `referring_url` set to the page the user was on. Only the link's
+ * tab with `referring_url` set to the page the user was on. The link takes the
+ * page when it is used, so a context menu event fills it in. Only the link's
  * target is checked — the external form is never submitted.
  */
 async function expectFeedbackLinkForCurrentPage(page: Page) {
@@ -965,6 +966,7 @@ async function expectFeedbackLinkForCurrentPage(page: Page) {
     .getByRole('link')
     .and(page.locator('[href*="data-problem"]'));
   await expect(feedback).toHaveAttribute('target', '_blank');
+  await feedback.dispatchEvent('contextmenu');
   await expect
     .poll(
       async () => {

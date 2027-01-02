@@ -9,9 +9,9 @@ import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 const tenant = getCurrentTenant();
 
-function searchUrl(query: string): string {
+function searchUrl(query: string, locale: string = LOCALE): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-  const url = new URL(`${LOCALE}/search`, base);
+  const url = new URL(`${locale}/search`, base);
   url.searchParams.set('query', query);
   url.searchParams.set('query_type', 'text');
   url.searchParams.set('location', 'Seattle');
@@ -91,6 +91,38 @@ for (const viewport of [
   });
 }
 
+// A person with no money for food wants the open question to say so in plain
+// words, so that they see at once which answer is theirs.
+for (const width of [390, 1280]) {
+  test.describe(`food answer at ${width}px`, () => {
+    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+    test.use({ viewport: { width, height: 800 } });
+
+    for (const [locale, words] of [
+      ['en', "Can't afford food"],
+      ['es', 'No puedo pagar comida'],
+    ]) {
+      test(`the open question reads "${words}"`, async ({ page }) => {
+        await page.goto(searchUrl('food', locale));
+        const question = page
+          .getByTestId('search-refine-question')
+          .filter({ visible: true });
+        await expect(question).toHaveCount(1, {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+        const more = question.getByTestId('show-more-options');
+        const answer = question
+          .getByTestId('option-card')
+          .getByRole('button', { name: words });
+        await expect(async () => {
+          if (await more.isVisible()) await more.click();
+          await expect(answer).toBeVisible({ timeout: 1000 });
+        }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      });
+    }
+  });
+}
+
 test.describe('question at 390px', () => {
   test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
   test.use({ viewport: { width: 390, height: 844 } });
@@ -165,6 +197,7 @@ const SCROLL_STEP_PX = 800;
 const PINNED_PROBE_MS = 1_000;
 const LIST_SCROLL_X_RATIO = 0.25;
 const ROW_CENTRE_TOLERANCE_PX = 8;
+const WORDS_CENTRE_TOLERANCE_PX = 2;
 const ONE_ROW_MAX_BUTTON_HEIGHTS = 2;
 const CHIP_HEIGHT_TOLERANCE_PX = 1;
 const CENTRE_TOLERANCE_PX = 3;
@@ -173,8 +206,9 @@ async function pinTheQuestion(
   page: Page,
   query: string,
   tickFirstAnswer = false,
+  locale = LOCALE,
 ): Promise<Locator> {
-  await page.goto(searchUrl(query), { waitUntil: 'domcontentloaded' });
+  await page.goto(searchUrl(query, locale), { waitUntil: 'domcontentloaded' });
   await waitForSearchResultsSettled(page);
   const question = page
     .getByTestId('search-refine-question')
@@ -547,8 +581,8 @@ for (const viewport of PIN_VIEWPORTS) {
         window.scrollTo(0, document.documentElement.scrollHeight);
       });
       const gap = await lastRank.evaluate((rank) => {
-        const card = rank.closest('article, li') ?? rank.parentElement!;
-        let box = card.getBoundingClientRect();
+        const card = rank.closest('.bg-card')!;
+        const box = card.getBoundingClientRect();
         let node: HTMLElement | null = card.parentElement;
         while (node && !/auto|scroll/.test(getComputedStyle(node).overflowY))
           node = node.parentElement;
@@ -565,4 +599,181 @@ for (const viewport of PIN_VIEWPORTS) {
       expect(gap.covered, 'something covers the result bottom').toBe(false);
     });
   });
+}
+
+// A person who reads the small row of answers wants to read each answer whole, so that they know what they pick.
+for (const width of [390, 1280]) {
+  test(`at ${width} no answer in the small question row is cut off at the right`, async ({
+    page,
+  }) => {
+    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(searchUrl('i feel hopeless'), {
+      waitUntil: 'domcontentloaded',
+    });
+    await page
+      .getByRole('button', { name: 'Yes', exact: true })
+      .first()
+      .click({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    const question = page
+      .getByTestId('search-refine-question')
+      .filter({ visible: true });
+    await expect(question).toHaveAttribute('data-question', /^area:/, {
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    await expect(question.getByTestId('refine-toggle')).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    await expect
+      .poll(
+        () =>
+          question.getByRole('group').evaluate((row) => {
+            const edge = row.getBoundingClientRect().right;
+            return [
+              ...row.querySelectorAll<HTMLElement>(
+                '[data-testid="option-card"]',
+              ),
+            ]
+              .filter((card) => !card.inert)
+              .filter((card) => card.getBoundingClientRect().right > edge + 1)
+              .map((card) => card.innerText);
+          }),
+        { message: 'answers cut off at the right' },
+      )
+      .toEqual([]);
+  });
+}
+
+// A person who taps "+N" on a question wants to see all the other answers, not
+// only the usual first ones.
+test('a tap on the +N chip opens the question with every option', async ({
+  page,
+}) => {
+  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  await page.setViewportSize(PIN_VIEWPORTS[0]);
+  const pinned = await pinTheQuestion(page, 'food', true);
+  const chip = pinned.getByTestId('refine-more-count');
+  test.skip((await chip.count()) === 0, 'every answer fits in the pinned row');
+  await chip.click();
+  await expect(chip).toHaveCount(0);
+  await expect(pinned.getByRole('button', { name: /^Show more/ })).toHaveCount(
+    0,
+  );
+});
+
+// A person who scrolls down wants the answers in the bar above the list to look
+// like whole buttons. The words sat against the top edge of each button.
+for (const viewport of PIN_VIEWPORTS) {
+  test(`the answers in the pinned bar have their words in the middle at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+    await page.setViewportSize(viewport);
+    await page.goto(searchUrl('food bank') + '&needs=N-FOD-01');
+    await expect(page.getByTestId('resource-link').first()).toBeVisible({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    let offsets: number[] = [];
+    await expect(async () => {
+      const pinned = await scrollUntilPinned(page);
+      offsets = await pinned
+        .getByTestId('option-card')
+        .getByRole('button')
+        .evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const words = document.createRange();
+            words.selectNodeContents(button.querySelector('span')!);
+            const text = words.getBoundingClientRect();
+            const box = button.getBoundingClientRect();
+            return Math.abs(
+              text.top + text.height / 2 - (box.top + box.height / 2),
+            );
+          }),
+        );
+      expect(offsets.length).toBeGreaterThan(1);
+    }, 'the pinned bar shows its answers').toPass({
+      timeout: SEARCH_NAV_TIMEOUT_MS,
+    });
+    expect(
+      Math.max(...offsets),
+      'pixels between the middle of the words and the middle of the button',
+    ).toBeLessThanOrEqual(WORDS_CENTRE_TOLERANCE_PX);
+  });
+}
+
+// A person who reads Spanish on a phone wants each answer in the bar above the
+// list to be a whole button. The long question left a thin slice of the first
+// answer beside the +N button.
+test('a pinned question in Spanish on a phone shows no slice of an answer', async ({
+  page,
+}) => {
+  test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(searchUrl('food', 'es'));
+  await expect(page.getByTestId('resource-link').first()).toBeVisible({
+    timeout: SEARCH_NAV_TIMEOUT_MS,
+  });
+  await expect(async () => {
+    const pinned = await scrollUntilPinned(page);
+    await expect(pinned.getByTestId('refine-more-count')).toBeVisible();
+    const cut = await pinned
+      .getByTestId('option-card')
+      .filter({ visible: true })
+      .evaluateAll((cards) =>
+        cards
+          .filter((card) => {
+            const row = card.parentElement!.getBoundingClientRect();
+            const box = card.getBoundingClientRect();
+            const name = card.querySelector('[data-answer-name]')!;
+            const whole = name.cloneNode(true) as HTMLElement;
+            whole.style.cssText = 'position:absolute;width:max-content';
+            name.after(whole);
+            const isDotted =
+              whole.getBoundingClientRect().width >
+              name.getBoundingClientRect().width;
+            whole.remove();
+            return (
+              box.top < row.bottom && (isDotted || box.right > row.right + 1)
+            );
+          })
+          .map((card) => card.textContent),
+      );
+    expect(cut, 'answers that run past the end of the row').toEqual([]);
+  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+});
+
+// A person who picks an answer on a phone and then scrolls still wants the
+// whole bar on the screen: the picked answer, the +N button and Continue.
+for (const locale of ['en', 'es']) {
+  for (const query of ['food', 'food and rent']) {
+    test(`a picked answer in the ${locale} "${query}" bar on a phone keeps every button on the screen`, async ({
+      page,
+    }) => {
+      test.skip(!tenant.areaSearch, 'Needs a tenant with v2 search');
+      await page.setViewportSize({ width: 390, height: 844 });
+      const pinned = await pinTheQuestion(page, query, true, locale);
+      await expect(pinned.getByTestId('refine-continue')).toBeVisible();
+      await expect(async () => {
+        const past = await pinned.evaluate((bar) => {
+          const buttons = [...bar.querySelectorAll('button')].filter(
+            (button) => !button.closest('[inert]') && button.offsetWidth > 0,
+          );
+          const title = bar.querySelector('h2')!;
+          return [title, ...buttons]
+            .map((node) => ({
+              name: node.textContent,
+              left: node.getBoundingClientRect().left,
+              right: node.getBoundingClientRect().right,
+              needs: node.scrollWidth - node.clientWidth,
+            }))
+            .filter(
+              ({ left, right, needs }) =>
+                left < 0 || right > window.innerWidth || needs > 1,
+            );
+        });
+        expect(past, 'parts of the bar that do not fit').toEqual([]);
+      }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    });
+  }
 }

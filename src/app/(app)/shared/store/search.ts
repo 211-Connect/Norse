@@ -69,3 +69,5 @@ export const searchEntryAtom = atom<ResourceEntry>(ResourceEntry.SearchCard);
 
 /** The SEO landing page being shown, for analytics; null elsewhere. */
 export const landingPageIdAtom = atom<string | null>(null);
+
+export const needLabelMemoryAtom = atom<Record<string, string>>({});

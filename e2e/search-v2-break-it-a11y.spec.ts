@@ -1,5 +1,11 @@
 import { baseURL } from '../playwright.config';
-import { expect, isV2SearchEnabled, LOCALE, test } from './helpers';
+import {
+  expect,
+  isLocationRequired,
+  isV2SearchEnabled,
+  LOCALE,
+  test,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 const PLACE = 'location=Seattle&coords=-122.3321,47.6062';
@@ -43,12 +49,21 @@ for (const viewport of [
     }) => {
       test.skip(!isV2SearchEnabled(), 'v2 search is off on this site');
       await page.goto(url('search?query=housing'));
-      await expect(page.getByTestId('results-place-step')).toBeVisible({
-        timeout: SEARCH_NAV_TIMEOUT_MS,
-      });
-      if (page.viewportSize()!.width >= 768) {
+      const asksForPlace = isLocationRequired();
+      const isPhone = page.viewportSize()!.width < 768;
+      test.skip(
+        !asksForPlace && isPhone,
+        'this site asks no place on a phone results page',
+      );
+      if (asksForPlace) {
+        await expect(page.getByTestId('results-place-step')).toBeVisible({
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        });
+      }
+      if (!isPhone) {
         await page
           .getByRole('button', { name: /Add your location|Change location/ })
+          .filter({ visible: true })
           .first()
           .click();
         await expect(page.getByTestId('search-serving-sentence')).toBeVisible();

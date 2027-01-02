@@ -1,16 +1,18 @@
 'use client';
 
-import { MAP_TAP_THROUGH_EVENT } from '@/app/(app)/shared/lib/constants';
+import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
+import {
+  MAP_TAP_THROUGH_EVENT,
+  UPRIGHT_TABLET_QUERY,
+} from '@/app/(app)/shared/lib/constants';
 import {
   ChevronLeft,
   ChevronRight,
-  Loader2,
   LocateFixed,
   Minus,
   Plus,
 } from 'lucide-react';
 import mapLibreGl, {
-  AttributionControl,
   LngLatBounds,
   Marker,
   PaddingOptions,
@@ -20,37 +22,46 @@ import mapLibreGl, {
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
 import { useAtomValue, useSetAtom } from 'jotai';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { createLogger } from '@/lib/logger';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { cameraDuration } from './camera-duration';
-import { measureControlPadding, withClearBorder } from './control-padding';
+import {
+  MapControlsAreaContext,
+  measureControlPadding,
+  withClearBorder,
+} from './control-padding';
+import { useMapInstance } from './use-map-instance';
+import { useResultMarkers } from './use-result-markers';
 import { FIRST_FRAME_WAIT_MS } from './first-frame-wait';
 import { createPortal, flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
-import { MAPLIBRE_STYLE_URL } from '@/app/(app)/shared/lib/constants';
 import { scrollToResult } from '@/app/(app)/shared/lib/scroll-to-result';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import {
   hoveredCardIdAtom,
+  closePinOpenedCardAtom,
+  openCardFromPinAtom,
   openCardIdAtom,
+  openPinPlaceAtom,
   pickedCardIdAtom,
   pinHoveredCardIdsAtom,
   pinPageRequestAtom,
 } from '@/app/(app)/shared/store/map-link';
 import { resultsViewAtom } from '@/app/(app)/shared/store/results';
-import { createLogger } from '@/lib/logger';
 import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
 import { pagerCardIds, pagerLabel, stepPager } from './pin-pager';
 import { useLocationBubble } from './use-location-bubble';
 import { forgetCamera, keepCamera, keptCamera } from './kept-camera';
 import { MapErrorFallback } from '../map-error-fallback';
+import { MapVeil } from '../map-veil';
 import {
   MarkerDef,
   SEARCH_AREA_COLOR,
   SEARCH_AREA_FILL_OPACITY,
-  searchRadiusColor,
+  SEARCH_RADIUS_COLOR,
   SEARCH_RADIUS_FILL_OPACITY,
   SEARCH_RADIUS_LINE_OPACITY,
   SEARCH_REACH_COLOR,
@@ -66,16 +77,13 @@ import {
   normalizeServiceArea,
 } from '../map-shared';
 import {
-  bindPointEvents,
-  describeShownPoints,
   getLowestPointsLayerId,
   removePointsLayer,
   setPointsData,
   setLinkedPlace,
+  setSelectedPlace,
   pointAt,
 } from './points-layer';
-
-const log = createLogger('maplibre');
 
 type LocationKind = 'user' | 'search';
 
@@ -86,15 +94,6 @@ const createLocationMarker = (kind: LocationKind) => {
   element.dataset.testid =
     kind === 'user' ? 'map-user-location' : 'map-search-location';
   return new Marker({ element });
-};
-
-/** A result on a map without canvas circles: a resource page, favorites. */
-const createResultDot = () => {
-  const element = document.createElement('div');
-  element.className = 'result-dot';
-  element.dataset.testid = 'map-result-dot';
-
-  return element;
 };
 
 /** What a reader does to the map, as opposed to a fit or a popup moving it. */
@@ -117,27 +116,23 @@ type Frame = {
   };
 };
 
-const INTERACTION_EVENTS = ['pointerdown', 'wheel', 'keydown'] as const;
-
-/**
- * Lets a keyboard reach a circle drawn on the canvas. It shows only as a focus
- * ring, and the mouse goes through it to the canvas.
- */
-const createPointFocusTarget = () => {
-  const element = document.createElement('div');
-  element.className = 'point-focus-target';
-
-  return element;
-};
-
 const ZOOM_BUTTON =
   'hover:bg-accent focus-visible:ring-ring flex size-8 max-md:size-11 items-center justify-center transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset';
+
+const PIN_CLEARANCE_PX = 12;
 
 /** The point a result card stands for: its own pin, or the shared address it is at. */
 const findLinkedPoint = (points: MarkerDef[], cardId: string) =>
   points.find((point) => (point.cardId ?? point.id) === cardId) ??
   points.find((point) => point.memberIds?.includes(cardId)) ??
   points.find((point) => point.id === cardId);
+
+const findPointAt = (points: MarkerDef[], place: [number, number]) =>
+  points.find(
+    ({ coordinates }) =>
+      isValidCoordinate(coordinates) &&
+      toPlaceKey(coordinates!) === toPlaceKey(place),
+  );
 
 const getCoreBounds = (coordinates: [number, number][], central: boolean) => {
   const extent = central
@@ -198,10 +193,8 @@ const SEARCH_REACH_OUTLINE_ID = 'search-reach-outline';
 
 // Allows maplibre to load pmtiles from a single hosted file
 // https://docs.protomaps.com/pmtiles/maplibre
-const STYLE_RETRY_LIMIT = 3;
-const STYLE_RETRY_MS = 1000;
-const MAP_RETRY_LIMIT = 2;
-const MAP_RETRY_MS = 2000;
+
+const log = createLogger('maplibre');
 
 const protocol = new Protocol();
 mapLibreGl.addProtocol('pmtiles', protocol.tile);
@@ -232,7 +225,6 @@ export function Map({
   const { t } = useTranslation('common');
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapLibreMap = useRef<any>(null);
-  const _markers = useRef<maplibregl.Marker[]>([]);
   const pinLabelRef = useRef<maplibregl.Popup | null>(null);
   const pinLabelInteractiveRef = useRef(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -246,14 +238,18 @@ export function Map({
     cardIds: string[];
     index: number;
     element: HTMLDivElement;
+    coordinates: [number, number];
   } | null>(null);
   const setPickedCardId = useSetAtom(pickedCardIdAtom);
-  const setOpenCardId = useSetAtom(openCardIdAtom);
+  const openCardFromPin = useSetAtom(openCardFromPinAtom);
+  const closePinOpenedCard = useSetAtom(closePinOpenedCardAtom);
   const setPinHoveredCardIds = useSetAtom(pinHoveredCardIdsAtom);
   const setPinPageRequest = useSetAtom(pinPageRequestAtom);
   const setResultsView = useSetAtom(resultsViewAtom);
   const hoveredCardId = useAtomValue(hoveredCardIdAtom);
   const openCardId = useAtomValue(openCardIdAtom);
+  const openPinPlace = useAtomValue(openPinPlaceAtom);
+  const isCardDocked = useBreakpoint(UPRIGHT_TABLET_QUERY);
   const shownCardIdRef = useRef<string | null>(null);
   // A circle is known by its place: the uploaded locations outlive a page change.
   const pointsByPlaceRef = useRef(new globalThis.Map<string, MarkerDef>());
@@ -326,10 +322,14 @@ export function Map({
     );
   };
 
+  const controlsArea = useContext(MapControlsAreaContext);
+  const controlPadding = (base?: number) =>
+    measureControlPadding(mapContainer.current, base, controlsArea?.current);
+
   const framePadding = () => {
     const element = mapContainer.current;
-    if (!isV2) return measureControlPadding(element);
-    return withClearBorder(measureControlPadding(element, 0), {
+    if (!isV2) return controlPadding();
+    return withClearBorder(controlPadding(0), {
       width: element?.clientWidth ?? 0,
       height: element?.clientHeight ?? 0,
     });
@@ -378,6 +378,34 @@ export function Map({
     });
   };
 
+  const panClearOfCard = (coordinates: [number, number], card: HTMLElement) => {
+    const map: maplibregl.Map | null = mapLibreMap.current;
+    const container = mapContainer.current;
+    if (!map || !container) return;
+    const box = container.getBoundingClientRect();
+    const padding = controlPadding(0);
+    const top = padding.top ?? 0;
+    const cardBox = card.getBoundingClientRect();
+    const { x, y } = map.project(coordinates);
+    const isInView =
+      x >= PIN_CLEARANCE_PX &&
+      x <= box.width - PIN_CLEARANCE_PX &&
+      y >= top + PIN_CLEARANCE_PX &&
+      y <= box.height - PIN_CLEARANCE_PX;
+    const isCovered =
+      box.left + x > cardBox.left - PIN_CLEARANCE_PX &&
+      box.left + x < cardBox.right + PIN_CLEARANCE_PX &&
+      box.top + y > cardBox.top - PIN_CLEARANCE_PX &&
+      box.top + y < cardBox.bottom + PIN_CLEARANCE_PX;
+    if (!isCardDocked && isInView && !isCovered) return;
+    const bottom = cardBox.top - box.top;
+    map.easeTo({
+      center: coordinates,
+      offset: [0, (top + bottom) / 2 - box.height / 2],
+      duration: moveDuration(coordinates, map.getZoom()),
+    });
+  };
+
   const openPinCard = (
     cardId: string,
     coordinates: [number, number],
@@ -397,13 +425,19 @@ export function Map({
       maxWidth: 'none',
       className: hoverCardRef.current
         ? 'pin-card-popup pin-card-popup-hover'
-        : 'pin-card-popup',
-      padding: measureControlPadding(mapContainer.current),
+        : 'pin-card-popup pin-card-popup-result',
+      padding: controlPadding(),
     })
       .setLngLat(coordinates)
       .setDOMContent(element);
     // The card draws after the popup opens: place it again once it has a size.
-    const resized = new ResizeObserver(() => popup.setLngLat(coordinates));
+    const resized = new ResizeObserver(() => {
+      popup.setLngLat(coordinates);
+      if (hoverCardRef.current) return;
+      if (element.childElementCount > 0) {
+        panClearOfCard(coordinates, popup.getElement());
+      }
+    });
     resized.observe(element);
     popup.on('close', () => {
       resized.disconnect();
@@ -428,6 +462,7 @@ export function Map({
       cardIds: cardIds ?? [cardId],
       index: Math.max(0, cardIds?.indexOf(cardId) ?? 0),
       element,
+      coordinates,
     });
   };
 
@@ -451,29 +486,48 @@ export function Map({
     fitFrame(frame.bounds, frame.options, true);
   };
 
-  const [mapError, setMapError] = useState<string | null>(null);
-  const [isMapLoaded, setIsMapLoaded] = useState(false);
-  const [mapAttempt, setMapAttempt] = useState(0);
-  const autoRetries = useRef(0);
-  const retryMap = useCallback(() => {
-    setMapError(null);
-    setMapAttempt((attempt) => attempt + 1);
-  }, []);
-  useEffect(() => {
-    if (!isV2 || !mapError || autoRetries.current >= MAP_RETRY_LIMIT) return;
-    const timer = window.setTimeout(
-      () => {
-        autoRetries.current += 1;
-        retryMap();
-      },
-      MAP_RETRY_MS * (autoRetries.current + 1),
-    );
-    return () => window.clearTimeout(timer);
-  }, [isV2, mapError, retryMap]);
+  const openPinRef = useRef<
+    (point: MarkerDef, coordinates?: [number, number]) => void
+  >(() => {});
+  const { map, isMapLoaded, mapError, retryMap } = useMapInstance({
+    containerRef: mapContainer,
+    mapRef: mapLibreMap,
+    center,
+    zoom,
+    autoRetry: isV2,
+    onInteraction: () => {
+      userInteractedRef.current = true;
+      movedWhileOpenRef.current = true;
+    },
+    onPinClick: (placeKey, coordinates) => {
+      const point = pointsByPlaceRef.current.get(placeKey);
+      if (point) openPinRef.current(point, coordinates);
+    },
+    onPinHover: (placeKey, coordinates) => {
+      if (hasPinCardRef.current) return;
+      const point = placeKey
+        ? pointsByPlaceRef.current.get(placeKey)
+        : undefined;
+      if (point && coordinates) showPinLabel(point, coordinates);
+      else hidePinLabel();
+    },
+  });
+  useEffect(
+    () => () => {
+      lastFitKeyRef.current = null;
+      lastMarkersKeyRef.current = null;
+      framedKeyRef.current = null;
+      lastFrameRef.current = null;
+      userInteractedRef.current = false;
+    },
+    [map],
+  );
   // The outline the view last moved to: until the current one, a veil.
   const [fittedArea, setFittedArea] = useState<ServiceAreaGeoJSON | null>(null);
   const isAreaVeilShown =
     awaitSearchArea || Boolean(searchArea && fittedArea !== searchArea);
+  const isVeilShown =
+    isAreaVeilShown || isHidden || isRefreshing || !isMapLoaded;
 
   const locationBubble = useLocationBubble(
     mapLibreMap,
@@ -498,27 +552,27 @@ export function Map({
       document.removeEventListener(MAP_TAP_THROUGH_EVENT, tapThrough);
   }, [isMapLoaded]);
 
+  useEffect(() => {
+    if (!isV2 || !map) return;
+    const closeForPerson = ({ originalEvent }: { originalEvent?: unknown }) => {
+      if (!originalEvent) return;
+      movedWhileOpenRef.current = true;
+      hidePinLabel(true);
+      pinCardRef.current?.remove();
+      closePinOpenedCard();
+    };
+    map.on('movestart', closeForPerson);
+    map.on('wheel', closeForPerson);
+    return () => {
+      map.off('movestart', closeForPerson);
+      map.off('wheel', closeForPerson);
+    };
+  }, [map, isV2]);
+
   // Declared before the markers' effect, which reads it in the same commit.
   useEffect(() => {
     hasSearchAreaRef.current = Boolean(framedArea);
   }, [framedArea]);
-
-  const patchAttributionToggleAccessibility = () => {
-    const attributionToggle = mapContainer.current?.querySelector<HTMLElement>(
-      '.maplibregl-ctrl-attrib-button',
-    );
-
-    if (!attributionToggle) return;
-
-    attributionToggle.removeAttribute('aria-label');
-
-    if (attributionToggle.textContent?.trim()) return;
-
-    const screenReaderLabel = document.createElement('span');
-    screenReaderLabel.className = 'sr-only';
-    screenReaderLabel.textContent = 'Toggle attribution';
-    attributionToggle.append(screenReaderLabel);
-  };
 
   useEffect(() => {
     if (!isV2 || !isMapLoaded) return;
@@ -555,110 +609,17 @@ export function Map({
     markerElement.removeAttribute('aria-hidden');
   };
 
-  useEffect(() => {
-    // Fits are counted per map: a new one starts again.
-    delete mapContainer.current?.dataset.fitCount;
-    let styleRetryTimer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      mapLibreMap.current = new mapLibreGl.Map({
-        container: mapContainer.current || '',
-        style: MAPLIBRE_STYLE_URL,
-        zoom: zoom ?? 7,
-        center: center ?? undefined,
-        trackResize: true,
-        attributionControl: false,
-        // Keeps the result counts from hiding the basemap's labels, or the reverse.
-        crossSourceCollisions: false,
-      });
-      mapLibreMap.current.addControl(
-        new AttributionControl({
-          compact: true,
-          customAttribution:
-            '<a href="https://maplibre.org/" target="_blank">MapLibre</a>',
-        }),
-        'bottom-right',
-      );
-      requestAnimationFrame(() => {
-        patchAttributionToggleAccessibility();
-      });
-
-      mapLibreMap.current.once('load', () => setIsMapLoaded(true));
-
-      // For e2e tests, which can't see into the canvas: the zoom, the circles
-      // in view and the counts shown, each time the map settles.
-      const map = mapLibreMap.current;
-      map.on('idle', () => {
-        const element = mapContainer.current;
-        if (!element || !map.style) return;
-
-        const { places, counts } = describeShownPoints(map);
-        element.dataset.zoom = map.getZoom().toFixed(2);
-        element.dataset.shownPlaces = String(places);
-        element.dataset.shownCounts = String(counts);
-      });
-
-      let styleRetries = 0;
-      mapLibreMap.current.on('error', (e: any) => {
-        log.error({ err: e.error ?? e }, 'MapLibre error');
-        if (e.error?.url === MAPLIBRE_STYLE_URL) {
-          if (styleRetries === STYLE_RETRY_LIMIT) {
-            setMapError('Failed to load map');
-            return;
-          }
-          styleRetries += 1;
-          styleRetryTimer = setTimeout(
-            () => map.setStyle(MAPLIBRE_STYLE_URL, { diff: false }),
-            STYLE_RETRY_MS * styleRetries,
-          );
-        }
-        if (e.error?.message?.includes('WebGL')) {
-          setMapError('WebGL is not supported on this device');
-        }
-      });
-    } catch (error: any) {
-      log.error({ err: error }, 'Failed to initialize MapLibre map');
-      setMapError(
-        error.message?.includes('WebGL')
-          ? 'WebGL is not supported on this device'
-          : 'Failed to load map',
-      );
-    }
-
-    // Camera events don't say who moved the map (a wheel zoom carries no
-    // original event), so any pointer, wheel or key on the map counts.
-    const container = mapContainer.current;
-    const markInteraction = () => {
-      userInteractedRef.current = true;
-      movedWhileOpenRef.current = true;
-    };
-    for (const type of INTERACTION_EVENTS) {
-      container?.addEventListener(type, markInteraction, { passive: true });
-    }
-
-    return () => {
-      for (const type of INTERACTION_EVENTS) {
-        container?.removeEventListener(type, markInteraction);
-      }
-      // Remove and clear ref so other effects don't act on a torn-down map
-      clearTimeout(styleRetryTimer);
-      mapLibreMap.current?.remove();
-      mapLibreMap.current = null;
-      lastFitKeyRef.current = null;
-      lastMarkersKeyRef.current = null;
-      framedKeyRef.current = null;
-      lastFrameRef.current = null;
-      userInteractedRef.current = false;
-      setIsMapLoaded(false);
-    };
-  }, [center, zoom, mapAttempt]);
-
   const listsNames = (point: MarkerDef) => {
     const names = point.label?.trim().split('\n') ?? [];
     return names.length > 1 && point.labelCardIds?.length === names.length;
   };
 
-  const goToResult = (id: string, showList = true) => {
-    flushSync(() => setOpenCardId(id));
+  const goToResult = (
+    id: string,
+    pinPlace: [number, number] | undefined,
+    showList = true,
+  ) => {
+    flushSync(() => openCardFromPin(id, pinPlace));
     if (isGated && showList) flushSync(() => setResultsView('list'));
     if (document.getElementById(id))
       scrollToResult(id, setPickedCardId, isGated ? Infinity : undefined);
@@ -743,7 +704,7 @@ export function Map({
           hidePinLabel(true);
           const id = point.labelCardIds![index];
           if (hasPinCardRef.current) openPinCard(id, coordinates);
-          else goToResult(id);
+          else goToResult(id, point.coordinates);
         });
       }
       element.appendChild(row);
@@ -783,68 +744,35 @@ export function Map({
     const showList = !listsNames(point);
     if (showList) hidePinLabel(true);
     else if (coordinates) showPinLabel(point, coordinates);
-    goToResult(cardId, showList);
+    goToResult(cardId, point.coordinates, showList);
   };
 
   // Only a device that frames the view reruns the fit when it arrives.
   const fittedUsersLocation = disableUserLocation ? null : usersLocation;
 
+  openPinRef.current = openPin;
+  useResultMarkers(map, markers, Boolean(points), {
+    onEnter: (marker) => {
+      if (marker.coordinates && !hasPinCardRef.current)
+        showPinLabel(marker, marker.coordinates);
+    },
+    onLeave: () => {
+      if (!hasPinCardRef.current) hidePinLabel();
+    },
+    onClick: (marker, event) => {
+      // The map's own click would close the card this opens.
+      if (hasPinCardRef.current) event.stopPropagation();
+      openPinRef.current(marker, marker.coordinates);
+    },
+  });
+
   useEffect(() => {
-    if (!mapLibreMap.current) return;
+    if (!map) return;
     const bounds = new LngLatBounds();
-
-    _markers.current?.forEach((m) => m.remove());
-
-    _markers.current = markers.map((m) => {
-      const marker = new Marker({
-        element: points ? createPointFocusTarget() : createResultDot(),
-      });
-      const markerElement = marker.getElement();
-      const markerLabel = m.label?.trim() || 'resource';
-
-      const hasValidCoordinates = isValidCoordinate(m.coordinates);
-
-      if (hasValidCoordinates) {
-        marker.setLngLat(m.coordinates!);
-        markerElement.style.cursor = 'pointer';
-        markerElement.setAttribute('tabindex', '0');
-        markerElement.setAttribute('role', 'button');
-        markerElement.setAttribute(
-          'aria-label',
-          `Map marker for ${markerLabel}`,
-        );
-        markerElement.removeAttribute('aria-disabled');
-        markerElement.classList.add('custom-marker');
-        if (points) {
-          markerElement.dataset.testid = 'map-point';
-          markerElement.dataset.resources = String(m.count ?? 1);
-        }
-        markerElement.addEventListener('mouseenter', () => {
-          if (m.coordinates && !hasPinCardRef.current) {
-            showPinLabel(m, m.coordinates);
-          }
-        });
-        markerElement.addEventListener('mouseleave', () => {
-          if (!hasPinCardRef.current) hidePinLabel();
-        });
-        markerElement.addEventListener('click', (event) => {
-          // The map's own click would close the card this opens.
-          if (hasPinCardRef.current) event.stopPropagation();
-          openPin(m, m.coordinates);
-        });
-        markerElement.addEventListener('keydown', (event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            markerElement.click();
-          }
-        });
-
-        marker.addTo(mapLibreMap.current);
-        bounds.extend(m.coordinates!); // Only extend if coordinates are valid
-      }
-
-      return marker;
-    });
+    const placed = markers.flatMap((marker) =>
+      isValidCoordinate(marker.coordinates) ? [marker.coordinates!] : [],
+    );
+    placed.forEach((coordinates) => bounds.extend(coordinates));
 
     // The searched point frames the view with the results, and the device on
     // maps that don't leave it out.
@@ -889,7 +817,7 @@ export function Map({
     } else if (isSameSet || keepsUserView) return;
 
     const fittedCount =
-      _markers.current.length +
+      markers.length +
       (points?.length ?? 0) +
       (hasSearchLocation ? 1 : 0) +
       (hasFittedUser ? 1 : 0);
@@ -933,8 +861,8 @@ export function Map({
       return;
     }
 
-    if (fittedCount > 0 && fittedCount <= 2) {
-      // Zoom level for single or two markers
+    const mayFrameStreet = isV2 || fittedCount <= 2;
+    if (fittedCount > 0 && mayFrameStreet) {
       fitFrame(target, { padding: framePadding(), maxZoom: 15 });
     } else if (fittedCount > 0 || areaExtent) {
       // Add maximum zoom constraint for multiple locations
@@ -960,10 +888,10 @@ export function Map({
     framedOutline,
     isWaitOver,
     sizeTick,
+    map,
   ]);
 
   useEffect(() => {
-    const map: maplibregl.Map | null = mapLibreMap.current;
     if (!map || !isGated) return;
 
     const onResize = () => setSizeTick((tick) => tick + 1);
@@ -971,7 +899,7 @@ export function Map({
     return () => {
       map.off('resize', onResize);
     };
-  }, [center, zoom, isGated]);
+  }, [map, isGated]);
 
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
@@ -1007,7 +935,6 @@ export function Map({
   // Their own markers, so the device's position, which arrives on its own
   // time, adds its dot without redrawing or refitting the results.
   useEffect(() => {
-    const map: maplibregl.Map | null = mapLibreMap.current;
     if (!map) return;
 
     const locations: [LocationKind, [number, number] | null | undefined][] = [
@@ -1026,7 +953,7 @@ export function Map({
     });
 
     return () => added.forEach((marker) => marker.remove());
-  }, [searchLocation, usersLocation, center, zoom]);
+  }, [map, searchLocation, usersLocation]);
 
   useEffect(() => {
     pointsByPlaceRef.current = new globalThis.Map(
@@ -1083,14 +1010,49 @@ export function Map({
     };
   }, [hoveredCardId, points, isMapLoaded, isFramed]);
 
+  const openCardPlace = useMemo(() => {
+    if (!openCardId || !points) return undefined;
+    const point = openPinPlace
+      ? findPointAt(points, openPinPlace)
+      : findLinkedPoint(points, openCardId);
+    return point?.coordinates;
+  }, [openCardId, openPinPlace, points]);
+  const tappedPlace = pinCardOnHover ? undefined : pinCard?.coordinates;
+  const selectedPlace = tappedPlace ?? openCardPlace;
+  const selectedPlaceKey =
+    isV2 && selectedPlace && isValidCoordinate(selectedPlace)
+      ? toPlaceKey(selectedPlace)
+      : null;
+
+  useEffect(() => {
+    const map: maplibregl.Map | null = mapLibreMap.current;
+    const container = mapContainer.current;
+    if (!map || !isMapLoaded || !points || !selectedPlaceKey) return;
+    if (isGated && !isFramed) return;
+
+    setSelectedPlace(map, selectedPlaceKey);
+    const publishPixel = () => {
+      const { x, y } = map.project(selectedPlace as [number, number]);
+      container?.setAttribute(
+        'data-selected-pixel',
+        `${Math.round(x)},${Math.round(y)}`,
+      );
+    };
+    publishPixel();
+    map.on('move', publishPixel);
+
+    return () => {
+      map.off('move', publishPixel);
+      container?.removeAttribute('data-selected-pixel');
+      setSelectedPlace(map, null);
+    };
+  }, [selectedPlaceKey, points, isMapLoaded, isFramed]);
+
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
     if (!isV2 || !map || !isMapLoaded || (isGated && !isFramed)) return;
-    const point = openCardId
-      ? findLinkedPoint(points ?? [], openCardId)
-      : undefined;
-
-    if (point && isValidCoordinate(point.coordinates)) {
+    if (openCardId && isValidCoordinate(openCardPlace)) {
+      if (hasPinCardRef.current && pinCardRef.current?.isOpen()) return;
       if (shownCardIdRef.current === openCardId) return;
       shownCardIdRef.current = openCardId;
       restoringOriginRef.current = null;
@@ -1101,7 +1063,7 @@ export function Map({
           zoom: map.getZoom(),
         };
       }
-      const target = point.coordinates as [number, number];
+      const target = openCardPlace as [number, number];
       const shown = new LngLatBounds(target, target);
       for (const place of [searchLocation, usersLocation, framePerson]) {
         if (isValidCoordinate(place)) shown.extend(place as [number, number]);
@@ -1199,27 +1161,6 @@ export function Map({
     };
   }, [isMapLoaded]);
 
-  useEffect(() => {
-    const map: maplibregl.Map | null = mapLibreMap.current;
-    if (!map) return;
-
-    return bindPointEvents(
-      map,
-      (placeKey, coordinates) => {
-        const point = pointsByPlaceRef.current.get(placeKey);
-        if (point) openPin(point, coordinates);
-      },
-      (placeKey, coordinates) => {
-        if (hasPinCardRef.current) return;
-        const point = placeKey
-          ? pointsByPlaceRef.current.get(placeKey)
-          : undefined;
-        if (point && coordinates) showPinLabel(point, coordinates);
-        else hidePinLabel();
-      },
-    );
-  }, [center, zoom]);
-
   const canFitArea = isMapLoaded;
   useEffect(() => {
     if (isGated || !mapLibreMap.current || !canFitArea || !framedArea) return;
@@ -1235,7 +1176,7 @@ export function Map({
     } else {
       setFramed(true);
     }
-  }, [framedArea, searchReach, center, zoom, canFitArea]);
+  }, [framedArea, searchReach, map, canFitArea]);
 
   useEffect(() => {
     const map: maplibregl.Map | null = mapLibreMap.current;
@@ -1274,7 +1215,7 @@ export function Map({
       ? normalizeServiceArea(structuredClone(searchReach))
       : null;
     const isRadius = searchAreaKind === 'radius';
-    const areaColor = isRadius ? searchRadiusColor(isV2) : SEARCH_AREA_COLOR;
+    const areaColor = isRadius ? SEARCH_RADIUS_COLOR : SEARCH_AREA_COLOR;
     const areaFillOpacity = isRadius
       ? SEARCH_RADIUS_FILL_OPACITY
       : SEARCH_AREA_FILL_OPACITY;
@@ -1464,17 +1405,17 @@ export function Map({
       } catch {}
       cleanup();
     };
-  }, [serviceArea, markers]);
+  }, [map, serviceArea, markers]);
 
   // For readers without a scroll wheel or pinch: the buttons zoom around the
   // map's centre, and count as using the map so a later fit keeps their view.
-  const zoomBy = (direction: 1 | -1) => {
+  const zoomBy = (direction: 1 | -1, originalEvent: React.MouseEvent) => {
     const map = mapLibreMap.current;
     if (!map) return;
 
     userInteractedRef.current = true;
-    if (direction > 0) map.zoomIn();
-    else map.zoomOut();
+    if (direction > 0) map.zoomIn({}, { originalEvent });
+    else map.zoomOut({}, { originalEvent });
   };
 
   return (
@@ -1498,39 +1439,7 @@ export function Map({
           ></div>
           {/* Hides the one move to a searched area, so it isn't a surprise. It
               fades in late, so an outline from the cache never flashes it. */}
-          <div
-            data-testid="map-area-loading"
-            data-shown={isAreaVeilShown}
-            aria-hidden={!isAreaVeilShown}
-            className={cn(
-              'pointer-events-none absolute inset-0 flex items-center justify-center rounded-[inherit] bg-black/45 transition-opacity duration-200',
-              isAreaVeilShown ? 'opacity-100 delay-150' : 'opacity-0',
-            )}
-          >
-            <span
-              role="status"
-              className="flex flex-col items-center gap-3 text-lg font-medium text-white drop-shadow"
-            >
-              <Loader2 aria-hidden className="size-10 animate-spin" />
-              {isAreaVeilShown &&
-                t('map.loading_area', { defaultValue: 'Loading area…' })}
-            </span>
-          </div>
-          <div
-            data-testid="map-results-loading"
-            data-shown={isRefreshing}
-            aria-hidden={!isRefreshing}
-            className={cn(
-              'bg-card/95 text-card-foreground pointer-events-none absolute top-2 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium shadow-sm transition-opacity duration-200 print:hidden',
-              isRefreshing ? 'opacity-100 delay-150' : 'opacity-0',
-            )}
-          >
-            <Loader2 aria-hidden className="size-4 animate-spin" />
-            <span role="status">
-              {isRefreshing &&
-                t('map.loading_results', { defaultValue: 'Updating map…' })}
-            </span>
-          </div>
+          <MapVeil shown={isVeilShown} loadingArea={isAreaVeilShown} />
           <div
             role="group"
             aria-label={t('map.controls_label', { defaultValue: 'Map zoom' })}
@@ -1540,7 +1449,7 @@ export function Map({
           >
             <button
               type="button"
-              onClick={() => zoomBy(1)}
+              onClick={(event) => zoomBy(1, event)}
               aria-label={t('map.zoom_in', { defaultValue: 'Zoom in' })}
               title={t('map.zoom_in', { defaultValue: 'Zoom in' })}
               className={ZOOM_BUTTON}
@@ -1549,7 +1458,7 @@ export function Map({
             </button>
             <button
               type="button"
-              onClick={() => zoomBy(-1)}
+              onClick={(event) => zoomBy(-1, event)}
               aria-label={t('map.zoom_out', { defaultValue: 'Zoom out' })}
               title={t('map.zoom_out', { defaultValue: 'Zoom out' })}
               className={cn(ZOOM_BUTTON, 'border-t')}

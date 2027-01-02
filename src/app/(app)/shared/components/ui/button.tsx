@@ -47,21 +47,35 @@ export interface ButtonProps
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    { className, variant, size, asChild = false, loading, children, ...props },
+    {
+      className,
+      variant,
+      size,
+      asChild = false,
+      loading,
+      disabled,
+      children,
+      ...props
+    },
     ref,
   ) => {
     const buttonClass = cn(buttonVariants({ variant, size, className }));
 
     if (asChild) {
       return (
-        <Slot className={buttonClass} ref={ref} {...props}>
+        <Slot className={buttonClass} ref={ref} {...{ disabled }} {...props}>
           {children}
         </Slot>
       );
     }
 
     return (
-      <button className={buttonClass} ref={ref} disabled={loading} {...props}>
+      <button
+        className={buttonClass}
+        ref={ref}
+        disabled={loading || disabled}
+        {...props}
+      >
         {children}
         {loading && (
           <div

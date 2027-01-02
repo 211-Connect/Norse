@@ -14,9 +14,11 @@ import {
   getPublicPageCategory,
   isShareLinkPath,
 } from './app/(app)/shared/utils/publicPageCategory';
+import { maskIp, maskIpList } from './lib/arcjet/redact';
 import { describeError, truncateBody } from './lib/describe-error';
 import { getNorseRole, servesPath } from './lib/norse-role';
 import { maskSecret, redactUrl } from './lib/redact';
+import { stripQueryAndFragment, stripUrlQueries } from './lib/url-privacy';
 import type { TenantBasicConfigResponse } from './types/tenantBasicConfig';
 import { crawlTrapMiddleware } from './middlewares/crawlTrapMiddleware';
 import { repeatedLocaleMiddleware } from './middlewares/repeatedLocaleMiddleware';
@@ -67,6 +69,17 @@ const _configuredLevel =
     process.env.NEXT_PUBLIC_LOG_LEVEL ?? (_isDev ? 'debug' : 'info')
   ] ?? EDGE_LEVELS.info;
 
+const WHOLE_URL = /^([a-z][a-z\d+.-]*:\/\/|\/)\S*$/i;
+
+function privateLogValue(_key: string, value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  if (WHOLE_URL.test(value)) return stripQueryAndFragment(value);
+  const holdsAddress = value
+    .split(',')
+    .some((part) => !['', 'x'].includes(maskIp(part)));
+  return holdsAddress ? maskIpList(value) : stripUrlQueries(value);
+}
+
 function edgeLog(
   level: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal',
   event: string,
@@ -74,14 +87,17 @@ function edgeLog(
 ) {
   if (EDGE_LEVELS[level] < _configuredLevel) return;
 
-  const entry = JSON.stringify({
-    level,
-    module: 'middleware',
-    event,
-    time: new Date().toISOString(),
-    env: process.env.NODE_ENV,
-    ...data,
-  });
+  const entry = JSON.stringify(
+    {
+      level,
+      module: 'middleware',
+      event,
+      time: new Date().toISOString(),
+      env: process.env.NODE_ENV,
+      ...data,
+    },
+    privateLogValue,
+  );
   if (level === 'error' || level === 'fatal') console.error(entry);
   else if (level === 'warn') console.warn(entry);
   else if (level === 'debug' || level === 'trace') console.debug(entry);
@@ -199,6 +215,12 @@ function setCachedTenantData(
     data,
     expiresAt: Date.now() + ttlMs,
   });
+}
+
+function hasLocales(
+  config: TenantBasicConfigResponse | null | undefined,
+): config is TenantBasicConfigResponse {
+  return Boolean(config?.enabledLocales.length && config.defaultLocale);
 }
 
 export const config = {
@@ -462,11 +484,7 @@ export async function proxy(request: NextRequest) {
 
   if (cached !== undefined) {
     // Cache hit (null after a recent failed lookup with nothing stale)
-    if (cached && cached.enabledLocales.length && cached.defaultLocale) {
-      locales = cached.enabledLocales;
-      defaultLocale = cached.defaultLocale;
-      tenantConfig = cached;
-    }
+    tenantConfig = cached;
   } else {
     let timeoutId: NodeJS.Timeout | undefined;
 
@@ -508,14 +526,7 @@ export async function proxy(request: NextRequest) {
       setCachedTenantData(host, tenantBasicConfig);
       tenantConfig = tenantBasicConfig;
 
-      if (
-        tenantBasicConfig &&
-        tenantBasicConfig.enabledLocales.length &&
-        tenantBasicConfig.defaultLocale
-      ) {
-        locales = tenantBasicConfig.enabledLocales;
-        defaultLocale = tenantBasicConfig.defaultLocale;
-      } else {
+      if (!hasLocales(tenantBasicConfig)) {
         edgeLog('warn', 'tenant_basic_config_not_configured', {
           tenantBasicConfig,
           url: request.url,
@@ -531,11 +542,7 @@ export async function proxy(request: NextRequest) {
       // Serve the last good config (if any) and retry after a short pause
       const stale = getStaleTenantData(host);
       setCachedTenantData(host, stale, TENANT_DATA_FAILURE_RETRY_MS);
-      if (stale && stale.enabledLocales.length && stale.defaultLocale) {
-        locales = stale.enabledLocales;
-        defaultLocale = stale.defaultLocale;
-        tenantConfig = stale;
-      }
+      tenantConfig = stale;
       edgeLog('error', 'tenant_basic_config_fetch_failed', {
         ...(error instanceof TenantConfigFetchError
           ? { error: error.message, ...error.details }
@@ -556,6 +563,11 @@ export async function proxy(request: NextRequest) {
         clearTimeout(timeoutId);
       }
     }
+  }
+
+  if (hasLocales(tenantConfig)) {
+    locales = tenantConfig.enabledLocales;
+    defaultLocale = tenantConfig.defaultLocale;
   }
 
   if (!locales.includes(defaultLocale)) {

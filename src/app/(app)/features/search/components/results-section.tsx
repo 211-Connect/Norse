@@ -1,7 +1,6 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import qs from 'qs';
 import {
   type ReactNode,
   useCallback,
@@ -12,7 +11,6 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ArrowUp } from 'lucide-react';
 import { DirectoryPrintControl } from '@/app/(app)/shared/components/directory-print/directory-print-control';
 import { useDefaultDirectoryPdfDocument } from '@/app/(app)/shared/components/directory-print/use-default-directory-pdf-document';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
@@ -21,7 +19,6 @@ import { quickScrollTo } from '@/app/(app)/shared/lib/quick-scroll';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import { usePrintableDirectorySearchContext } from '@/app/(app)/shared/hooks/use-printable-directory-search-context';
 import { getPrintableDirectoryData } from '@/app/(app)/shared/serverActions/search/getPrintableDirectoryData';
-import { Button } from '@/app/(app)/shared/components/ui/button';
 import { ShareButton } from '@/app/(app)/shared/components/share-button';
 import {
   Alert,
@@ -31,6 +28,7 @@ import {
   queryAtom,
   queryLabelAtom,
   queryTypeAtom,
+  needLabelMemoryAtom,
 } from '@/app/(app)/shared/store/search';
 
 import { useEffectiveSearchParams } from '../context/fixed-search-context';
@@ -43,13 +41,25 @@ import { ResultTotal } from './result-total';
 import { LoadMoreResults } from './load-more-results';
 import { ResultsPagination } from './results-pagination';
 import { ResultsToolbarV2 } from './results-toolbar-v2';
+import { JumpToTop } from './jump-to-top';
+import {
+  PENDING_FOCUS_TARGET_STORAGE_KEY,
+  SEARCH_RESULTS_HEADING_ID,
+} from './filter/constants';
 import { SortSelect } from './sort-select';
+import { searchParamsToSave } from '@/app/(app)/shared/utils/printableDirectoryQueryParams';
 import { SaveQueryToDirectoryButton } from './save-query-to-directory-button';
+import { tabNamesOf } from '../v2/need-tier1-names';
 import { organizationFilterOf } from '../v2/v2-organization-line';
+import { pickedNeedNames } from '../v2/v2-contract';
 import { useV2Failure } from './v2-failure-context';
+import { SEARCH_CONTAINER_ID } from '@/app/(app)/shared/lib/constants';
 
-const SEARCH_RESULTS_HEADING_ID = 'search-results-heading';
-const PENDING_FOCUS_TARGET_STORAGE_KEY = 'pending-search-focus-target';
+const SIDEWAYS_LIST =
+  'lg:max-xl:pt-[calc(0.625rem+var(--header-shrink,0px))] lg:max-xl:[overflow-anchor:none]';
+
+const ROOM_FOR_JUMP_TO_TOP =
+  'md:has-[[data-testid=jump-to-top]]:[--jump-to-top-room:3.5rem]';
 
 export type AiAlertType = 'low_info' | 'low_confidence' | 'general';
 
@@ -77,32 +87,6 @@ const getAiAlertMessageKey = (aiSearchAlert?: string): string | undefined => {
   return undefined;
 };
 
-const toSingleString = (value: unknown): string | undefined => {
-  if (typeof value === 'string') {
-    return value;
-  }
-
-  if (Array.isArray(value) && typeof value[0] === 'string') {
-    return value[0];
-  }
-
-  return undefined;
-};
-
-const parseDistanceParam = (value?: string): number | undefined => {
-  if (!value) {
-    return undefined;
-  }
-
-  const parsed = Number(value);
-
-  if (!Number.isInteger(parsed) || parsed < 0) {
-    return undefined;
-  }
-
-  return parsed;
-};
-
 export function ResultsSection({
   cardLayout,
   aiSearchAlert,
@@ -110,10 +94,12 @@ export function ResultsSection({
   header,
   footer,
 }: ResultsSectionProps) {
-  const { t } = useTranslation('page-search');
+  const { t, i18n } = useTranslation('page-search');
   const appConfig = useAppConfig();
   const v2 = appConfig.featureFlags.enableV2Api;
   const wide = useBreakpoint(768);
+  const desktop = useBreakpoint(1280);
+  const tablet = wide && !desktop;
   // On a landing page, the page's own search is not in the query string.
   const searchParams = useEffectiveSearchParams();
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -129,7 +115,12 @@ export function ResultsSection({
   const query = useAtomValue(queryAtom);
   const queryLabel = useAtomValue(queryLabelAtom);
   const queryType = useAtomValue(queryTypeAtom);
-  const shareTitle = queryLabel || query || t('no_query');
+  const needLabels = useAtomValue(needLabelMemoryAtom);
+  const needTitle = pickedNeedNames(
+    searchParams?.get('needs') ?? null,
+    tabNamesOf(new Map(Object.entries(needLabels)), undefined, i18n.language),
+  );
+  const shareTitle = queryLabel || query || needTitle || t('no_query');
   const shareBody = t('share_body', { count: totalResults, title: shareTitle });
   const printableListName = shareTitle;
   const aiAlertMessageKey = getAiAlertMessageKey(aiSearchAlert);
@@ -138,40 +129,13 @@ export function ResultsSection({
     isLoading: isDirectoryContextLoading,
     dismiss: dismissDirectoryContext,
   } = usePrintableDirectorySearchContext();
-  const serializedQueryParams = useMemo(() => {
-    const parsedParams = qs.parse(searchParams?.toString() ?? '');
-    const parsedDistance = parseDistanceParam(
-      toSingleString(parsedParams.distance),
-    );
-    const parsedFilters =
-      parsedParams.filters &&
-      typeof parsedParams.filters === 'object' &&
-      !Array.isArray(parsedParams.filters)
-        ? (parsedParams.filters as Record<string, unknown>)
-        : undefined;
-
-    // The search's label is saved as the source's title, not as a param.
-    // The save dialog sanitizes these (`toQuerySourceParams()`).
-    const nextParams: Record<string, unknown> = {
-      query: toSingleString(parsedParams.query) || query,
-      query_type: toSingleString(parsedParams.query_type) || queryType,
-      organization_id: toSingleString(parsedParams.organization_id),
-      coords: toSingleString(parsedParams.coords),
-      location: toSingleString(parsedParams.location),
-      region: toSingleString(parsedParams.region),
-      town: toSingleString(parsedParams.town),
-    };
-
-    if (parsedDistance !== undefined) {
-      nextParams.distance = parsedDistance;
-    }
-
-    if (parsedFilters) {
-      nextParams.filters = parsedFilters;
-    }
-
-    return nextParams;
-  }, [searchParams, query, queryType]);
+  // The search's label is saved as the source's title, not as a param.
+  // The save dialog sanitizes these (`toQuerySourceParams()`).
+  const serializedQueryParams = useMemo(
+    () =>
+      searchParamsToSave(searchParams?.toString() ?? '', { query, queryType }),
+    [searchParams, query, queryType],
+  );
 
   const showSort = queryType !== 'hybrid';
 
@@ -185,7 +149,7 @@ export function ResultsSection({
       const inner = section.scrollHeight > section.clientHeight;
       const scrolled = inner ? section.scrollTop : window.scrollY;
       const screen = inner ? section.clientHeight : window.innerHeight;
-      setScrolledPastScreen(scrolled > screen);
+      setScrolledPastScreen(scrolled > (tablet ? 0 : screen));
     };
 
     update();
@@ -195,7 +159,7 @@ export function ResultsSection({
       window.removeEventListener('scroll', update);
       section.removeEventListener('scroll', update);
     };
-  }, [v2, results]);
+  }, [v2, results, tablet]);
 
   const jumpToTop = useCallback(() => {
     const section = sectionRef.current;
@@ -270,10 +234,11 @@ export function ResultsSection({
   return (
     <section
       ref={sectionRef}
-      id="search-container"
+      id={SEARCH_CONTAINER_ID}
       aria-labelledby={SEARCH_RESULTS_HEADING_ID}
       className={cn(
         'bg-muted/40 relative flex w-full flex-col gap-3 overflow-y-auto p-2.5 lg:max-w-100 xl:max-w-137.5 print:bg-transparent',
+        v2 && cn(SIDEWAYS_LIST, ROOM_FOR_JUMP_TO_TOP),
         v2 &&
           'md:max-lg:overflow-visible lg:scroll-visible lg:h-full lg:min-h-0 lg:overscroll-contain',
         className,
@@ -285,7 +250,7 @@ export function ResultsSection({
         className="sr-only"
         tabIndex={-1}
       >
-        Search Results
+        {t('results_heading', 'Search Results')}
       </h2>
       {header}
       <div className="contents print:hidden">
@@ -318,16 +283,7 @@ export function ResultsSection({
         {v2 && !failed && <LoadMoreResults />}
       </div>
       {v2 && !failed && resultsCount > 0 && scrolledPastScreen && (
-        <Button
-          type="button"
-          className="fixed right-4 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-30 h-11 shrink-0 gap-2 rounded-full px-6 shadow-md hover:shadow-md md:bottom-4 lg:sticky lg:right-auto lg:bottom-3 lg:self-center print:hidden"
-          onClick={jumpToTop}
-          data-testid="jump-to-top"
-          aria-label={t('jump_to_top', 'Jump to top')}
-        >
-          <ArrowUp className="size-5" aria-hidden="true" />
-          {t('jump_to_top', 'Jump to top')}
-        </Button>
+        <JumpToTop onClick={jumpToTop} />
       )}
       {footer}
     </section>

@@ -10,6 +10,7 @@ import '@/app/(app)/shared/styles/map.css';
 import { AppConfig } from '@/types/appConfig';
 import { getContrastColor } from '@/utils';
 
+import { EarlySearchScript } from '../shared/components/early-search-script';
 import { GoogleTagManagerNoscript } from '../shared/components/google-tag-manager-noscript';
 import { GoogleTagManagerScript } from '../shared/components/google-tag-manager-script';
 import { Providers } from '../shared/components/providers';
@@ -152,6 +153,9 @@ export default async function RootLayout({
           containerId={appConfig.gtmContainerId}
           nonce={nonce}
         />
+        {appConfig.featureFlags.enableV2Api && (
+          <EarlySearchScript nonce={nonce} />
+        )}
       </head>
       <body
         className={cn('font-sans antialiased', fontSans.variable)}

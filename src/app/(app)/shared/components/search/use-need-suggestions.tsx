@@ -1,10 +1,11 @@
 'use client';
 
-import { activeSuggestionIndex } from '@/app/(app)/features/search/v2/guide-rules';
 import {
+  CSSProperties,
   ReactNode,
   KeyboardEvent,
   useCallback,
+  useEffect,
   useMemo,
   useState,
 } from 'react';
@@ -14,6 +15,12 @@ import { useBreakpoint } from '../../hooks/use-breakpoint';
 import { AutocompleteOption } from '../ui/autocomplete';
 import { AutocompleteListbox } from '../ui/autocomplete/autocomplete-listbox';
 import { groupAutocompleteOptions } from '../ui/autocomplete/group-options';
+import { highlightedIndex } from '../ui/autocomplete/highlighted-index';
+import {
+  belowListMaxHeight,
+  LIST_EDGE_RESERVE_PX,
+} from '../ui/autocomplete/placement';
+import { IndexedAutocompleteOption } from '../ui/autocomplete/types';
 import { SUGGESTION_MAX_WORDS, suggestionsForTyped } from './need-suggestions';
 import { useSearchBarOptions } from './search-bar';
 
@@ -92,13 +99,19 @@ export function useNeedSuggestions({
   const [dismissedFor, setDismissedFor] = useState<string | null>(null);
   const dismissed = dismissedFor === value;
   if (dismissedFor !== null && !dismissed) setDismissedFor(null);
-  const [active, setActive] = useState(-1);
+  const [highlight, setHighlight] = useState<{
+    value: string;
+    option: IndexedAutocompleteOption;
+  } | null>(null);
   const listOpen = mounted && flatOptions.length > 0 && !dismissed;
-  const activeIndex = activeSuggestionIndex({
-    listOpen,
-    active,
-    count: flatOptions.length,
-  });
+  const activeIndex =
+    listOpen && highlight?.value === value
+      ? highlightedIndex(flatOptions, highlight.option)
+      : -1;
+  const setActive = (index: number) =>
+    setHighlight(
+      flatOptions[index] ? { value, option: flatOptions[index] } : null,
+    );
   const listId = `${inputId}-suggestions`;
   const optionId = (index: number) => `${listId}-option-${index}`;
   const pick = (option: AutocompleteOption) => {
@@ -150,6 +163,25 @@ export function useNeedSuggestions({
     !dismissed &&
     (flatOptions.length > 0 || (!busy && isLoading && value.trim()));
 
+  const [listBox, setListBox] = useState<HTMLDivElement | null>(null);
+  const [listMaxHeight, setListMaxHeight] = useState<number>();
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!listBox || !viewport) return;
+    const measure = () =>
+      setListMaxHeight(
+        belowListMaxHeight(
+          viewport.height,
+          listBox.getBoundingClientRect().top,
+          LIST_EDGE_RESERVE_PX,
+          Number.POSITIVE_INFINITY,
+        ),
+      );
+    measure();
+    viewport.addEventListener('resize', measure);
+    return () => viewport.removeEventListener('resize', measure);
+  }, [listBox]);
+
   const list: ReactNode = (
     <>
       <p className="sr-only" role="status">
@@ -158,7 +190,15 @@ export function useNeedSuggestions({
           : ''}
       </p>
       {showsList && (
-        <div data-testid="search-need-suggestions">
+        <div
+          ref={setListBox}
+          style={
+            listMaxHeight
+              ? ({ '--list-room': `${listMaxHeight}px` } as CSSProperties)
+              : undefined
+          }
+          data-testid="search-need-suggestions"
+        >
           <AutocompleteListbox
             id={listId}
             ref={null}
@@ -168,7 +208,8 @@ export function useNeedSuggestions({
             optionId={optionId}
             loading={isLoading}
             loadingLabel={t('autocomplete.loading')}
-            className="mt-1 max-h-72"
+            className="mt-1 max-h-[var(--list-room,18rem)]"
+            compact
             onListPointerDown={() => undefined}
             onListMouseLeave={() => setActive(-1)}
             onOptionMouseDown={(event, option) => {

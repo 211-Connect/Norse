@@ -310,7 +310,22 @@
       "include_search_location_label": "په دې پوښتنه کې د لټون اوسنی ځای شامل کړئ",
       "preview_label": "دا به څنګه خوندي شي",
       "location_conflict_warning": "دا ځای د ډایرکټرۍ د ډیفالټ موقعیت څخه توپیر لري او دا به له سره تنظیم کړي",
-      "add_to_section_description": "دا لټون به د “{{section}}” د “{{directory}}” برخې ته اضافه شي."
+      "add_to_section_description": "دا لټون به د “{{section}}” د “{{directory}}” برخې ته اضافه شي.",
+      "params": {
+        "query": "د لټون کلمې",
+        "query_type": "د لټون ډول",
+        "taxonomy": "د کټګورۍ کوډونه",
+        "organization_id": "سازمان",
+        "age": "عمر",
+        "filters": "فلټرونه",
+        "coords": "مختصات",
+        "region": "سیمه",
+        "distance": "واټن (میله)",
+        "location": "ځای",
+        "town": "د ښار سمون",
+        "topic": "موضوع",
+        "needs": "اړتیاوې"
+      }
     },
     "save_list": {
       "open": "لیست د چاپ وړ ډایرکټرۍ کې خوندي کړئ",

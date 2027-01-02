@@ -7,31 +7,14 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/app/(app)/shared/components/ui/button';
 import { cn } from '@/app/(app)/shared/lib/utils';
 import {
-  DEFAULT_HOTLINES,
+  ROLE_HOTLINES,
   hotlineHelp,
   translatedHotline,
 } from '@/utils/emergency-hotlines';
 
-import type { Answer, Question } from '../v2/question-types';
 import { trackEmergencyShown } from '../v2/v2-analytics';
 import type { V2Hotline } from '../v2/v2-contract';
 import { DialButton } from './dial-button';
-
-export type EmergencyAnswerTone = 'danger' | 'safe';
-
-export function emergencyAnswerTone(answer: Answer): EmergencyAnswerTone {
-  return answer.value === 'U-1' || answer.value === 'U-2' ? 'safe' : 'danger';
-}
-
-export function emergencyAnswerClass(
-  tone: EmergencyAnswerTone,
-  soft: boolean,
-): string {
-  if (tone === 'safe') {
-    return 'border-gray-500 bg-gray-100 text-gray-900 hover:bg-gray-200';
-  }
-  return soft ? 'border-primary text-primary' : 'border-red-700 text-red-700';
-}
 
 export const callLabel = (
   t: (key: string, fallback: string, values: Record<string, string>) => string,
@@ -109,159 +92,83 @@ export type EmergencyPrompt = {
   }[];
 };
 
+const PROMPT_HEADING_ID = 'emergency-question';
+
 export function EmergencyBox({
-  question,
-  hotlines,
   soft = false,
   slim = false,
-  busy = false,
-  onAnswer,
-  onSkip,
-  headingId = 'emergency-question',
   prompt,
 }: {
-  question?: Question;
-  hotlines?: V2Hotline[];
   soft?: boolean;
   slim?: boolean;
-  busy?: boolean;
-  onAnswer?: (answer: Answer) => void;
-  onSkip?: () => void;
-  headingId?: string;
-  prompt?: EmergencyPrompt;
+  prompt: EmergencyPrompt;
 }) {
   const { t } = useTranslation('common');
   const tracked = useRef(false);
   useEffect(() => {
     if (tracked.current) return;
     tracked.current = true;
-    trackEmergencyShown(prompt ? 'prompt' : 'box', soft);
-  }, [question?.id]);
-  if (prompt) {
-    return (
-      <section
-        aria-label={t('v2_emergency_help', 'Emergency help')}
-        className={cn(
-          'flex rounded-lg border-[1.5px] border-[#d98c8c] bg-white px-2',
-          slim
-            ? 'items-center gap-2 py-1'
-            : 'flex-col gap-2 py-3 md:gap-3 md:p-4',
-        )}
-        data-testid="crisis-prompt"
-        role="status"
-      >
-        <h2
-          id={headingId}
-          tabIndex={-1}
-          className={cn(
-            'font-semibold outline-none',
-            slim ? 'mr-auto text-sm' : 'text-lg',
-          )}
-        >
-          {prompt.title}
-        </h2>
-        <div
-          role="group"
-          aria-labelledby={headingId}
-          className={cn(slim ? 'flex gap-2' : 'grid grid-cols-2 gap-2')}
-        >
-          {prompt.actions.map((action) => (
-            <form
-              key={action.testId}
-              method="get"
-              className="contents"
-              onSubmit={(event) => {
-                event.preventDefault();
-                action.onClick();
-              }}
-            >
-              {[...action.params].map(([name, value], index) => (
-                <input
-                  key={`${name}-${index}`}
-                  type="hidden"
-                  name={name}
-                  value={value}
-                />
-              ))}
-              <Button
-                variant="outline"
-                type="submit"
-                className={cn(
-                  'h-auto min-w-0 rounded-md border-0 bg-gray-100 px-3 py-2 text-base whitespace-normal shadow-none hover:bg-gray-200',
-                  slim ? 'min-h-11' : 'min-h-12',
-                )}
-                data-testid={action.testId}
-              >
-                {action.label}
-              </Button>
-            </form>
-          ))}
-        </div>
-      </section>
-    );
-  }
+    trackEmergencyShown('prompt', soft);
+  }, []);
   return (
     <section
       aria-label={t('v2_emergency_help', 'Emergency help')}
       className={cn(
-        'flex flex-col gap-2 rounded-lg border p-3 md:gap-3 md:p-4',
-        soft ? 'border-primary/30 bg-primary/10' : 'border-red-700 bg-red-50',
+        'flex rounded-lg border-[1.5px] border-[#d98c8c] bg-white px-2',
+        slim
+          ? 'items-center gap-2 py-1'
+          : 'flex-col gap-2 py-3 md:gap-3 md:p-4',
       )}
-      data-testid="search-emergency"
-      data-soft={soft}
-      role={soft ? 'status' : 'alert'}
+      data-testid="crisis-prompt"
+      role="status"
     >
-      {question && (
-        <h2
-          id={headingId}
-          tabIndex={-1}
-          className={cn(
-            'text-base font-semibold outline-none md:text-xl',
-            soft ? 'text-primary' : 'text-red-700',
-          )}
-        >
-          {question.text}
-        </h2>
-      )}
-      <HotlineNumbers hotlines={hotlines} soft={soft} />
-      {question && (question.answers.length > 0 || onSkip) && (
-        <div
-          role="group"
-          aria-labelledby={headingId}
-          className="grid grid-cols-2 gap-2 md:flex md:flex-wrap"
-        >
-          {question.answers.map((option) => (
+      <h2
+        id={PROMPT_HEADING_ID}
+        tabIndex={-1}
+        className={cn(
+          'font-semibold outline-none',
+          slim ? 'mr-auto text-sm' : 'text-lg',
+        )}
+      >
+        {prompt.title}
+      </h2>
+      <div
+        role="group"
+        aria-labelledby={PROMPT_HEADING_ID}
+        className={cn(slim ? 'flex gap-2' : 'grid grid-cols-2 gap-2')}
+      >
+        {prompt.actions.map((action) => (
+          <form
+            key={action.testId}
+            method="get"
+            className="contents"
+            onSubmit={(event) => {
+              event.preventDefault();
+              action.onClick();
+            }}
+          >
+            {[...action.params].map(([name, value], index) => (
+              <input
+                key={`${name}-${index}`}
+                type="hidden"
+                name={name}
+                value={value}
+              />
+            ))}
             <Button
               variant="outline"
-              key={option.label}
-              type="button"
+              type="submit"
               className={cn(
-                'h-auto min-h-11 min-w-0 justify-start rounded-lg bg-white px-3 py-2 text-left text-sm whitespace-normal',
-                emergencyAnswerClass(emergencyAnswerTone(option), soft),
+                'h-auto min-w-0 rounded-md border-0 bg-gray-100 px-3 py-2 text-base whitespace-normal shadow-none hover:bg-gray-200',
+                slim ? 'min-h-11' : 'min-h-12',
               )}
-              disabled={busy}
-              onClick={() => onAnswer?.(option)}
+              data-testid={action.testId}
             >
-              {option.label}
+              {action.label}
             </Button>
-          ))}
-          {onSkip && (
-            <Button
-              variant="link"
-              type="button"
-              className={cn(
-                'col-span-2 h-auto min-h-11 justify-self-start px-1 text-left text-sm whitespace-normal underline',
-                soft ? 'text-primary' : 'text-red-700',
-              )}
-              data-testid="emergency-skip"
-              disabled={busy}
-              onClick={onSkip}
-            >
-              {t('v2_skip_to_results', 'Skip to results')}
-            </Button>
-          )}
-        </div>
-      )}
+          </form>
+        ))}
+      </div>
     </section>
   );
 }
@@ -292,7 +199,7 @@ export function CrisisCard({
     shownIds.current.add(questionId);
     trackEmergencyShown('card', false);
   }, [questionId]);
-  const [emergency, crisis] = DEFAULT_HOTLINES;
+  const { emergency, crisis } = ROLE_HOTLINES;
   return (
     <section
       aria-label={t('v2_emergency_help', 'Emergency help')}
@@ -326,7 +233,7 @@ export function CrisisCard({
           <ShortLabel line={crisis} />
         </DialButton>
         <a
-          href="sms:988"
+          href={`sms:${crisis.number}`}
           data-testid="crisis-text-988"
           className={cn(
             CRISIS_BUTTON,

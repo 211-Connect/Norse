@@ -26,7 +26,7 @@ import {
 import { AutocompleteListbox } from './autocomplete-listbox';
 import {
   belowListMaxHeight,
-  LIST_IN_SCROLLER_RESERVE_PX,
+  LIST_EDGE_RESERVE_PX,
   listMiddlewareNames,
   MIN_LIST_SPACE_PX,
 } from './placement';
@@ -175,7 +175,7 @@ export function Autocomplete({
           : belowListMaxHeight(
               Math.min(visible, scrollBottom),
               inputBottom,
-              LIST_IN_SCROLLER_RESERVE_PX,
+              LIST_EDGE_RESERVE_PX,
             ),
       );
     };

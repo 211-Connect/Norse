@@ -310,7 +310,22 @@
       "include_search_location_label": "Inclua a localização de pesquisa atual nesta consulta.",
       "preview_label": "É assim que será salvo.",
       "location_conflict_warning": "Esta localização é diferente da localização padrão do diretório e irá substituí-la.",
-      "add_to_section_description": "Esta pesquisa será adicionada à seção “{{section}}” de “{{directory}}”."
+      "add_to_section_description": "Esta pesquisa será adicionada à seção “{{section}}” de “{{directory}}”.",
+      "params": {
+        "query": "Termos de pesquisa",
+        "query_type": "Tipo de pesquisa",
+        "taxonomy": "Códigos de categoria",
+        "organization_id": "Organização",
+        "age": "Idade",
+        "filters": "Filtros",
+        "coords": "Coordenadas",
+        "region": "Área",
+        "distance": "Distância (milhas)",
+        "location": "Localização",
+        "town": "Correspondência de cidade",
+        "topic": "Tema",
+        "needs": "Necessidades"
+      }
     },
     "save_list": {
       "open": "Salvar lista em diretório imprimível",

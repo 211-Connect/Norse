@@ -3,13 +3,16 @@
   "organization_only": "Show only results for {{organization}}",
   "organization_showing": "Showing only results from {{organization}}.",
   "organization_all": "Show all results",
+  "typed_address_searching": "We're searching near {{place}}.",
+  "typed_address_searching_short": "Searching near {{place}}.",
   "typed_town_searching": "We're searching in {{place}}.",
   "typed_town_searching_short": "Searching in {{place}}.",
   "typed_town_confirm": "Yes, that's right",
   "typed_town_yes_short": "Yes",
   "typed_town_use": "Use {{place}}",
   "typed_town_undo": "Do not use this place",
-  "typed_town_offer": "Did you mean",
+  "typed_town_search_instead": "Search {{place}} instead",
+  "typed_town_offer": "Did you mean <towns/>?",
   "spelling_corrected": "Showing results for {{query}}",
   "spelling_search_typed": "Search instead for {{query}}",
   "learn_more": "Learn More",
@@ -66,7 +69,8 @@
       "distance": "Nearest First",
       "name": "Alphabetical by service name",
       "organization": "Alphabetical by provider name"
-    }
+    },
+    "button": "Sort"
   },
   "ai_broadened_results_alert": "We showed broader results because your request may need more detail. You can refine using topics or suggestions.",
   "ai_broadened_results_alert_low_info": "We showed broader results because your search may need more detail. You can refine using topics or suggestions.",
@@ -93,5 +97,6 @@
   "need_tabs_all": "All results",
   "need_tabs_best": "Best",
   "end_of_best": "End of Best: {{formatted}} services.",
-  "show_all_count": "Show all {{formatted}}"
+  "show_all_count": "Show all {{formatted}}",
+  "results_heading": "Search Results"
 }

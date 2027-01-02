@@ -312,3 +312,182 @@ test.describe('Favorites Feature (Anonymous Local List)', () => {
     }
   });
 });
+
+for (const width of [390, 1280]) {
+  test.describe(`Saved heart at ${width}px`, () => {
+    test.use({ viewport: { width, height: 900 } });
+
+    test('says that the resource is saved', async ({ page }) => {
+      await goHome(page);
+      await resetLocalFavoritesStorage(page);
+      await searchAndGetFirstResult(page, {
+        query: 'food',
+        query_label: 'food',
+        query_type: 'text',
+      });
+      const heart = page.getByTestId('favorite-btn').first();
+      await expect(heart).toHaveAccessibleName(/^Favorite /);
+      await expect(heart).not.toHaveAttribute('aria-pressed');
+
+      await heart.click();
+      await expect(heart).toHaveAccessibleName(/^Remove from list /);
+      await expect(heart).not.toHaveAttribute('aria-pressed');
+
+      await heart.click();
+      await expect(heart).toHaveAccessibleName(/^Favorite /);
+    });
+  });
+}
+
+const STORAGE_KEY = 'local-favorites';
+const SENT_IDS = ['e2e-saved-1', 'e2e-saved-2'];
+const ADDED_DURING_SYNC = 'e2e-saved-3';
+
+async function holdFirstSync(page: Page) {
+  const sent: string[][] = [];
+  let answerFirstSync = () => {};
+  const firstSyncAnswered = new Promise<void>((resolve) => {
+    answerFirstSync = resolve;
+  });
+
+  await page.context().route('**/*', async (route) => {
+    const request = route.request();
+    const body = request.postData() ?? '';
+    if (!request.headers()['next-action'] || !body.includes('e2e-saved-')) {
+      return route.fallback();
+    }
+    const args = JSON.parse(body);
+    const isSync = args.length === 2;
+    if (!isSync) {
+      return route.fallback();
+    }
+    sent.push(args[0]);
+    if (sent.length === 1) await firstSyncAnswered;
+    await route.fulfill({
+      contentType: 'text/x-component',
+      body: '0:{"a":"$@1","f":"","b":"development"}\n1:"exists"\n',
+    });
+  });
+  await page.context().route('**/api/auth/session', (route) =>
+    route.fulfill({
+      json: {
+        user: { name: 'E2E' },
+        expires: new Date(Date.now() + 3_600_000).toISOString(),
+      },
+    }),
+  );
+
+  return { sent, answerFirstSync: () => answerFirstSync() };
+}
+
+async function signInFromAnotherTab(page: Page) {
+  const otherTab = await page.context().newPage();
+  await otherTab.goto(page.url());
+  const store = (key: string, value: unknown) =>
+    otherTab.evaluate(
+      ([k, v]) => window.localStorage.setItem(k, v),
+      [key, JSON.stringify(value)],
+    );
+
+  await store(STORAGE_KEY, SENT_IDS);
+  await store('nextauth.message', {
+    event: 'session',
+    data: { trigger: 'getSession' },
+  });
+
+  return { otherTab, store };
+}
+
+function storedFavorites(page: Page) {
+  return page.evaluate(
+    (key) => JSON.parse(window.localStorage.getItem(key) ?? '[]'),
+    STORAGE_KEY,
+  );
+}
+
+test.describe('Favorites sync after sign-in', () => {
+  test('keeps a favorite added during the sync and sends it once, in the next sync', async ({
+    page,
+  }) => {
+    const { sent, answerFirstSync } = await holdFirstSync(page);
+    await goHome(page);
+    const { store } = await signInFromAnotherTab(page);
+    await expect
+      .poll(() => sent.length, { timeout: ASYNC_UI_TIMEOUT_MS })
+      .toBe(1);
+
+    await store(STORAGE_KEY, [...SENT_IDS, ADDED_DURING_SYNC]);
+    answerFirstSync();
+
+    await expect
+      .poll(() => storedFavorites(page), { timeout: ASYNC_UI_TIMEOUT_MS })
+      .toEqual([]);
+    expect(sent).toEqual([SENT_IDS, [ADDED_DURING_SYNC]]);
+  });
+
+  test('sends the saved favorites once when the person changes page during the sync', async ({
+    page,
+  }) => {
+    const { sent, answerFirstSync } = await holdFirstSync(page);
+    await goHome(page);
+    await page.goto(`${page.url().replace(/\/$/, '')}/favorites/local`);
+    await signInFromAnotherTab(page);
+    await expect
+      .poll(() => sent.length, { timeout: ASYNC_UI_TIMEOUT_MS })
+      .toBe(1);
+
+    await page.getByTestId('back-to-home').click();
+    await expect(page.getByTestId('back-to-home')).toHaveCount(0);
+    answerFirstSync();
+
+    await expect
+      .poll(() => storedFavorites(page), { timeout: ASYNC_UI_TIMEOUT_MS })
+      .toEqual([]);
+    expect(sent).toEqual([SENT_IDS]);
+  });
+
+  test('sends the saved favorites once when two signed-in tabs sync at the same time', async ({
+    page,
+  }) => {
+    const { sent, answerFirstSync } = await holdFirstSync(page);
+    await goHome(page);
+    const { otherTab } = await signInFromAnotherTab(page);
+    await expect
+      .poll(() => sent.length, { timeout: ASYNC_UI_TIMEOUT_MS })
+      .toBe(1);
+
+    await page.evaluate(() =>
+      window.localStorage.setItem(
+        'nextauth.message',
+        JSON.stringify({
+          event: 'session',
+          data: { trigger: 'getSession' },
+          timestamp: Date.now(),
+        }),
+      ),
+    );
+    await expect
+      .poll(
+        () =>
+          otherTab.evaluate(
+            async () => (await navigator.locks.query()).pending?.length,
+          ),
+        { timeout: ASYNC_UI_TIMEOUT_MS },
+      )
+      .toBeGreaterThan(0);
+    answerFirstSync();
+
+    await expect
+      .poll(
+        () =>
+          otherTab.evaluate(async () => {
+            const { held, pending } = await navigator.locks.query();
+            return (held?.length ?? 0) + (pending?.length ?? 0);
+          }),
+        { timeout: ASYNC_UI_TIMEOUT_MS },
+      )
+      .toBe(0);
+    expect(await storedFavorites(page)).toEqual([]);
+    expect(sent).toEqual([SENT_IDS]);
+  });
+});

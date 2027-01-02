@@ -25,15 +25,17 @@ test('refine Continue sits above the phone bottom bar', () => {
   const classes = footer.slice(0, footer.indexOf('data-testid'));
   assert.match(
     classes,
-    /bottom-\[calc\(max\(1rem,env\(safe-area-inset-bottom\)\)\+4\.5rem\)\]/,
+    /bottom-\[calc\(max\(1rem,env\(safe-area-inset-bottom\)\)\+4\.5rem\+var\(--jump-to-top-room,0px\)\)\]/,
   );
-  assert.match(classes, /md:bottom-0/);
+  assert.match(classes, /lg:bottom-\[var\(--jump-to-top-room,0px\)\]/);
 });
 
-test('a v2 card with its own distance line hides the address distance', () => {
+test('a v2 card shows its distance with the address in More info', () => {
   const renderer = read('search/components/card-layout-renderer.tsx');
-  assert.match(renderer, /distance=\{distanceFor\(item\.componentId\)\}/);
-  assert.match(renderer, /\? undefined\s*: distance;/);
+  assert.match(
+    renderer,
+    /<CardDetails\s+result=\{result\}\s+distance=\{distance\}/,
+  );
   const card = read('search/components/search-card-components/address.tsx');
   assert.match(card, /searchDistance=\{distance\}/);
   const address = read('resource/components/resource-components/address.tsx');

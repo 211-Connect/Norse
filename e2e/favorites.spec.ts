@@ -4,6 +4,9 @@ import { existsSync } from 'node:fs';
 import {
   addFirstResultToList,
   closeFavoritesDialog,
+  waitForFavoritesDialogReady,
+  filterFavoritesDialogLists,
+  createFavoriteList,
   closeShareDialog,
   deleteFavoriteList,
   dialogHasButton,
@@ -712,4 +715,48 @@ test.describe('Favorites Feature (Authenticated)', () => {
       await context.close();
     }
   });
+
+  for (const width of [390, 1280]) {
+    test(`should show page 1 of a new list search in the dialog at ${width}px`, async ({
+      page,
+    }) => {
+      const pageListNames = Array.from(
+        { length: 6 },
+        (_, index) => `E2E Page List ${width} ${index} ${runId}`,
+      );
+      try {
+        await goToFavorites(page);
+        for (const name of pageListNames) {
+          await createFavoriteList(page, name);
+        }
+
+        await page.setViewportSize({ width, height: 900 });
+        await goHome(page);
+        await searchAndGetFirstResult(page, {
+          query: 'food',
+          query_label: 'food',
+          query_type: 'text',
+        });
+        await page.getByTestId('favorite-btn').first().click();
+        await waitForFavoritesDialogReady(page);
+        const dialog = page.getByRole('dialog', { name: /manage favorites/i });
+        await dialog
+          .getByRole('navigation')
+          .getByText('2', { exact: true })
+          .click();
+        await waitForFavoritesDialogReady(page);
+
+        await filterFavoritesDialogLists(page, pageListNames[0]);
+        await closeFavoritesDialog(page);
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await goHome(page);
+        await goToFavorites(page);
+        for (const name of pageListNames) {
+          await deleteFavoriteList(page, name);
+          await expect(favoriteListCardByExactName(page, name)).toHaveCount(0);
+        }
+      }
+    });
+  }
 });

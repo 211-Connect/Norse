@@ -1,6 +1,7 @@
 import { TypedLocale } from 'payload';
 
 import { withOptionalCustomBasePath } from '@/app/(app)/shared/lib/utils';
+import { searchSettingsFrom } from '@/app/(app)/shared/utils/searchSettingsFrom';
 import { findResourceDirectoryByTenantId } from '@/payload/collections/ResourceDirectories/actions';
 import { Tenant } from '@/payload/payload-types';
 import { SearchConfig } from '@/types/search-config';
@@ -43,19 +44,18 @@ export async function buildSearchConfig(
       ),
     ) ?? [];
 
+  const { radiusOptions, defaultRadius, searchEngine, resultsLimit } =
+    searchSettingsFrom(resourceDirectory.search.searchSettings);
+
   const config: SearchConfig = {
     primaryColor: resourceDirectory.brand.theme.primaryColor,
     borderRadius: resourceDirectory.brand.theme.borderRadius,
     domain,
     texts: resourceDirectory.search.texts,
-    resultsLimit: resourceDirectory.search.searchSettings.resultsLimit,
-    radiusSelectValues:
-      resourceDirectory.search.searchSettings.radiusSelectValues?.map(
-        (r) => r.value,
-      ) ?? [],
-    defaultRadius: resourceDirectory.search.searchSettings.defaultRadius ?? 10,
-    searchEngine:
-      resourceDirectory.search.searchSettings.searchEngine ?? 'classic',
+    resultsLimit,
+    radiusSelectValues: radiusOptions.map((r) => r.value),
+    defaultRadius,
+    searchEngine,
     suggestions: resourceDirectory.suggestions,
     subtopics,
   };

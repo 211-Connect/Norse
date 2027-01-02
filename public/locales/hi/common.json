@@ -310,7 +310,22 @@
       "include_search_location_label": "इस क्वेरी में वर्तमान खोज स्थान शामिल करें",
       "preview_label": "इस तरह इसे बचाया जाएगा",
       "location_conflict_warning": "यह स्थान डायरेक्टरी के डिफ़ॉल्ट स्थान से भिन्न है और उसे ओवरराइड कर देगा।",
-      "add_to_section_description": "यह खोज “{{section}}” के “{{directory}}” अनुभाग में जोड़ी जाएगी।"
+      "add_to_section_description": "यह खोज “{{section}}” के “{{directory}}” अनुभाग में जोड़ी जाएगी।",
+      "params": {
+        "query": "खोज शब्द",
+        "query_type": "खोज का प्रकार",
+        "taxonomy": "श्रेणी कोड",
+        "organization_id": "संगठन",
+        "age": "आयु",
+        "filters": "फ़िल्टर",
+        "coords": "निर्देशांक",
+        "region": "क्षेत्र",
+        "distance": "दूरी (मील)",
+        "location": "स्थान",
+        "town": "शहर मिलान",
+        "topic": "विषय",
+        "needs": "ज़रूरतें"
+      }
     },
     "save_list": {
       "open": "सूची को प्रिंट करने योग्य निर्देशिका में सहेजें",

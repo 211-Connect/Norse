@@ -1,5 +1,7 @@
 import type { ArcjetDecision } from '@arcjet/next';
 
+import { crawlersOf } from '@/lib/bot-policy/crawlers';
+
 import type { ArcjetRequestContext } from './request';
 import { NO_USER_AGENT_FILTER } from './rules';
 import type { ArcjetRequestLike } from './types';
@@ -114,9 +116,7 @@ export interface CodeRuleInput {
 function hasNamedBot(decision: ArcjetDecision): boolean {
   for (const result of decision.results) {
     if (!result.reason.isBot()) continue;
-    if (result.reason.allowed.some((bot) => bot !== 'ARCJET_SIGNALS')) {
-      return true;
-    }
+    if (crawlersOf(result.reason.allowed).length) return true;
   }
   return false;
 }

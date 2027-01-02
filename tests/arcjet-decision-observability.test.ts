@@ -450,10 +450,10 @@ describe('decision sampling', () => {
       on = d.record('h');
     }
     assert.equal(on, true);
-    assert.deepEqual(d.activeHosts(), ['h']);
+    assert.deepEqual(d.knownHosts(), [{ host: 'h', active: true }]);
     // It lasts 5 minutes after the last minute that met it.
     t += config.burstDurationMs + 1;
-    assert.equal(d.isBurst('h'), false);
+    assert.deepEqual(d.knownHosts(), [{ host: 'h', active: false }]);
   });
 
   test('warm-up: normal traffic on a fresh instance is not a burst', () => {
@@ -472,7 +472,7 @@ describe('decision sampling', () => {
       t = BURST_WARMUP_MINUTES * 60_000 + i * 1_000;
       d.record('h');
     }
-    assert.equal(d.isBurst('h'), false);
+    assert.deepEqual(d.knownHosts(), [{ host: 'h', active: false }]);
   });
 
   test('warm-up: a large flood right after a restart is a burst', () => {
@@ -502,7 +502,7 @@ describe('decision sampling', () => {
     }
     // Flagged during warm-up; afterwards the learned baseline (~150) puts
     // the 5x test out of reach, and the 5-minute burst has expired.
-    assert.equal(d.isBurst('h'), false);
+    assert.deepEqual(d.knownHosts(), [{ host: 'h', active: false }]);
   });
 
   test('KeyedMinuteCap resets each minute', () => {

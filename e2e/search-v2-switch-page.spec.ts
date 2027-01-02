@@ -234,9 +234,9 @@ test('a new place after a refused town shows the new place', async ({
     WAIT,
   );
   await expect(
-    page.getByTestId('typed-town-line'),
-    'the refused town does not come back',
-  ).toBeHidden();
+    page.getByTestId('typed-town-back').filter({ visible: true }),
+    'the refused town is only offered, not searched',
+  ).toHaveText('Search Yakima instead', WAIT);
 });
 
 // A person reading the All list who changes the place wants to stay on All.
@@ -330,3 +330,62 @@ test('tabs that failed say so and leave the list whole', async ({ page }) => {
   await expect.poll(() => cards(page).count(), WAIT).toBeGreaterThan(1);
   await expect(page.getByText('More results did not load.')).toHaveCount(0);
 });
+
+// A person who misspells a town is offered it on one line, and after one press
+// sees the town spelled right in the search box. A person saw two offer lines
+// and the misspelled word left in the box.
+for (const [screen, viewport] of [
+  ['phone', { width: 390, height: 844 }],
+  ['desktop', { width: 1280, height: 900 }],
+] as const) {
+  test(`a misspelled town is offered and one press takes it, on a ${screen}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openTextSearch(page, 'food yakma');
+    const offer = page
+      .getByTestId('typed-town-pick')
+      .filter({ visible: true })
+      .first();
+    await expect(offer, 'the page asks about Yakima').toHaveText(
+      'Yakima, WA',
+      WAIT,
+    );
+    expect(param(page, 'location'), 'the place did not change').toContain(
+      'Seattle',
+    );
+
+    await expect(page.getByTestId('spelling-line')).toHaveCount(0);
+
+    await expect(async () => {
+      await offer.click({ timeout: 2000 });
+      await expect
+        .poll(() => param(page, 'location'), { timeout: 5000 })
+        .toContain('Yakima');
+    }, 'a press on the offer changes the place').toPass(WAIT);
+    await expect.poll(() => param(page, 'query'), WAIT).toBe('food yakima');
+    await expect(page.getByTestId('typed-town-pick')).toBeHidden(WAIT);
+  });
+}
+
+// A person who misspells a town wants to read one whole question. The question
+// had no question mark, and in Spanish only the opening one.
+for (const [locale, question] of [
+  ['en', /^Did you mean\s+Yakima, WA\?$/],
+  ['es', /^¿Quiso decir\s+Yakima, WA\?$/],
+] as const) {
+  test(`the offer of a misspelled town is a whole question in ${locale}`, async ({
+    page,
+  }) => {
+    await page.goto(
+      v2Url('search', {
+        query: 'food yakma',
+        query_type: 'text',
+        ...SEATTLE,
+      }).replace(/\/en\/search/, `/${locale}/search`),
+    );
+    await expect(
+      page.getByTestId('typed-town-line').filter({ visible: true }),
+    ).toHaveText(question, WAIT);
+  });
+}

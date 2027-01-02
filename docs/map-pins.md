@@ -58,17 +58,22 @@ MapContainer
   visitor, and 4–10 s to build uncached); other searches' pins, landing
   pages' included, were almost never read again
   ([caching.md](caching.md#which-searches-are-written-to-redis)).
+  A v2 search uses the same cache (`cachePins`), only for a request that
+  names nothing (`isWholeDirectoryCall`). Its key is the Norse-API URL, so a
+  tenant setting that Norse sends in it (the grouping) makes a new entry. An answer that Norse-API marks
+  `no-store` is not saved.
   Values over 8 KB are gzipped. The browser and React Query keep pins up to
   an hour, so after a data import the map can lag the list by that long. An import can also give a
   resource a new `_id`, so the list's own results are dropped from the pins by
   `_id` or resource id (`omitPagePins`); otherwise each would count twice at
-  its address. Turning the list's page sends no pins
+  its address. A click on a v2 pin finds its card the same way (`showsPin`). Turning the list's page sends no pins
   request at all, and neither does a search whose results all fit on its first
   page: the map then draws its circles from the page alone. `coords` are rounded to two decimals (about 1 km) so neighbours share
   one too. They cannot be dropped: they filter by service area even at
   `distance=0`.
-- **No timeout.** Pins never hold up the page, so there is no wait to cut
-  short. Until they arrive, and if they fail (after one retry), the map shows
+- **No short timeout.** Pins never hold up the page, so there is no wait to
+  cut short. The v2 route gives Norse-API 20 s, only to end a hung call: the
+  whole directory can take more than the 6 s a list search gets. Until they arrive, and if they fail (after one retry), the map shows
   the current page's results as circles, with the legend. A new search drops the
   previous search's pins straight away rather than colouring them for the new
   list.
@@ -160,6 +165,15 @@ shared. The rest of this page describes v1, unless it says v2.
   (search, resource, favorites), for readers without a scroll wheel or pinch.
   Using them counts as using the map, so the rest of the circles arriving later
   doesn't refit the view.
+- **A tapped pin on an upright tablet (v2)** moves to the middle of the map left
+  above its card, which sits along the bottom. A phone, where the card hangs at
+  the pin, moves the map only when the card or the edge hides the pin.
+- **The open card's pin** stays dark blue on v2 while its card is open. A card
+  over the map moves the map only when it covers that pin or the pin is out of
+  view.
+- **Margins around a v2 frame** come from the controls on the map. Each control
+  pads only the edge where it takes the least share of the map
+  (`control-padding.ts`), so a corner control does not reserve a whole side.
 - **First load and new searches** fit the central 95% of locations
   (`getCoreExtent`), so a few distant results don't zoom out to the continent.
 - **Turning the list's page** recolours the circles and leaves the map where it

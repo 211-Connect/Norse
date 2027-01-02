@@ -13,7 +13,6 @@ import {
   KEEPS_GUIDE_OPEN_SELECTOR,
   placeWriteStillValid,
   runsEmptySearch,
-  activeSuggestionIndex,
 } from '../src/app/(app)/features/search/v2/guide-rules';
 import { guideQuestionOf } from '../src/app/(app)/features/search/v2/v2-contract';
 import {
@@ -240,19 +239,4 @@ test('an empty box runs the search only when typed or the page has no query', ()
   assert.equal(runsEmptySearch({ typed: true, pageHasQuery: true }), true);
   assert.equal(runsEmptySearch({ typed: false, pageHasQuery: false }), true);
   assert.equal(runsEmptySearch({ typed: false, pageHasQuery: true }), false);
-});
-
-test('a hidden suggestion list has no active suggestion', () => {
-  assert.equal(
-    activeSuggestionIndex({ listOpen: false, active: 1, count: 3 }),
-    -1,
-  );
-  assert.equal(
-    activeSuggestionIndex({ listOpen: true, active: 1, count: 3 }),
-    1,
-  );
-  assert.equal(
-    activeSuggestionIndex({ listOpen: true, active: 3, count: 3 }),
-    -1,
-  );
 });

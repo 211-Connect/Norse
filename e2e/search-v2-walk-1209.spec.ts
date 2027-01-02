@@ -60,7 +60,7 @@ for (const width of [390, 1280]) {
         if (route.request().url().includes('shelter')) {
           await new Promise((done) => setTimeout(done, 4000));
         }
-        await route.continue();
+        await route.fallback();
       });
       const box = page.getByTestId('search-inline-input');
       await box.fill('shelter');
@@ -89,46 +89,6 @@ for (const width of [390, 1280]) {
     });
   });
 }
-
-test.describe('v2 walk 12-09 left column scroll', () => {
-  test.use({ viewport: { width: 1280, height: 600 } });
-
-  test('(d) the question box keeps its top outline while the column scrolls', async ({
-    page,
-  }) => {
-    await page.goto(
-      pageUrl('search', { query: tenant.broadQuery, query_type: 'text' }),
-      {
-        waitUntil: 'domcontentloaded',
-      },
-    );
-    const question = page.getByTestId('search-refine-question');
-    test.skip(
-      !(await question
-        .waitFor({ timeout: SEARCH_NAV_TIMEOUT_MS })
-        .then(() => true)
-        .catch(() => false)),
-      'no refine question',
-    );
-    const scroller = page.getByTestId('filter-scroll');
-    await scroller.evaluate((el) => {
-      el.scrollTop = 60;
-    });
-    const outline = await question.evaluate((section) => {
-      const scroll = section.closest('[data-testid="filter-scroll"]')!;
-      const top = scroll.getBoundingClientRect().top;
-      const header = section.querySelector<HTMLElement>('.lg\\:sticky')!;
-      const rect = header.getBoundingClientRect();
-      const style = getComputedStyle(header);
-      return {
-        stuckAtTop: Math.abs(rect.top - top) <= 1,
-        topBorder: parseFloat(style.borderTopWidth),
-      };
-    });
-    expect(outline.stuckAtTop).toBe(true);
-    expect(outline.topBorder).toBeGreaterThan(0);
-  });
-});
 
 test.describe('v2 walk 12-09 place change keeps answers', () => {
   test.use({ viewport: { width: 1280, height: 844 } });

@@ -40,7 +40,7 @@ import {
   visibleCardIdsAtom,
 } from '../v2/need-tab-state';
 import { useSearchPins } from '../hooks/useSearchPins';
-import { searchPointOf } from '../utils/fold-miles';
+import { useSearchPoint } from '../hooks/useSearchPoint';
 import { CARD_PARAM, VIEW_PARAM } from '../v2/url-view-state';
 import { useAddLocationAt } from '../hooks/useAddLocationAt';
 import { MapLegend } from './map-legend';
@@ -100,6 +100,7 @@ export function MapContainer({
     regionMiles,
     coordinates: searchCoordinates,
     pointMiles = 0,
+    typedAddress,
     isLoadingResults,
   } = useSearchResults();
   const isAreaSearch = isRegionId(region);
@@ -144,13 +145,10 @@ export function MapContainer({
   const onAddLocation = useAddLocationAt();
   const v2 = appConfig.featureFlags.enableV2Api;
   const urlParams = useSearchParams();
-  const urlCoords = urlParams?.get('coords');
-  const townSearch = Boolean(region || (v2 && urlParams?.get('region')));
-  const typedPoint = useMemo(
-    () => (v2 && !region ? searchPointOf(urlCoords) : null),
-    [v2, region, urlCoords],
-  );
-  const framePerson = v2 && !townSearch ? (typedPoint ?? userCoords) : null;
+  const pickedArea = v2 && !typedAddress && urlParams?.get('region');
+  const townSearch = Boolean(region || pickedArea);
+  const v2Point = useSearchPoint();
+  const framePerson = v2 && !townSearch ? (v2Point ?? userCoords) : null;
   const frameKey = useMemo(() => {
     const params = new URLSearchParams(urlParams?.toString());
     // How the search is looked at does not make it another search.
@@ -177,7 +175,7 @@ export function MapContainer({
 
   // An area search shows its outline, and neither point.
   const userLocation = townSearch ? null : deviceLocation;
-  const searchPoint = v2 ? typedPoint : searchCoordinates;
+  const searchPoint = v2 ? v2Point : searchCoordinates;
   const searchLat = searchPoint?.[1];
   const searchLng = searchPoint?.[0];
   const searchLocation = useMemo((): [number, number] | null => {
@@ -269,7 +267,7 @@ export function MapContainer({
       className={cn(
         'order-last h-[320px] w-full p-[10px] lg:sticky lg:top-[105px] lg:h-[var(--search-map-height)] lg:flex-1',
         appConfig.newLayout?.enabled && 'xl:top-[144px]',
-        phoneView && 'max-md:h-full max-md:p-0',
+        phoneView && 'max-lg:h-full max-lg:p-0',
         v2 && 'lg:static lg:h-full',
         className,
       )}
@@ -288,11 +286,9 @@ export function MapContainer({
         {/* A map that fails never costs the reader the list. It first drops
             what the flag added, then falls back to a message. */}
         <ErrorBoundary
-          appConfig={appConfig}
           resetKey={results}
           fallback={
             <ErrorBoundary
-              appConfig={appConfig}
               resetKey={results}
               fallback={<MapErrorFallback error="Failed to load map" />}
             >

@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 
 import { useAppConfig } from '../../hooks/use-app-config';
 import { useFlag } from '../../hooks/use-flag';
+import { useLatestRequest } from '../../hooks/use-latest-request';
 import {
   LOCATION_INPUT_ID,
   SEARCH_DIALOG_ID,
@@ -32,22 +33,15 @@ import {
   dropOverlayEntry,
   useCloseOnBack,
 } from '@/app/(app)/shared/lib/overlay-history';
-import { buildSearchLocationPayload } from '@/app/(app)/shared/lib/search-location-meta';
-import { useAtomValue, useStore } from 'jotai';
+import { useSearchLocationPayload } from '@/app/(app)/shared/hooks/use-search-location-payload';
+import { useStore } from 'jotai';
 import {
   LocationCookieSnapshot,
   restoreLocationCookies,
   snapshotLocationCookies,
 } from '@/app/(app)/shared/lib/location-cookies';
 import { locationState } from '@/app/(app)/shared/lib/location-draft';
-import {
-  searchAtom,
-  searchCoordinatesAtom,
-  searchLocationGeocodeAtom,
-  searchDistanceAtom,
-  searchRegionAtom,
-  userCoordinatesAtom,
-} from '@/app/(app)/shared/store/search';
+import { searchAtom } from '@/app/(app)/shared/store/search';
 import { AiClassificationOptions } from './ai-classification-options';
 import { LocationSearchBar } from './location-search-bar';
 import { SearchDialogHeaderActions } from './search-dialog-header-actions';
@@ -105,11 +99,7 @@ export function SearchDialog({
   const appConfig = useAppConfig();
 
   const requireUserLocation = useFlag('requireUserLocation');
-  const searchCoordinates = useAtomValue(searchCoordinatesAtom);
-  const userCoordinates = useAtomValue(userCoordinatesAtom);
-  const searchLocationGeocode = useAtomValue(searchLocationGeocodeAtom);
-  const searchRegion = useAtomValue(searchRegionAtom);
-  const searchDistance = useAtomValue(searchDistanceAtom);
+  const locationPayload = useSearchLocationPayload();
   const [isLocationActive, setIsLocationActive] = useState(false);
 
   const navigateAiSearch = useNavigateAiSearch({
@@ -117,16 +107,7 @@ export function SearchDialog({
     startTransition,
   });
 
-  /** Where the visitor searched, for the search analytics event. */
-  const locationPayload = () =>
-    buildSearchLocationPayload(
-      searchCoordinates,
-      userCoordinates,
-      appConfig.tenantId,
-      searchRegion,
-      searchLocationGeocode,
-      searchDistance,
-    );
+  const mlRequest = useLatestRequest();
 
   const effects = useRef<DialogEffects | null>(null);
   effects.current = {
@@ -165,11 +146,19 @@ export function SearchDialog({
           });
         },
         requestRerank: ({ context, self }) => {
-          void effects.current
-            ?.rerank(context.clarifyOptions ?? [], context.selectedCodes)
-            .then((taxonomies) =>
-              self.send({ type: 'RERANK_RESOLVED', taxonomies }),
-            );
+          void mlRequest.run(
+            async () =>
+              (await effects.current?.rerank(
+                context.clarifyOptions ?? [],
+                context.selectedCodes,
+              )) ?? null,
+            {
+              done: (taxonomies) =>
+                self.send({ type: 'RERANK_RESOLVED', taxonomies }),
+              failed: () =>
+                self.send({ type: 'RERANK_RESOLVED', taxonomies: null }),
+            },
+          );
         },
         navigateConfirmed: (_, { taxonomies }) => {
           void effects.current?.navigateConfirmed(taxonomies);
@@ -240,6 +229,7 @@ export function SearchDialog({
       [send],
     ),
     startTransition,
+    mlRequest,
   });
 
   const handleToggleClarifyCode = useCallback(
@@ -256,6 +246,12 @@ export function SearchDialog({
     () => send({ type: 'CONFIRMED', pending: isPending }),
     [isPending, send],
   );
+
+  useEffect(() => {
+    if (open) return;
+    mlRequest.cancel();
+    send({ type: 'DIALOG_CLOSED' });
+  }, [open, mlRequest, send]);
 
   useEffect(() => {
     if (isPending) {

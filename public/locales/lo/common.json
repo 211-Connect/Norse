@@ -310,7 +310,22 @@
       "include_search_location_label": "ລວມເອົາສະຖານທີ່ຄົ້ນຫາປັດຈຸບັນໃນຄຳຖາມນີ້",
       "preview_label": "ນີ້ແມ່ນວິທີທີ່ມັນຈະຖືກບັນທຶກໄວ້",
       "location_conflict_warning": "ສະຖານທີ່ນີ້ແຕກຕ່າງຈາກສະຖານທີ່ເລີ່ມຕົ້ນຂອງໄດເລກະທໍລີ ແລະ ຈະມາແທນທີ່ມັນ",
-      "add_to_section_description": "ການຄົ້ນຫານີ້ຈະຖືກເພີ່ມເຂົ້າໃນພາກສ່ວນ “{{section}}” ຂອງ “{{directory}}”."
+      "add_to_section_description": "ການຄົ້ນຫານີ້ຈະຖືກເພີ່ມເຂົ້າໃນພາກສ່ວນ “{{section}}” ຂອງ “{{directory}}”.",
+      "params": {
+        "query": "ຄຳຄົ້ນຫາ",
+        "query_type": "ປະເພດການຄົ້ນຫາ",
+        "taxonomy": "ລະຫັດໝວດໝູ່",
+        "organization_id": "ອົງກອນ",
+        "age": "ອາຍຸ",
+        "filters": "ຕົວກອງ",
+        "coords": "ພິກັດ",
+        "region": "ເຂດ",
+        "distance": "ໄລຍະທາງ (ໄມ)",
+        "location": "ສະຖານທີ່",
+        "town": "ການຈັບຄູ່ເມືອງ",
+        "topic": "ຫົວຂໍ້",
+        "needs": "ຄວາມຕ້ອງການ"
+      }
     },
     "save_list": {
       "open": "ບັນທຶກລາຍຊື່ໄວ້ໃນໄດເລກະທໍລີທີ່ສາມາດພິມອອກໄດ້",

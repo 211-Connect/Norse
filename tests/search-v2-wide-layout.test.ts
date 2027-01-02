@@ -5,9 +5,11 @@ import { test } from 'node:test';
 const APP = 'src/app/(app)/features/search/components/';
 const read = (name: string) => readFileSync(APP + name, 'utf8');
 
-test('the v2 list column is capped at 560px and the map takes the rest', () => {
+test('the v2 list column is capped at 560px, wider on a tablet, and the map takes the rest', () => {
   const source = read('search-page-shell-v2.tsx');
-  assert.match(source, /lg:w-\[min\(50%,560px\)\]/);
+  assert.match(source, /\[--list-width:min\(50%,560px\)\]/);
+  assert.match(source, /lg:max-xl:\[--list-width:60%\]/);
+  assert.match(source, /lg:w-\(--list-width\)/);
   assert.match(source, /lg:shrink-0/);
 });
 

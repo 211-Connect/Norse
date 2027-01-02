@@ -205,33 +205,30 @@ test('share still gives a link when the short link service fails', async ({
 });
 
 // A person on a phone can read and tap every button of a card without sideways scroll.
-test('card actions stack in at most two readable rows on a phone', async ({
+test('card actions are three readable buttons in one row on a phone', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(searchUrl(`query=food&${PLACE}`));
-  const card = page.locator('[data-search-result]:visible').first();
-  const call = card.getByRole('link', { name: /^Call\b/ });
-  await expect(call).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  await expect(card.getByRole('link', { name: /directions/i })).toBeVisible();
-  const actionLinks = call.locator('..').getByRole('link');
-  await expect(async () => {
-    expect(await actionLinks.count()).toBeGreaterThanOrEqual(3);
-  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
+  const row = page.getByTestId('card-actions').first();
+  const actions = [
+    row.getByRole('button', { name: /^More info/ }),
+    row.getByRole('link', { name: /^Details Page/ }),
+    row.getByTestId('card-share'),
+  ];
   const boxes: { x: number; y: number; width: number; height: number }[] = [];
-  for (const link of await actionLinks.all()) {
-    await expect(link).toBeVisible();
-    const box = await link.boundingBox();
-    expect(box, 'an action link has no layout box').not.toBeNull();
-    boxes.push(box!);
+  for (const action of actions) {
+    await expect(action).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
   }
-  expect(
-    new Set(boxes.map((box) => Math.round(box.y))).size,
-  ).toBeLessThanOrEqual(2);
+  await expect(async () => {
+    boxes.length = 0;
+    for (const action of actions) boxes.push((await action.boundingBox())!);
+    expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBe(1);
+  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
   for (const box of boxes) {
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(390);
-    expect(box.height).toBeGreaterThanOrEqual(24);
+    expect(box.height).toBeGreaterThanOrEqual(44);
   }
   expect(
     await page.evaluate(
@@ -263,7 +260,6 @@ test.describe('on a phone', () => {
     geolocation: { latitude: 47.6062, longitude: -122.3321 },
   });
 
-  // Fails 2026-12-24 (Norse ac7337924, Norse-API bc6fc22d): on a phone the check cannot tap "Use my location". Also fails on development; cause not examined.
   test('a tap on Use my location uses it', async ({ page }) => {
     await page.goto(
       searchUrl('query=food&location=Spokane&coords=-117.426,47.6588'),
@@ -279,7 +275,7 @@ test.describe('on a phone', () => {
         },
       );
     }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS * 2 });
-    await page.getByRole('button', { name: /use my location/i }).tap();
+    await page.getByTestId('use-my-location-row').tap();
     await expect(page).toHaveURL(/coords=-122\.33/, {
       timeout: SEARCH_NAV_TIMEOUT_MS,
     });
@@ -347,7 +343,9 @@ for (const viewport of [
       );
     });
 
-    test('Back after a second filter click unticks only the second', async ({
+    // A person who has picked two filters and presses Back wants the results they
+    // picked, not the page before: Back closes the list and keeps both.
+    test('Back after two filter clicks closes the list and keeps both', async ({
       page,
     }) => {
       const openFilters = page.getByRole('button', {
@@ -385,16 +383,18 @@ for (const viewport of [
       await expect(() => expect(filterKeys()).toHaveLength(2)).toPass({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
-
-      await page.goBack();
-      await expect(() => expect(filterKeys()).toHaveLength(1)).toPass({
-        timeout: SEARCH_NAV_TIMEOUT_MS,
-      });
       await expect(option(firstLabel)).toHaveAttribute('data-state', 'checked');
       await expect(option(secondLabel)).toHaveAttribute(
         'data-state',
-        'unchecked',
+        'checked',
       );
+
+      await page.goBack();
+      await expect(options).toHaveCount(0, { timeout: SEARCH_NAV_TIMEOUT_MS });
+      expect(filterKeys()).toHaveLength(2);
+      await expect(
+        page.getByRole('button', { name: /^(sort and )?filter \(2\)$/i }),
+      ).toBeVisible();
     });
   });
 }
