@@ -249,7 +249,6 @@ export function nearbyNote({
 }
 
 export type ResultsNote =
-  | { kind: 'town'; line: TypedTownLine }
   | { kind: 'weak'; text: string; number: string }
   | { kind: 'nearby'; text: string };
 
@@ -263,10 +262,7 @@ export type ResultsNoteState = {
 };
 
 export function resultsNoteOf(
-  data:
-    | Pick<V2Response, 'nearby' | 'location_used' | 'location_note'>
-    | null
-    | undefined,
+  data: Pick<V2Response, 'nearby'> | null | undefined,
   {
     weak,
     resultCount,
@@ -276,8 +272,6 @@ export function resultsNoteOf(
     loading,
   }: ResultsNoteState,
 ): ResultsNote | undefined {
-  const line = typedTownLine(data);
-  if (line?.kind === 'offer') return { kind: 'town', line };
   if (!loading) {
     const weakText =
       page === 1

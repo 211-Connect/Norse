@@ -81,6 +81,7 @@ export default defineConfig({
         '**/search-taxonomy.spec.ts',
         '**/search-suggestions.spec.ts',
         '**/search-guide-close.spec.ts',
+        '**/search-v2-walk-0102.spec.ts',
       ],
       use: { ...devices['Desktop Chrome'], baseURL },
     },

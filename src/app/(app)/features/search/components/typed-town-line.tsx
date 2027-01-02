@@ -50,11 +50,11 @@ export function TypedTownLineView({
       : t('typed_town_undo', { defaultValue: 'Do not use this place' });
     return (
       <div
-        className="flex w-full min-w-0 items-baseline gap-x-2 text-sm whitespace-nowrap md:gap-x-3"
+        className="flex w-full min-w-0 flex-wrap items-baseline gap-x-3 text-sm"
         data-testid="typed-town-line"
       >
-        <p role="status" className="shrink-0 whitespace-nowrap">
-          <span className="md:hidden">
+        <p role="status">
+          <span className="hidden @max-[27.5rem]:inline">
             {line.isAddress
               ? t('typed_address_searching_short', {
                   ...values,
@@ -67,7 +67,7 @@ export function TypedTownLineView({
                   defaultValue: 'Searching in {{place}}.',
                 })}
           </span>
-          <span className="hidden md:inline">
+          <span className="@max-[27.5rem]:hidden">
             {line.isAddress
               ? t('typed_address_searching', {
                   ...values,
@@ -88,22 +88,22 @@ export function TypedTownLineView({
           onClick={() => setConfirmed(line.place)}
           data-testid="typed-town-confirm"
         >
-          <span className="md:hidden">
+          <span className="hidden @max-[27.5rem]:inline">
             {t('typed_town_yes_short', { defaultValue: 'Yes' })}
           </span>
-          <span className="hidden md:inline">
+          <span className="@max-[27.5rem]:hidden">
             {t('typed_town_confirm', { defaultValue: "Yes, that's right" })}
           </span>
         </Button>
         <Button
           type="button"
           variant="link"
-          className="h-auto min-h-11 min-w-0 shrink justify-start p-0 md:min-h-9"
+          className="h-auto min-h-11 max-w-full justify-start p-0 text-left whitespace-normal md:min-h-9"
           title={undo}
           onClick={() => onChange(undoTownChanges())}
           data-testid="typed-town-undo"
         >
-          <span className="truncate">{undo}</span>
+          {undo}
         </Button>
       </div>
     );
