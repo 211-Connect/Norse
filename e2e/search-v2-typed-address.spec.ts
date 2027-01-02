@@ -166,7 +166,7 @@ async function setPlaceInBox(page: Page, typed: string, shown: RegExp) {
   await opener.click();
   await expect(page.locator('input:focus')).toHaveAttribute('role', 'combobox');
   await page.locator('input:focus').fill('');
-  await page.keyboard.type(typed);
+  if (typed) await page.keyboard.type(typed);
   await page.getByRole('option', { name: shown }).first().click();
 }
 
@@ -223,5 +223,25 @@ for (const [screen, viewport] of SCREENS) {
       await showPlaceLine(page);
       await expect(line(page)).toContainText('Yakima', WAIT);
     });
+  });
+}
+
+const HERE = { latitude: 47.625, longitude: -122.2 };
+const LATER_PLACES = [
+  { name: 'the device place', typed: '', shown: /my location/i },
+  { name: 'the typed town again', typed: 'Seattle', shown: /^Seattle/ },
+];
+
+for (const [screen, viewport] of SCREENS) {
+  test.describe(`a later place on a ${screen}`, () => {
+    test.use({ viewport, geolocation: HERE, permissions: ['geolocation'] });
+
+    for (const { name, typed, shown } of LATER_PLACES) {
+      test(`${name} wins over the town in the words`, async ({ page }) => {
+        await openTextSearch(page, 'food seattle');
+        await setPlaceInBox(page, typed, shown);
+        await expect.poll(() => param(page, 'town'), WAIT).toBe('off');
+      });
+    }
   });
 }
