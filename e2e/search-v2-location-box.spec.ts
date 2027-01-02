@@ -555,3 +555,34 @@ test('a place example that does not fit ends in dots on a phone', async ({
     'the example fits or ends in dots',
   ).toBe(true);
 });
+
+test.describe('v2 guide place step', () => {
+  test.skip(!areas?.county, 'needs area fixtures');
+  test.skip(
+    () => !isLocationRequired(),
+    'the guide holds its place step only where a place is required',
+  );
+
+  test('a county picked in the guide drops the radius of an address', async ({
+    page,
+  }) => {
+    const url = new URL(searchUrl());
+    url.searchParams.delete('location');
+    url.searchParams.delete('coords');
+    url.searchParams.set('distance', '25');
+    url.searchParams.set('refine', '1');
+    await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+    const county = areas!.county;
+    const input = page.locator('#location-input');
+    await expect(input).toBeVisible({ timeout: UI_SHELL_TIMEOUT_MS });
+    await input.click();
+    await input.pressSequentially(county.typed);
+    await page
+      .getByRole('option', { name: county.suggestion, exact: true })
+      .click();
+    await expect
+      .poll(() => param(page, 'region'), { timeout: SEARCH_NAV_TIMEOUT_MS })
+      .toBe(county.regionId);
+    expect(param(page, 'distance')).toBeNull();
+  });
+});

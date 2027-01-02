@@ -80,7 +80,7 @@ test('B: the first real place is at index 0 when Everywhere is last, 1 when it i
 
 test('B: the guide advances only on a real pick, after a minimum loading time', () => {
   const src = read(GUIDE);
-  assert.match(src, /isPickedPlace\(/);
+  assert.match(src, /placeChanges\(/);
   assert.match(src, /searchRegionAtom/);
   assert.match(src, /MIN_PLACE_LOADING_MS/);
   assert.match(src, /clearTimeout/);
