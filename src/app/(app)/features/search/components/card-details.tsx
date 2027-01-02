@@ -38,7 +38,7 @@ import type { SearchCardComponentProps } from './search-card-components/types';
 const ROW_BUTTON =
   'h-auto min-h-9 w-full gap-1 px-1 py-2 whitespace-normal max-md:min-h-11';
 const CONTACT_LINK =
-  'h-auto min-h-7 min-w-0 justify-start p-0 text-left text-sm font-normal whitespace-normal underline underline-offset-2 [overflow-wrap:anywhere] max-md:min-h-11';
+  'h-auto min-h-7 min-w-0 flex-initial justify-start p-0 text-left text-sm font-normal whitespace-normal underline underline-offset-2 [overflow-wrap:anywhere] max-md:min-h-11';
 
 function ContactRow({
   icon: Icon,
@@ -148,10 +148,7 @@ function AddressRow({
       label={t('call_to_action.address', { defaultValue: 'Address' })}
     >
       <GetDirectionsButton
-        className={cn(
-          CONTACT_LINK,
-          'flex-none border-0 shadow-none print:inline-flex',
-        )}
+        className={cn(CONTACT_LINK, 'border-0 shadow-none print:inline-flex')}
         variant="link"
         icon={null}
         data={result}
