@@ -187,24 +187,41 @@ for (const [screen, viewport] of SCREENS) {
       await setPlaceInBox(page, LATER_ADDRESS, /17th/);
       await expect.poll(() => param(page, 'location'), WAIT).toContain('17th');
       await expect.poll(() => param(page, 'town'), WAIT).toBe('off');
-      await expect(line(page)).toBeHidden(WAIT);
+      const back = page
+        .getByTestId('typed-town-back')
+        .filter({ visible: true });
+      await expect(back).toHaveText('Search Seattle instead', WAIT);
       const placed = page.url();
+
+      await back.click();
+      await expect.poll(() => param(page, 'town'), WAIT).toBeNull();
+      await showPlaceLine(page);
+      await expect(line(page)).toContainText('Seattle', WAIT);
+      await page.goBack();
+      await showPlaceLine(page);
+      await expect(back).toBeVisible(WAIT);
 
       await page.reload();
       await waitForSearchResultsSettled(page);
       expect(param(page, 'town')).toBe('off');
+      await showPlaceLine(page);
+      await expect(back).toBeVisible(WAIT);
 
       const context = await browser.newContext({ viewport });
       const fresh = await context.newPage();
       await fresh.goto(placed);
-      await showPlaceLine(fresh);
+      await expect(
+        fresh.getByTestId('typed-town-back').filter({ visible: true }),
+      ).toBeVisible(WAIT);
+      if (viewport.width < 768) {
+        await fresh.getByRole('button', { name: 'Map', exact: true }).click();
+      }
       await expect(
         fresh
           .getByTestId('search-serving-sentence')
           .filter({ visible: true })
           .first(),
       ).toContainText('17th', WAIT);
-      await expect(line(fresh)).toBeHidden();
       await context.close();
 
       await page.goto(withTown);

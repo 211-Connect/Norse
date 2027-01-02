@@ -5,7 +5,8 @@ import type { V2Changes, V2LocationRegion, V2Response } from './v2-contract';
 
 export type TypedTownLine =
   | { kind: 'applied'; place: string; state?: string; isAddress?: true }
-  | { kind: 'offer'; places: V2LocationRegion[] };
+  | { kind: 'offer'; places: V2LocationRegion[] }
+  | { kind: 'replaced'; place: string };
 
 const MAX_OFFERS = 3;
 
@@ -72,6 +73,9 @@ export function typedTownLine(
   const note = data?.location_note;
   const places = (note?.options ?? []).map((option) => option.region);
   if (note?.type === 'offer' && places.length > 0) {
+    if (note.reason === 'replaced') {
+      return { kind: 'replaced', place: places[0].name };
+    }
     return { kind: 'offer', places: places.slice(0, MAX_OFFERS) };
   }
   return appliedPlaceLine(data);
@@ -96,6 +100,8 @@ export function townCorrectionOf(
 }
 
 export const undoTownChanges = (): V2Changes => ({ town: 'off' });
+
+export const redoTownChanges = (): V2Changes => ({ town: null });
 
 const addressChanges = (place: V2LocationRegion): V2Changes => ({
   ...locationChanges(placeName(place), pointOf(place), place.id),

@@ -17,6 +17,7 @@ export type V2AnswerPlace = {
 export type V2LocationBlock = {
   typed: V2AnswerPlace[];
   selected: V2AnswerPlace[];
+  replaced?: V2AnswerPlace;
 };
 
 export type V2NewBlocks = {
@@ -60,7 +61,7 @@ const regionOf = ({
 };
 
 const placeBlocksOf = (
-  { typed, selected }: V2LocationBlock,
+  { typed, selected, replaced }: V2LocationBlock,
   townLookupFailed: boolean,
 ): Pick<LegacyBlocks, 'location_used' | 'location_note'> => {
   const applied = typed.find((place) => place.used);
@@ -80,6 +81,13 @@ const placeBlocksOf = (
       location_note: {
         type: 'offer' as const,
         options: offered.map((place) => ({ region: regionOf(place) })),
+      },
+    }),
+    ...(replaced && {
+      location_note: {
+        type: 'offer' as const,
+        reason: 'replaced' as const,
+        options: [{ region: regionOf(replaced) }],
       },
     }),
   };
