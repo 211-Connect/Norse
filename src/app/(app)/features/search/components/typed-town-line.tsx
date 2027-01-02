@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
+import { FittedText } from '@/app/(app)/shared/components/search/fitted-text';
 import { Button } from '@/app/(app)/shared/components/ui/button';
+import { shownPlaceOf } from '@/app/(app)/shared/lib/shown-place';
 
 import { stateName } from '../../landing-pages/lib/slugs';
 
@@ -41,17 +43,20 @@ export function TypedTownLineView({
       name: line.place,
       state: line.state && stateName(line.state),
     });
-    const undo = savedPlace
-      ? t('typed_town_use', {
-          ...values,
-          place: savedPlace,
-          defaultValue: 'Use {{place}}',
-        })
-      : t('typed_town_undo', { defaultValue: 'Do not use this place' });
+    const savedPlaceLabel = (isArea: boolean) =>
+      savedPlace
+        ? t('typed_town_use', {
+            ...values,
+            place: shownPlaceOf(savedPlace, { isArea }),
+            defaultValue: 'Use {{place}}',
+          })
+        : t('typed_town_undo', { defaultValue: 'Do not use this place' });
+    const undo = savedPlaceLabel(true);
     return (
       <div
         className="flex w-full min-w-0 flex-wrap items-baseline gap-x-3 text-sm"
         data-testid="typed-town-line"
+        data-fit-line
       >
         <p role="status">
           <span className="hidden @max-[27.5rem]:inline">
@@ -100,10 +105,11 @@ export function TypedTownLineView({
           variant="link"
           className="h-auto min-h-11 max-w-full justify-start p-0 text-left whitespace-normal md:min-h-9"
           title={undo}
+          aria-label={undo}
           onClick={() => onChange(undoTownChanges())}
           data-testid="typed-town-undo"
         >
-          {undo}
+          <FittedText whole={undo} short={savedPlaceLabel(false)} />
         </Button>
       </div>
     );

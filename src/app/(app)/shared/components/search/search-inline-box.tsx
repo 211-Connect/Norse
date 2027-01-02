@@ -92,6 +92,7 @@ import {
   headerShrinkFor,
   PAGE_SCROLLS_QUERY,
   SIDEWAYS_TABLET_QUERY,
+  UPRIGHT_TABLET_QUERY,
 } from '../../lib/tablet-header';
 import { EARLY_SEARCH_ATTRIBUTE } from '../../lib/early-search';
 import { shownPlaceOf } from '../../lib/shown-place';
@@ -103,7 +104,8 @@ import { useEarlySearch } from './use-early-search';
 import { useExitTransition } from './use-exit-transition';
 import { useMainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
 import { useNeedSuggestions } from './use-need-suggestions';
-import { useHeldHeight } from './use-held-height';
+import { FittedText } from './fitted-text';
+import { HELD_ROW_SELECTOR, useHeldHeight } from './use-held-height';
 
 const COLLAPSE_SCROLL_PX = 40;
 const SETTLED_ICON_PX = 12;
@@ -143,9 +145,11 @@ export function SearchInlineBox({
   const typedAddress = typedAddressOf(data, appConfig?.search?.defaultRadius);
   const townLine = typedTownLine(data);
   const placeRegion = typedAddress ? '' : searchRegion;
-  const shownPlace = shownPlaceOf(appliedTown?.place ?? searchLocation, {
+  const place = appliedTown?.place ?? searchLocation;
+  const shownPlace = shownPlaceOf(place, {
     isArea: typedAddress ? false : Boolean(appliedTown || searchRegion),
   });
+  const wholePlace = shownPlaceOf(place, { isArea: true });
   const lead =
     locationAside &&
     (typedAddress || searchCoordinates?.length === 2 || searchRegion)
@@ -217,6 +221,7 @@ export function SearchInlineBox({
     const root = document.documentElement;
     const pageScrolls = window.matchMedia(PAGE_SCROLLS_QUERY);
     const sideways = window.matchMedia(SIDEWAYS_TABLET_QUERY);
+    const upright = window.matchMedia(UPRIGHT_TABLET_QUERY);
     const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const read = () => {
       root.toggleAttribute(
@@ -234,7 +239,10 @@ export function SearchInlineBox({
       root.style.setProperty(HEADER_SHRINK_VAR, `${shrink}px`);
       root.toggleAttribute(HEADER_LEAVING_ATTRIBUTE, shrink > 0);
       const form = formRef.current;
-      if (!form?.getClientRects().length) return setScrolledPast(false);
+      const rowTakesOver = upright.matches && form?.closest(HELD_ROW_SELECTOR);
+      if (rowTakesOver || !form?.getClientRects().length) {
+        return setScrolledPast(false);
+      }
       const top = headerBottom();
       setBarTop(top);
       const lead = phone.matches ? PHONE_BAR_PADDING_PX : 0;
@@ -505,15 +513,16 @@ export function SearchInlineBox({
       ref={ref}
       type="button"
       aria-label={
-        shownPlace ? `Change location, now ${shownPlace}` : 'Add your location'
+        wholePlace ? `Change location, now ${wholePlace}` : 'Add your location'
       }
       className="text-primary relative max-w-full min-w-0 cursor-pointer text-left font-medium underline after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']"
-      title={shownPlace || undefined}
+      title={wholePlace || undefined}
       onClick={() => openLocation(fromColumn)}
     >
-      <span className="block truncate">
-        {shownPlace || 'Add your location'}
-      </span>
+      <FittedText
+        whole={wholePlace || 'Add your location'}
+        short={shownPlace || 'Add your location'}
+      />
     </button>
   );
 
@@ -549,6 +558,7 @@ export function SearchInlineBox({
             : 'whitespace-nowrap group-data-[view=expert]/view:flex-wrap max-md:flex-wrap [&>*]:shrink-0 [&>[data-place]]:shrink',
         )}
         data-testid="search-serving-sentence"
+        data-fit-line
       >
         {editingInLine ? (
           placeEditor

@@ -148,7 +148,10 @@ export const scrollToResult = (
       quickScrollTo(next.scroller, next.top, 0);
     };
     setTimeout(() => {
-      if (bars.isTakenOver() || !document.querySelector('[data-pinned]'))
+      if (
+        bars.isTakenOver() ||
+        !document.querySelector('[data-pinned], [data-compact]')
+      )
         return bars.stop();
       const late = aimAt(result);
       aimedOverlap = late.overlap;

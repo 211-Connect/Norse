@@ -11,7 +11,6 @@ import {
 
 import { useViewMode } from '@/app/(app)/shared/context/view-mode-provider';
 import { MapControlsAreaContext } from '@/app/(app)/shared/components/map/maplibre/control-padding';
-import { HEADER_ID } from '@/app/(app)/shared/lib/constants';
 import { headerShrink } from '@/app/(app)/shared/lib/tablet-header';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
@@ -48,24 +47,11 @@ function useShellTop(ref: RefObject<HTMLDivElement | null>) {
         `${box.top + window.scrollY + headerShrink()}px`,
       );
       shell.style.setProperty('--shell-bottom', `${Math.max(below, 0)}px`);
-      const header = document.getElementById(HEADER_ID);
-      const stuck =
-        header && getComputedStyle(header).position === 'sticky'
-          ? header.offsetHeight
-          : 0;
-      shell.style.setProperty('--stuck-header', `${stuck}px`);
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(document.body);
-    const headerModes = new MutationObserver(measure);
-    headerModes.observe(document.documentElement, {
-      attributeFilter: ['data-search-stuck'],
-    });
-    return () => {
-      observer.disconnect();
-      headerModes.disconnect();
-    };
+    return () => observer.disconnect();
   }, [ref]);
 }
 
@@ -150,7 +136,7 @@ export function SearchPageShellV2({
             phoneMap
               ? 'hidden'
               : cn(
-                  'max-md:contents md:z-30 md:flex md:items-start md:gap-2 md:border-b md:bg-white md:px-2.5 md:py-2 md:max-lg:sticky md:max-lg:top-[var(--stuck-header,0px)] md:max-lg:flex-col md:max-lg:items-stretch lg:relative print:hidden',
+                  'max-md:contents md:z-30 md:flex md:items-start md:gap-2 md:border-b md:bg-white md:px-2.5 md:py-2 md:relative md:max-lg:flex-col md:max-lg:items-stretch print:hidden',
                   'max-md:[&_[data-slot=place-controls]:not([data-open]):not(:has([data-testid=typed-town-line]))]:hidden max-md:[&_[data-slot=place-controls]:not([data-open])_[data-testid=search-serving-sentence]]:hidden lg:[&_[data-slot=place-controls]]:hidden',
                   'group/toolbar',
                   compact && COMPACT_ROW,

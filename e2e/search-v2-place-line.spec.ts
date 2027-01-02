@@ -36,12 +36,12 @@ const CASES = [
   {
     name: 'an address',
     params: { ...ADDRESS, distance: '0' },
-    line: /^Results serving 299 Minor Avenue North \+ Add a radius$/,
+    line: /^Results serving 299 Minor Avenue North(, Seattle, Washington)? \+ Add a radius$/,
   },
   {
     name: 'an address with a radius',
     params: { ...ADDRESS, distance: '5' },
-    line: /^Results serving 299 Minor Avenue North, located within 5 miles$/,
+    line: /^Results serving 299 Minor Avenue North(, Seattle, Washington)?, located within 5 miles$/,
   },
 ];
 
@@ -83,6 +83,32 @@ for (const width of [390, 1280]) {
   }
 }
 
+const LONG_PLACE =
+  '10417 Northeast 17th Street, Bellevue, Washington 98004, United States';
+
+for (const [width, shown] of [
+  [390, '10417 Northeast 17th Street'],
+  [834, '10417 Northeast 17th Street, Bellevue, Washington 98004'],
+] as const) {
+  // A person wants the whole address when it fits, and its street when it does not.
+  test(`at ${width} a long address shows ${shown}`, async ({ page }) => {
+    test.skip(!tenant.areaSearch, 'v2 tenants only');
+    await open(page, width, {
+      location: LONG_PLACE,
+      coords: '-122.200852,47.625052',
+      distance: '0',
+    });
+    const place = page
+      .getByTestId('search-serving-sentence')
+      .filter({ visible: true })
+      .getByRole('button', { name: /^Change location/ });
+    await expect(place).toHaveText(shown, { timeout: SEARCH_NAV_TIMEOUT_MS });
+    await expect(place).toHaveAccessibleName(
+      'Change location, now 10417 Northeast 17th Street, Bellevue, Washington 98004',
+    );
+  });
+}
+
 const LONG_STREET =
   '1234 Extraordinarily Long Boulevard Northeast Extension Avenue South';
 
@@ -103,7 +129,10 @@ for (const width of [390, 1280]) {
     await expect(place).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
     await expect(place).toContainText(LONG_STREET);
     await expect(place).not.toContainText('Seattle');
-    await expect(place).toHaveAttribute('title', LONG_STREET);
+    await expect(place).toHaveAttribute(
+      'title',
+      `${LONG_STREET}, Seattle, Washington`,
+    );
     const clipped = place.locator('span').first();
     await expect
       .poll(() =>
