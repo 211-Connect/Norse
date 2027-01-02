@@ -29,6 +29,13 @@ export const SEATTLE = {
   region: 'place:5363000',
 };
 
+export const v2Places = () =>
+  getCurrentTenant().v2Places ?? { city: SEATTLE, town: SEATTLE };
+
+export function hasV2Places() {
+  return isV2SearchEnabled() && !!getCurrentTenant().v2Places;
+}
+
 export const YAKIMA = {
   location: 'Yakima, Washington',
   coords: '-120.5059,46.6021',
@@ -42,7 +49,7 @@ export function hasWashingtonV2Data() {
 export function openTextSearch(
   page: Page,
   query: string,
-  params: Record<string, string> = SEATTLE,
+  params: Record<string, string> = v2Places().city,
 ) {
   return page.goto(v2Url('search', { query, query_type: 'text', ...params }));
 }

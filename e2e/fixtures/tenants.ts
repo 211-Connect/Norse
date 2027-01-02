@@ -70,6 +70,8 @@ export type AreaSearchFixture = {
   address: PointPick;
 };
 
+export type Place = { location: string; coords: string; region?: string };
+
 export type TenantFixture = {
   key: TenantKey;
   displayName: string;
@@ -86,6 +88,11 @@ export type TenantFixture = {
    * location-gated assertions rely on.
    */
   testLocation: string;
+  /**
+   * Two real places of a v2 site: a test searches from `city` when any place
+   * will do, and from `town`, which has fewer services.
+   */
+  v2Places?: { city: Place; town: Place };
   /**
    * Base URL for each environment. Used to derive `E2E_BASE_URL` in CI and
    * local runs unless it is explicitly overridden.
@@ -236,6 +243,18 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     broadQuery: 'health',
     taxonomy: { code: 'LV-1600', label: 'Dental Care' },
     testLocation: 'Seattle',
+    v2Places: {
+      city: {
+        location: 'Seattle, Washington',
+        coords: '-122.3321,47.6062',
+        region: 'place:5363000',
+      },
+      town: {
+        location: 'Yakima, Washington',
+        coords: '-120.5059,46.6021',
+        region: 'place:5380010',
+      },
+    },
     baseUrl: {
       dev: 'https://dev-wa211.c211.io',
       prod: 'https://search.wa211.org',
@@ -310,6 +329,10 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
       label: 'At Risk/Homeless Housing Related Assistance Programs',
     },
     testLocation: 'Richmond',
+    v2Places: {
+      city: { location: 'Richmond, Virginia', coords: '-77.436,37.5407' },
+      town: { location: 'Roanoke, Virginia', coords: '-79.9414,37.271' },
+    },
     baseUrl: {
       dev: 'https://dev-va211.c211.io',
       prod: 'https://search.211virginia.org',
@@ -495,6 +518,10 @@ export const TENANT_FIXTURES: Record<TenantKey, TenantFixture> = {
     broadQuery: 'food',
     taxonomy: { code: 'BD-1800.2000', label: 'Food Pantries' },
     testLocation: 'Warrenville',
+    v2Places: {
+      city: { location: 'Wheaton, Illinois', coords: '-88.107,41.8661' },
+      town: { location: 'Warrenville, Illinois', coords: '-88.1734,41.8178' },
+    },
     baseUrl: {
       dev: 'https://dev-dupage211.c211.io',
       prod: 'https://search.211dupage.gov',

@@ -4,19 +4,15 @@ import { baseURL } from '../playwright.config';
 import {
   clickUntil,
   expect,
-  hasWashingtonV2Data,
+  hasV2Places,
   LOCALE,
   test,
+  v2Places,
 } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** The crisis lines on the results page: each service once, one count, one card. */
 
-const PLACE = {
-  location: 'Yakima, Washington',
-  coords: '-120.5059,46.6021',
-  region: 'place:5380010',
-};
 const TOPIC = {
   query: 'RP-1500.1400-800',
   query_label: 'Suicide Prevention Hotlines',
@@ -30,7 +26,7 @@ const WORDS_WITH_LINES_OUTSIDE_THE_LIST = {
 
 async function openResults(page: Page, search: Record<string, string>) {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
-  const query = new URLSearchParams({ ...search, ...PLACE });
+  const query = new URLSearchParams({ ...search, ...v2Places().town });
   await page.goto(new URL(`${LOCALE}/search?${query}`, base).href);
   await expect(page.getByTestId('crisis-card')).toBeVisible({
     timeout: SEARCH_NAV_TIMEOUT_MS,
@@ -75,7 +71,7 @@ for (const viewport of [
   test.describe(`crisis lines at ${viewport.width}px`, () => {
     test.use({ viewport });
     test.beforeEach(() => {
-      test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+      test.skip(!hasV2Places(), 'needs a v2 site with its places');
     });
 
     for (const [name, search] of Object.entries({
