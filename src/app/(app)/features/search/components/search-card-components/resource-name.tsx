@@ -52,7 +52,8 @@ export function ResourceNameComponent({
     <div
       className={cn(
         'flex flex-row justify-between gap-2',
-        appConfig.featureFlags.enableV2Api && 'gap-2.5',
+        appConfig.featureFlags.enableV2Api &&
+          'gap-2.5 max-md:[[data-crisis]_&]:flex-wrap',
       )}
     >
       <Typography
@@ -74,6 +75,7 @@ export function ResourceNameComponent({
           trackListingClick('resource_details_click', String(result.id));
         }}
         data-testid="resource-link"
+        data-card-title
         className={cn(
           'min-w-0 flex-1 self-center',
           appConfig.featureFlags.enableV2Api &&
@@ -82,6 +84,8 @@ export function ResourceNameComponent({
             compact &&
             !signedIn &&
             'text-[1.5rem] leading-snug lg:text-[1.35rem]',
+          appConfig.featureFlags.enableV2Api &&
+            'max-md:[[data-crisis]_&]:basis-4/5 max-md:[[data-crisis]_&]:text-lg',
         )}
       >
         {rank !== undefined && (
@@ -99,7 +103,7 @@ export function ResourceNameComponent({
       {showPinned && (
         <Badge
           variant="outline"
-          className="h-5 shrink-0 gap-1 self-center px-1.5 text-xs"
+          className="h-5 shrink-0 gap-1 self-center px-1.5 text-xs max-md:[[data-crisis]_&]:order-last"
           data-testid="pinned-badge"
         >
           {t('pinned', { ns: 'page-search' })}

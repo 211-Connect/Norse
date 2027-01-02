@@ -1,6 +1,6 @@
 'use client';
 
-import { BadgeCheck } from 'lucide-react';
+import { BadgeCheck, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { ResultType } from '@/app/(app)/shared/store/results';
@@ -12,10 +12,14 @@ export function EligibilityComponent({
   resource,
   withPadding,
   iconColor,
+  icon = BadgeCheck,
+  descriptionClassName,
 }: {
   resource: Resource | ResultType;
   withPadding?: boolean;
   iconColor?: string;
+  icon?: LucideIcon;
+  descriptionClassName?: string;
 }) {
   const { t } = useTranslation('page-resource');
   const eligibility =
@@ -27,7 +31,8 @@ export function EligibilityComponent({
 
   return (
     <Datum
-      icon={BadgeCheck}
+      icon={icon}
+      descriptionClassName={descriptionClassName}
       iconColor={iconColor}
       withPadding={withPadding}
       title={t('eligibility')}

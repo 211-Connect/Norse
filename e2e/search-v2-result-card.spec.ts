@@ -119,9 +119,9 @@ for (const width of [390, 1280]) {
   });
 }
 
-// A person looking for help on a phone or computer wants a card they can scan fast: a clear name, a short text, one row of codes and quiet contact lines.
+// A person looking for help on a phone or computer wants a card they can scan fast: a clear name over a short text, with no codes and no contact lines until they ask.
 for (const width of [390, 1280]) {
-  test(`at ${width} a logged-out card has a big name, two lines of text, one row of codes and small contact lines`, async ({
+  test(`at ${width} a logged-out card has a big name, four lines of text at most and no codes or contact lines`, async ({
     page,
   }) => {
     test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
@@ -143,30 +143,22 @@ for (const width of [390, 1280]) {
             text.clientHeight / parseFloat(getComputedStyle(text).lineHeight),
           );
         });
-        const codeRows = all('[data-testid="categories-see-more"]').map(
-          (more) => (more.previousElementSibling as HTMLElement).clientHeight,
-        );
         const title = document.querySelector('[data-testid="resource-link"]')!;
-        const phone = document.querySelector<HTMLElement>(
-          '#search-container a[href^="tel:"].font-sans',
-        )!;
         return {
           mostTextLines: Math.max(...lines),
-          tallestCodeRow: Math.max(...codeRows),
           title: parseFloat(getComputedStyle(title).fontSize),
-          phoneText: parseFloat(getComputedStyle(phone).fontSize),
-          phoneHeight: phone.getBoundingClientRect().height,
         };
       });
-    await expect.poll(async () => (await measured()).mostTextLines).toBe(2);
+    await expect.poll(async () => (await measured()).mostTextLines).toBe(4);
     const card = await measured();
-    expect(card.tallestCodeRow, 'one row of codes').toBeLessThanOrEqual(26);
     expect(card.title, 'name size').toBeGreaterThanOrEqual(
       width < 1024 ? 23.5 : 21,
     );
-    expect(card.phoneText, 'phone number size').toBeLessThanOrEqual(12.5);
-    if (width < 768)
-      expect(card.phoneHeight, 'tap area').toBeGreaterThanOrEqual(44);
+    const results = page.locator('#search-container');
+    await expect(results.locator('a[href^="tel:"]:visible')).toHaveCount(0);
+    await expect(
+      results.locator('[data-component-id="categories"]:visible'),
+    ).toHaveCount(0);
   });
 }
 
@@ -187,9 +179,11 @@ for (const width of [320, 390]) {
     );
     expect(ratio, 'title line height').toBeCloseTo(1.375, 2);
 
+    const open = page.locator('[data-search-result] [data-card-toggle]');
+    await open.first().click();
     const website = page
-      .locator('[data-search-result] a[aria-label^="Website:"]')
-      .first();
+      .getByTestId('card-details')
+      .locator('[data-component-id="website"] a');
     const spill = await website.evaluate((link) => {
       const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
       const text = walker.nextNode()!;

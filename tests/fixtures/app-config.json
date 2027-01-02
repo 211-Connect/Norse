@@ -328,39 +328,7 @@
       "groupV2ByService": true,
       "texts": {
         "suggestionHeaders": {}
-      },
-      "cardLayout": [
-        {
-          "componentId": "badges"
-        },
-        {
-          "componentId": "resourceName"
-        },
-        {
-          "componentId": "serviceName"
-        },
-        {
-          "componentId": "address"
-        },
-        {
-          "componentId": "phone"
-        },
-        {
-          "componentId": "website"
-        },
-        {
-          "componentId": "description"
-        },
-        {
-          "componentId": "categories"
-        },
-        {
-          "componentId": "separator"
-        },
-        {
-          "componentId": "actionButtons"
-        }
-      ]
+      }
     },
     "noindex": false,
     "canonicalHost": "a.example.org",
@@ -593,39 +561,7 @@
       "hotlines": [],
       "texts": {
         "suggestionHeaders": {}
-      },
-      "cardLayout": [
-        {
-          "componentId": "badges"
-        },
-        {
-          "componentId": "resourceName"
-        },
-        {
-          "componentId": "serviceName"
-        },
-        {
-          "componentId": "address"
-        },
-        {
-          "componentId": "phone"
-        },
-        {
-          "componentId": "website"
-        },
-        {
-          "componentId": "description"
-        },
-        {
-          "componentId": "categories"
-        },
-        {
-          "componentId": "separator"
-        },
-        {
-          "componentId": "actionButtons"
-        }
-      ]
+      }
     },
     "noindex": false,
     "canonicalHost": "a.example.org",

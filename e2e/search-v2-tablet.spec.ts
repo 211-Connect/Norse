@@ -452,9 +452,9 @@ for (const locale of LANGUAGES) {
   });
 
   for (const width of UPRIGHT) {
-    // A person tapping a pin on an upright tablet reads about that place at the
-    // bottom of the map, where it does not hide the pins around it.
-    test(`map ${width} ${locale}: a tapped pin shows its card at the bottom`, async ({
+    // A person tapping a pin on an upright tablet reads all about that place at
+    // the bottom of the map, with no extra press and no list to go back to.
+    test(`map ${width} ${locale}: a tapped pin shows its complete card at the bottom`, async ({
       page,
     }) => {
       await openResults(page, width, locale);
@@ -472,12 +472,28 @@ for (const locale of LANGUAGES) {
       expect(rect.width).toBeGreaterThan(width - 40);
       expect(rect.y + rect.height).toBeLessThanOrEqual(bar.y);
       expect(bar.y - (rect.y + rect.height)).toBeLessThan(32);
-      // The whole result card, so a person can decide without going back to the list.
       await expect(card.getByTestId('card-description')).toBeVisible();
       await expect(card.getByTestId('resource-link').first()).toBeInViewport();
-      const more = card.locator('[data-card-toggle]');
-      await more.tap();
-      await expect(more).toHaveAttribute('aria-expanded', 'true');
+      await expect(
+        card.getByTestId('card-details'),
+        'the details are open at once',
+      ).toBeVisible();
+      const actions = card.getByTestId('card-actions');
+      await expect(actions.locator('a, button')).toHaveCount(2);
+      await expect(actions.getByRole('link')).toHaveCount(1);
+      await expect(actions.getByTestId('card-share')).toBeVisible();
+      await expect
+        .poll(() =>
+          card
+            .locator('.card-clamp')
+            .evaluateAll(
+              (texts) =>
+                texts.filter(
+                  (text) => text.scrollHeight > text.clientHeight + 1,
+                ).length,
+            ),
+        )
+        .toBe(0);
     });
 
     // A person at the end of the list can still reach every footer link.
@@ -840,7 +856,10 @@ const tapLowestPin = async (page: Page) => {
   const markers = map.locator('.custom-marker');
   const lowestInMap = await map.evaluate((element) => {
     const box = element.getBoundingClientRect();
-    const bottom = Math.min(box.bottom, window.innerHeight);
+    const viewBar = document.querySelector(
+      '[data-testid="results-view-toggle"]',
+    )!;
+    const bottom = Math.min(box.bottom, viewBar.getBoundingClientRect().top);
     const tops = [...element.querySelectorAll('.custom-marker')].map(
       (marker) => {
         const {
@@ -899,20 +918,16 @@ for (const width of [390, ...UPRIGHT]) {
 }
 
 for (const width of UPRIGHT) {
-  // A person who opens the card larger still sees their pin, and keeps the
-  // name in sight while reading the rest.
-  test(`map ${width}: a larger pin card keeps its pin and title in sight`, async ({
+  // A person who scrolls the card to read the rest still sees their pin and the
+  // name of the service.
+  test(`map ${width}: a scrolled pin card keeps its pin and title in sight`, async ({
     page,
   }) => {
     await openResults(page, width);
     await openMap(page);
     await tapLowestPin(page);
     const card = page.getByTestId('pin-card');
-    await card.locator('[data-card-toggle]').tap();
-    await expect(card.locator('[data-card-toggle]')).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
+    await expect(card.getByTestId('card-details')).toBeVisible();
     await expectPinClearOfCard(page);
     const title = card.locator('[data-component-id="resourceName"]');
     await card.evaluate((element) => element.scrollTo(0, element.scrollHeight));

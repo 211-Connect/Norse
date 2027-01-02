@@ -6,17 +6,13 @@ import {
   openTextSearch,
   test,
   waitForSearchResultsSettled,
+  YAKIMA,
 } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** A street address typed in the search words is searched as a point, and the page names it. */
 
 const WAIT = { timeout: SEARCH_NAV_TIMEOUT_MS };
-const YAKIMA = {
-  location: 'Yakima, Washington',
-  coords: '-120.5059,46.6021',
-  region: 'place:5380010',
-};
 const SCREENS = [
   ['phone', { width: 390, height: 844 }],
   ['tablet', { width: 834, height: 1112 }],
@@ -42,7 +38,9 @@ async function showPlaceLine(page: Page) {
 }
 
 async function cardMiles(page: Page) {
-  const texts = await cards(page).allInnerTexts();
+  const texts = await cards(page)
+    .locator('[data-component-id="address"]')
+    .allTextContents();
   return texts.flatMap((text) => {
     const miles = /([\d.]+)\s*mi\b/.exec(text)?.[1];
     return miles ? [Number(miles)] : [];
@@ -63,14 +61,18 @@ for (const [screen, viewport] of SCREENS) {
       const miles = await cardMiles(page);
       expect(
         miles.length,
-        'the cards tell their distance from the address',
+        'the cards hold their distance from the address',
       ).toBeGreaterThan(0);
       expect(
         Math.max(...miles.slice(0, FIRST_CARDS)),
         'the first cards are near the address',
       ).toBeLessThanOrEqual(NEAR_MILES);
+      await cards(page).first().locator('[data-card-toggle]').click();
       await expect(
-        page.getByRole('link', { name: /^Directions/ }).first(),
+        page
+          .getByTestId('card-details')
+          .locator('[data-component-id="address"] a')
+          .first(),
         'directions start at the address',
       ).toHaveAttribute('href', YAKIMA_ORIGIN);
       await showPlaceLine(page);

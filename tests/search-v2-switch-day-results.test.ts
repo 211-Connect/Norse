@@ -61,6 +61,7 @@ test('API fixture default: a flat result becomes the result the page reads', () 
     description: 'Own service description 1',
     phone: '555-0101',
     website: 'https://example.org/1',
+    email: 'help1@example.org',
     address: '1 Main St, Suite 1, Spokane, WA\u00a099201',
     location: { type: 'Point', coordinates: [-117.4, 47.65] },
     distanceMiles: 1.5,

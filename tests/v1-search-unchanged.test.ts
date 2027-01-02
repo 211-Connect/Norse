@@ -83,7 +83,7 @@ test('v1: the legend button does not pass its tap to a pin under it', () => {
 test('v1: a late re-aim of a result only runs when a bar is pinned', () => {
   assert.match(
     read('src/app/(app)/shared/lib/scroll-to-result.ts'),
-    /!document\.querySelector\('\[data-pinned\]'\)\s*\)\s*return stop\(\);/,
+    /!document\.querySelector\('\[data-pinned\]'\)\s*\)\s*return bars\.stop\(\);/,
   );
 });
 

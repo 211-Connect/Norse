@@ -6,6 +6,7 @@ import {
   openTextSearch,
   test,
   waitForSearchResultsSettled,
+  YAKIMA,
 } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
@@ -150,7 +151,7 @@ for (const width of [390, 834]) {
   test(`at ${width} a search from the map stays on the map`, async ({
     page,
   }) => {
-    await open(page, width, 'food', { view: 'map' });
+    await open(page, width, 'food', { ...YAKIMA, view: 'map' });
     await searchBox(page).click();
     await searchBox(page).fill('rent help');
     await searchBox(page).press('Enter');
@@ -170,7 +171,7 @@ for (const width of WIDTHS) {
       page,
       width,
       'food seattle',
-      width < 1024 ? { view: 'map' } : {},
+      width < 1024 ? { ...YAKIMA, view: 'map' } : YAKIMA,
     );
     await expect(visible(page, 'typed-town-line')).toBeVisible(WAIT);
     const card = await page.locator('[data-map-control]').first().boundingBox();

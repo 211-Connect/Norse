@@ -6,7 +6,7 @@ const dir = 'src/app/(app)/features/search/components';
 const read = (f: string) => readFileSync(`${dir}/${f}`, 'utf8');
 
 test('compact cards open by a disclosure button; Visit page is a link', () => {
-  const s = read('search-card-components/action-buttons.tsx');
+  const s = read('card-details.tsx');
   assert.match(s, /CardOpenButton/);
   assert.match(s, /call_to_action\.visit_page/);
   const button = read('search-card-components/card-open-button.tsx');

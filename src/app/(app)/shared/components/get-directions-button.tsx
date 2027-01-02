@@ -1,13 +1,16 @@
 'use client';
 
-import { Map } from 'lucide-react';
+import { type LucideIcon, Map } from 'lucide-react';
 import { type MouseEvent, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ReferralButton } from '@/app/(app)/shared/components/referral-button';
 import { LocationSearchBar } from '@/app/(app)/shared/components/search/location-search-bar';
 import { keepDialogOpenWhileAutocompleteIsOpen } from '@/app/(app)/shared/components/ui/autocomplete';
-import { Button } from '@/app/(app)/shared/components/ui/button';
+import {
+  Button,
+  type ButtonProps,
+} from '@/app/(app)/shared/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -16,7 +19,6 @@ import {
   DialogTitle,
 } from '@/app/(app)/shared/components/ui/dialog';
 import { ResultType } from '@/app/(app)/shared/store/results';
-import { ActionTooltip } from '@/app/(app)/features/search/components/search-card-components/action-tooltip';
 import { Address, Resource } from '@/types/resource';
 
 import { AnalyticsEvent, AnalyticsTools, trackEvent } from '../lib/analytics';
@@ -28,9 +30,8 @@ interface GetDirectionsButtonProps {
   data: Resource | ResultType;
   coords?: number[] | null;
   text?: string;
-  tooltip?: string;
-  tooltipCopy?: string;
-  distance?: string;
+  variant?: ButtonProps['variant'];
+  icon?: LucideIcon | null;
 }
 
 function buildAddressString(data: Resource | ResultType): string {
@@ -69,9 +70,8 @@ export function GetDirectionsButton({
   data,
   coords,
   text = '',
-  tooltip,
-  tooltipCopy,
-  distance,
+  variant = 'highlight',
+  icon: Icon = Map,
 }: GetDirectionsButtonProps) {
   const { click: trackListingClick } = useListingAnalytics();
   const { t } = useTranslation('common');
@@ -115,20 +115,15 @@ export function GetDirectionsButton({
     }
   }
 
+  const label = text || t('call_to_action.get_directions');
+  const sharedAriaLabel = `${label} ${data.name} ${t('modal.share.opens_in_new_tab')}`;
+
   const buttonContent = (
     <>
-      <Map className="size-4 shrink-0" aria-hidden="true" />
-      <span className="overflow-hidden break-words text-ellipsis">
-        {distance || text || t('call_to_action.get_directions')}
-      </span>
+      {Icon && <Icon className="size-4 shrink-0" aria-hidden="true" />}
+      <span className="overflow-hidden break-words text-ellipsis">{label}</span>
     </>
   );
-
-  const label = text || t('call_to_action.get_directions');
-  const spokenName = [label, distance, data.name]
-    .filter(Boolean)
-    .join(distance ? ', ' : ' ');
-  const sharedAriaLabel = `${spokenName} ${t('modal.share.opens_in_new_tab')}`;
 
   const trigger = (
     <ReferralButton
@@ -138,7 +133,7 @@ export function GetDirectionsButton({
       referralType="directions_referral"
       resourceId={data.id}
       resourceData={data}
-      variant="highlight"
+      variant={variant}
       aria-controls={needsOrigin ? dialogId : undefined}
       aria-haspopup={needsOrigin ? 'dialog' : undefined}
       aria-label={sharedAriaLabel}
@@ -157,13 +152,7 @@ export function GetDirectionsButton({
 
   return (
     <>
-      {tooltip ? (
-        <ActionTooltip text={tooltip} copyValue={tooltipCopy}>
-          {trigger}
-        </ActionTooltip>
-      ) : (
-        trigger
-      )}
+      {trigger}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
@@ -205,7 +194,7 @@ export function GetDirectionsButton({
               onClick={onButtonClick}
             >
               <Map className="size-4 shrink-0" aria-hidden="true" />
-              {text || t('call_to_action.get_directions')}
+              {t('call_to_action.get_directions')}
             </ReferralButton>
           </div>
         </DialogContent>

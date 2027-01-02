@@ -28,13 +28,10 @@ type Props = Record<string, unknown> & {
 
 const full = { phone: '2125550100', website: 'https://example.org/help' };
 
-const draw = async (contact: Partial<typeof full>, compact: boolean) => {
+const draw = async (contact: Partial<typeof full>) => {
   const dir = '../src/app/(app)';
   const { ActionButtonsComponent } = await import(
     `${dir}/features/search/components/search-card-components/action-buttons`
-  );
-  const { CompactCardContext } = await import(
-    `${dir}/features/search/components/search-card-components/compact-card-context`
   );
   const { ReferralButton } = await import(
     `${dir}/shared/components/referral-button`
@@ -47,9 +44,6 @@ const draw = async (contact: Partial<typeof full>, compact: boolean) => {
   );
   const { GetDirectionsButton } = await import(
     `${dir}/shared/components/get-directions-button`
-  );
-  const { TooltipProvider } = await import(
-    `${dir}/shared/components/ui/tooltip`
   );
   const result = { _id: 'a', id: '7', name: 'Food Bank', ...contact };
   const buttons: Props[] = [];
@@ -76,11 +70,7 @@ const draw = async (contact: Partial<typeof full>, compact: boolean) => {
       createElement(
         ListingAnalyticsProvider,
         { value: { placement: 'search_card' }, children: null },
-        createElement(
-          CompactCardContext.Provider,
-          { value: compact },
-          createElement(TooltipProvider, null, createElement(Probe)),
-        ),
+        createElement(Probe),
       ),
     ),
   );
@@ -89,62 +79,58 @@ const draw = async (contact: Partial<typeof full>, compact: boolean) => {
   return { html, call: of('call'), website: of('website') };
 };
 
-for (const compact of [false, true]) {
-  const size = compact ? 'compact' : 'full';
+test('active Call and Website link out', async () => {
+  const { html, call, website } = await draw(full);
+  assert.match(html, /href="tel:[^"]*2125550100"/);
+  assert.match(html, /href="https:\/\/example\.org\/help" target="_blank"/);
+  assert.deepEqual(
+    [...call, ...website].map((b) => Boolean(b.disabled)),
+    [false, false],
+  );
+});
 
-  test(`${size} card: active Call and Website link out`, async () => {
-    const { html, call, website } = await draw(full, compact);
-    assert.match(html, /href="tel:[^"]*2125550100"/);
-    assert.match(html, /href="https:\/\/example\.org\/help" target="_blank"/);
-    assert.deepEqual(
-      [...call, ...website].map((b) => Boolean(b.disabled)),
-      [false, false],
-    );
-  });
+test('Call and Website without a value', async () => {
+  const { html, call, website } = await draw({});
+  assert.doesNotMatch(html, /tel:|target="_blank" rel[^>]*view_website/);
+  assert.deepEqual(
+    [...call, ...website].map((b) => b.disabled),
+    [true, true],
+  );
+});
 
-  test(`${size} card: Call and Website without a value`, async () => {
-    const { html, call, website } = await draw({}, compact);
-    assert.doesNotMatch(html, /tel:|target="_blank" rel[^>]*view_website/);
-    assert.deepEqual(
-      [...call, ...website].map((b) => b.disabled),
-      compact ? [] : [true, true],
-    );
+test('a click on Call and Website is counted', async () => {
+  const { call, website } = await draw(full);
+  const sent: string[] = [];
+  const page = { dataLayer: [] as object[], addEventListener: () => {} };
+  mock.timers.enable({ apis: ['setTimeout'] });
+  mock.method(globalThis, 'fetch', async (_: unknown, init: RequestInit) => {
+    sent.push(String(init.body));
+    return new Response();
   });
-
-  test(`${size} card: a click on Call and Website is counted`, async () => {
-    const { call, website } = await draw(full, compact);
-    const sent: string[] = [];
-    const page = { dataLayer: [] as object[], addEventListener: () => {} };
-    mock.timers.enable({ apis: ['setTimeout'] });
-    mock.method(globalThis, 'fetch', async (_: unknown, init: RequestInit) => {
-      sent.push(String(init.body));
-      return new Response();
-    });
-    Object.assign(globalThis, {
-      window: page,
-      document: { documentElement: {}, addEventListener: () => {} },
-    });
-    try {
-      call[0].onClick?.();
-      website[0].onClick?.();
-      mock.timers.tick(5_000);
-    } finally {
-      Reflect.deleteProperty(globalThis, 'window');
-      Reflect.deleteProperty(globalThis, 'document');
-      mock.timers.reset();
-      mock.restoreAll();
-    }
-    assert.deepEqual(
-      sent
-        .flatMap((body) => JSON.parse(body).events)
-        .map((e) => [e.event, e.serviceAtLocationId]),
-      [
-        ['phone_click', '7'],
-        ['website_button_click', '7'],
-      ],
-    );
-    assert.deepEqual(page.dataLayer, [
-      { resourceId: '7', event: 'website_button_click' },
-    ]);
+  Object.assign(globalThis, {
+    window: page,
+    document: { documentElement: {}, addEventListener: () => {} },
   });
-}
+  try {
+    call[0].onClick?.();
+    website[0].onClick?.();
+    mock.timers.tick(5_000);
+  } finally {
+    Reflect.deleteProperty(globalThis, 'window');
+    Reflect.deleteProperty(globalThis, 'document');
+    mock.timers.reset();
+    mock.restoreAll();
+  }
+  assert.deepEqual(
+    sent
+      .flatMap((body) => JSON.parse(body).events)
+      .map((e) => [e.event, e.serviceAtLocationId]),
+    [
+      ['phone_click', '7'],
+      ['website_button_click', '7'],
+    ],
+  );
+  assert.deepEqual(page.dataLayer, [
+    { resourceId: '7', event: 'website_button_click' },
+  ]);
+});
