@@ -26,6 +26,7 @@ export interface PageSearchState {
   query?: string;
   queryLabel?: string;
   queryType?: string;
+  organizationId?: string;
   location?: string;
   /** Comma-separated `lng,lat`. */
   coords?: string;
@@ -64,6 +65,7 @@ export function SearchStateSync({ cookies, search }: SearchStateSyncProps) {
   const query = search?.query ?? '';
   const queryLabel = search?.queryLabel ?? '';
   const queryType = search?.queryType ?? '';
+  const organizationId = search?.organizationId ?? '';
   const urlLocation = search?.location ?? '';
   const urlCoords = search?.coords ?? '';
   const cookieCoords = cookies[USER_PREF_COORDS] ?? '';
@@ -159,6 +161,7 @@ export function SearchStateSync({ cookies, search }: SearchStateSyncProps) {
             query,
             queryLabel,
             queryType,
+            organizationId,
             searchDistance: distance,
             searchLocation: location,
             prevSearchLocation: location,
@@ -177,6 +180,7 @@ export function SearchStateSync({ cookies, search }: SearchStateSyncProps) {
       query,
       queryLabel,
       queryType,
+      organizationId,
       region,
       urlRegion,
       search?.distance,

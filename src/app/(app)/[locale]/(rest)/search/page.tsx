@@ -322,6 +322,7 @@ export default async function SearchPage({
         query: searchQuery.query,
         queryLabel: searchQuery.queryLabel,
         queryType: searchQuery.queryType,
+        organizationId: searchQuery.organizationId,
       }}
       nonce={nonce}
     >
