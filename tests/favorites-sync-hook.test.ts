@@ -56,7 +56,9 @@ async function untilSynced() {
   await settle();
 }
 
-async function signInWithSavedFavorite() {
+const locks = { request: (_: string, run: () => unknown) => run() };
+
+async function signInWithSavedFavorite(browser: object = { locks }) {
   const win = new Window({ url: 'https://tenant.test/' });
   Object.assign(globalThis, {
     window: win,
@@ -65,7 +67,7 @@ async function signInWithSavedFavorite() {
   });
   Object.defineProperty(globalThis, 'navigator', {
     configurable: true,
-    value: { locks: { request: (_: string, run: () => unknown) => run() } },
+    value: browser,
   });
   win.localStorage.setItem('local-favorites', '["a1"]');
   const Effect = () => {
@@ -96,4 +98,11 @@ test('a successful sync removes the saved favorites from the browser', async () 
   const kept = await signInWithSavedFavorite();
   assert.equal(sends, 1);
   assert.ok(!kept || kept === '[]');
+});
+
+test('a browser without the lock API still syncs', async () => {
+  result = 'exists';
+  sends = 0;
+  await signInWithSavedFavorite({});
+  assert.equal(sends, 1);
 });
