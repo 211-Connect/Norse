@@ -5,6 +5,7 @@ import { getCurrentTenant } from './fixtures/tenants';
 import {
   expect,
   hasWashingtonV2Data,
+  isOnClosedV2Card,
   LOCALE,
   openTextSearch,
   SEATTLE,
@@ -155,10 +156,12 @@ for (const width of [390, 1280]) {
       width < 1024 ? 23.5 : 21,
     );
     const results = page.locator('#search-container');
-    await expect(results.locator('a[href^="tel:"]:visible')).toHaveCount(0);
-    await expect(
-      results.locator('[data-component-id="categories"]:visible'),
-    ).toHaveCount(0);
+    for (const field of ['phone', 'categories']) {
+      if (isOnClosedV2Card(field)) continue;
+      await expect(
+        results.locator(`[data-component-id="${field}"]:visible`),
+      ).toHaveCount(0);
+    }
   });
 }
 
@@ -182,8 +185,9 @@ for (const width of [320, 390]) {
     const open = page.locator('[data-search-result] [data-card-toggle]');
     await open.first().click();
     const website = page
-      .getByTestId('card-details')
-      .locator('[data-component-id="website"] a');
+      .locator('[data-search-result] [data-component-id="website"] a')
+      .filter({ visible: true })
+      .first();
     const spill = await website.evaluate((link) => {
       const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
       const text = walker.nextNode()!;

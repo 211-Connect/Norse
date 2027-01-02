@@ -24,7 +24,7 @@ import {
 } from './card-component-registry';
 import { useCardClickToggle } from '../hooks/useCardClickToggle';
 import { compactCardParts } from '../utils/compact-card-parts';
-import { CardDetails } from './card-details';
+import { CardDetails, compactCardComponent } from './card-details';
 import {
   AlwaysOpenCardContext,
   CompactCardContext,
@@ -94,12 +94,22 @@ export function CardLayoutRenderer({
     }),
   );
 
-  const showsAddress = (
-    compactParts?.opened ?? itemsToRender.map((item) => item.componentId)
-  ).includes(SearchCardComponentId.ADDRESS);
+  const openedParts = compactParts?.opened.filter((componentId) =>
+    shouldSearchCardComponentRender(componentId, result, appConfig),
+  );
+
+  const hasNothingToOpen = openedParts?.length === 0 && !result.email;
+
+  const showsAddress =
+    compact ||
+    itemsToRender.some(
+      (item) => item.componentId === SearchCardComponentId.ADDRESS,
+    );
 
   const allRenderedComponents = itemsToRender.map((item, itemIndex) => {
-    const Component = getSearchCardComponentById(item.componentId);
+    const Component = compact
+      ? compactCardComponent(item.componentId)
+      : getSearchCardComponentById(item.componentId);
     if (!Component) {
       console.warn(`Component not found for ID: ${item.componentId}`);
       return null;
@@ -143,7 +153,9 @@ export function CardLayoutRenderer({
   return (
     <ListingAnalyticsProvider value={listingAnalytics}>
       <CompactCardContext.Provider value={Boolean(compact)}>
-        <AlwaysOpenCardContext.Provider value={Boolean(inOverlay)}>
+        <AlwaysOpenCardContext.Provider
+          value={Boolean(inOverlay) || hasNothingToOpen}
+        >
           <Card
             id={inOverlay ? undefined : result._id}
             data-testid="result-card"
@@ -181,17 +193,11 @@ export function CardLayoutRenderer({
                   {distance}
                 </p>
               )}
-              {compactParts && (
+              {openedParts && (
                 <CardDetails
                   result={result}
                   distance={distance}
-                  parts={compactParts.opened.filter((componentId) =>
-                    shouldSearchCardComponentRender(
-                      componentId,
-                      result,
-                      appConfig,
-                    ),
-                  )}
+                  parts={openedParts}
                 />
               )}
               {footer}

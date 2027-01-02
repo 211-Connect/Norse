@@ -122,10 +122,24 @@ export function isSiteNoindex(): boolean {
   return JSON.parse(readLoadedConfig(NOINDEX_ENV)) === true;
 }
 
-export function cardLayoutShows(componentId: string): boolean {
-  const configured: string[] | null = JSON.parse(
-    readLoadedConfig(CARD_COMPONENTS_ENV),
+export function siteCardLayout(): string[] | null {
+  return JSON.parse(readLoadedConfig(CARD_COMPONENTS_ENV));
+}
+
+export const CLOSED_CARD_WITHOUT_SETTING = [
+  'description',
+  'eligibility',
+  'hours',
+];
+
+export function isOnClosedV2Card(componentId: string): boolean {
+  return (siteCardLayout() ?? CLOSED_CARD_WITHOUT_SETTING).includes(
+    componentId,
   );
+}
+
+export function cardLayoutShows(componentId: string): boolean {
+  const configured = siteCardLayout();
   return configured === null || configured.includes(componentId);
 }
 

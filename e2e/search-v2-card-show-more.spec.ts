@@ -4,6 +4,7 @@ import {
   askForFirstPageFromBrowser,
   expect,
   hasWashingtonV2Data,
+  isOnClosedV2Card,
   LOCALE,
   openTextSearch,
   SEATTLE,
@@ -134,10 +135,12 @@ for (const width of WIDTHS) {
         )
         .toEqual({ choices: 3, oneRow: true });
       await expect(moreInfo(card)).toContainText('More info');
-      await expect(card.locator('a[href^="tel:"]:visible')).toHaveCount(0);
-      await expect(
-        card.locator('[data-component-id="categories"]:visible'),
-      ).toHaveCount(0);
+      for (const field of ['phone', 'categories']) {
+        if (isOnClosedV2Card(field)) continue;
+        await expect(
+          card.locator(`[data-component-id="${field}"]:visible`),
+        ).toHaveCount(0);
+      }
       expect(await linesOf(card, 'card-description')).toBeLessThanOrEqual(4);
     });
 
@@ -182,7 +185,8 @@ for (const width of WIDTHS) {
 
       const details = second.getByTestId('card-details');
       expect(await topOf(details)).toBeGreaterThan(pressedAt);
-      await expect(details.locator('a[href^="tel:"]')).toBeVisible();
+      const withPhone = isOnClosedV2Card('phone') ? second : details;
+      await expect(withPhone.locator('a[href^="tel:"]')).toBeVisible();
       await expect(details).toContainText("What's Here");
 
       await moreInfo(second).click();
@@ -353,7 +357,7 @@ test('Share copies the link of that service on a computer', async ({
 
 // A person who scans crisis results wants every card to read the same way, with
 // the red label on it and the number one press away.
-test('a crisis result card shows its contact under More info only', async ({
+test('a crisis result card shows its phone where the card layout puts it', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 900 });
@@ -364,101 +368,10 @@ test('a crisis result card shows its contact under More info only', async ({
     })
     .first();
   await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  await expect(moreInfo(card)).toBeVisible();
-  await expect(card.locator('a[href^="tel:"]:visible')).toHaveCount(0);
-  await expect(
-    card.locator(
-      '[data-component-id="phone"]:visible, [data-component-id="website"]:visible',
-    ),
-  ).toHaveCount(0);
-  await moreInfo(card).click();
-  await expect(
-    card.getByTestId('card-details').locator('a[href^="tel:"]'),
-  ).toBeVisible();
+  const phoneLinks = card.locator('a[href^="tel:"]:visible');
+  if (!isOnClosedV2Card('phone')) {
+    await expect(phoneLinks).toHaveCount(0);
+    await moreInfo(card).click();
+  }
+  await expect(phoneLinks.first()).toBeVisible();
 });
-
-const LAYOUT_SETTING: { componentId: string }[] | null = JSON.parse(
-  process.env.E2E_CARD_LAYOUT ?? 'null',
-);
-const NO_SETTING_PARTS = [
-  'description',
-  'eligibility',
-  'hours',
-  'address',
-  'phone',
-  'website',
-  'applicationProcess',
-  'categories',
-];
-const CLOSED_PARTS = ['description', 'eligibility', 'hours'];
-const OPENED_PARTS = [
-  'address',
-  'phone',
-  'website',
-  'applicationProcess',
-  'categories',
-];
-
-const partsShown = (scope: Locator, parts: string[]) =>
-  scope.evaluate(
-    (root, ids) =>
-      [...root.querySelectorAll<HTMLElement>('[data-component-id]')]
-        .filter((part) => ids.includes(part.dataset.componentId!))
-        .filter((part) => part.getBoundingClientRect().height > 0)
-        .sort(
-          (a, b) =>
-            a.getBoundingClientRect().top - b.getBoundingClientRect().top,
-        )
-        .map((part) => part.dataset.componentId!),
-    parts,
-  );
-
-// An organization that set the order and the parts of its card wants the person
-// to see that card, with contact details still behind More info.
-for (const width of [390, 1280]) {
-  test(`at ${width} the card shows the parts of the layout setting in its order`, async ({
-    page,
-  }) => {
-    test.skip(
-      process.env.E2E_CARD_LAYOUT === undefined,
-      'needs E2E_CARD_LAYOUT, the layout setting of the site under test',
-    );
-    const set =
-      LAYOUT_SETTING?.map((item) => item.componentId) ?? NO_SETTING_PARTS;
-    const closed = set.filter((id) => CLOSED_PARTS.includes(id));
-    const opened = set.filter((id) => OPENED_PARTS.includes(id));
-    await openSearch(page, width);
-    const cards = [0, 1, 2].map((index) => cardAt(page, index));
-
-    const seenClosed = new Set<string>();
-    for (const card of cards) {
-      const shown = await partsShown(card, [...CLOSED_PARTS, ...OPENED_PARTS]);
-      expect(shown, 'closed card').toEqual(
-        closed.filter((id) => shown.includes(id)),
-      );
-      await expect(card.locator('a[href^="tel:"]:visible')).toHaveCount(0);
-      shown.forEach((id) => seenClosed.add(id));
-    }
-    expect([...seenClosed].sort(), 'parts on closed cards').toEqual(
-      [...closed].sort(),
-    );
-
-    const seenOpened = new Set<string>();
-    for (const card of cards) {
-      await moreInfo(card).click();
-      const details = card.getByTestId('card-details');
-      await expect(details).toBeVisible();
-      const shown = await partsShown(details, [
-        ...CLOSED_PARTS,
-        ...OPENED_PARTS,
-      ]);
-      expect(shown, 'below the button row').toEqual(
-        opened.filter((id) => shown.includes(id)),
-      );
-      shown.forEach((id) => seenOpened.add(id));
-    }
-    expect([...seenOpened].sort(), 'parts below the button row').toEqual(
-      [...opened].sort(),
-    );
-  });
-}

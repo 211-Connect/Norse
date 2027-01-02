@@ -14,10 +14,23 @@ const partsOf = (setting?: Parameters<typeof compactCardParts>[0]) => {
   return { closed: closed.map((item) => item.componentId), opened };
 };
 
-test('two layout settings give two orders, each without its left-out parts', () => {
+const FIELDS_AFTER_NAMES = [
+  'description',
+  'eligibility',
+  'hours',
+  'address',
+  'phone',
+  'website',
+  'applicationProcess',
+  'categories',
+];
+const NAMES = ['badges', 'resourceName', 'serviceName'];
+
+test('the closed card shows what the setting shows, in the order of the setting', () => {
   assert.deepEqual(
     partsOf(
       layout(
+        ...NAMES,
         'phone',
         'hours',
         'description',
@@ -27,37 +40,41 @@ test('two layout settings give two orders, each without its left-out parts', () 
       ),
     ),
     {
-      closed: ['hours', 'description'],
-      opened: ['phone', 'categories', 'address'],
+      closed: [
+        ...NAMES,
+        'phone',
+        'hours',
+        'description',
+        'categories',
+        'address',
+      ],
+      opened: ['eligibility', 'website', 'applicationProcess'],
     },
   );
   assert.deepEqual(
     partsOf(
       layout(
-        'eligibility',
+        ...NAMES,
         'website',
+        'eligibility',
         'description',
-        'applicationProcess',
         'actionButtons',
       ),
     ),
     {
-      closed: ['eligibility', 'description'],
-      opened: ['website', 'applicationProcess'],
+      closed: [...NAMES, 'website', 'eligibility', 'description'],
+      opened: ['hours', 'address', 'phone', 'applicationProcess', 'categories'],
     },
   );
 });
 
+test('a setting that shows every field leaves nothing for More info', () => {
+  assert.deepEqual(partsOf(layout(...NAMES, ...FIELDS_AFTER_NAMES)).opened, []);
+});
+
 test('no layout setting gives description, eligibility, hours', () => {
   assert.deepEqual(partsOf(undefined), {
-    closed: [
-      'badges',
-      'resourceName',
-      'serviceName',
-      'description',
-      'eligibility',
-      'hours',
-    ],
+    closed: [...NAMES, 'description', 'eligibility', 'hours'],
     opened: ['address', 'phone', 'website', 'applicationProcess', 'categories'],
   });
 });

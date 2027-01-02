@@ -1,7 +1,14 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { expect, LOCALE, test } from './helpers';
+import {
+  CLOSED_CARD_WITHOUT_SETTING,
+  expect,
+  getSearchMap,
+  LOCALE,
+  siteCardLayout,
+  test,
+} from './helpers';
 
 /** Skips for tenants without v2. */
 
@@ -28,40 +35,122 @@ const skipUnlessV2 = async (page: Page) =>
     'tenant has no v2 search',
   );
 
+const UPRIGHT_TABLET = { width: 834, height: 1112 };
+
+const FIELDS = [
+  'description',
+  'eligibility',
+  'hours',
+  'address',
+  'phone',
+  'website',
+  'applicationProcess',
+  'categories',
+];
+
+function siteCardFields() {
+  const shown = (siteCardLayout() ?? CLOSED_CARD_WITHOUT_SETTING).filter((id) =>
+    FIELDS.includes(id),
+  );
+  return { shown, leftOut: FIELDS.filter((id) => !shown.includes(id)) };
+}
+
+const fieldsIn = (scope: Locator) =>
+  scope.evaluate(
+    (root, fields) =>
+      [...root.querySelectorAll<HTMLElement>('[data-component-id]')]
+        .filter((part) => fields.includes(part.dataset.componentId!))
+        .filter((part) => part.getBoundingClientRect().height > 0)
+        .sort(
+          (a, b) =>
+            a.getBoundingClientRect().top - b.getBoundingClientRect().top,
+        )
+        .map((part) => part.dataset.componentId!),
+    FIELDS,
+  );
+
+const inOrderOf = (order: string[], seen: string[]) =>
+  order.filter((id) => seen.includes(id));
+
+for (const viewport of [DESKTOP, PHONE]) {
+  test(`at ${viewport.width} a card shows what the site card layout shows, and More info shows the rest`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize(viewport);
+    await open(page, 'search', RESULTS);
+    await skipUnlessV2(page);
+    const { shown, leftOut } = siteCardFields();
+    const seenClosed = new Set<string>();
+    const seenOpened = new Set<string>();
+    const cards = page.getByTestId('result-card');
+    await expect(cards.first()).toBeVisible();
+
+    for (const index of [0, 1, 2, 3, 4]) {
+      const card = cards.nth(index);
+      const closed = await fieldsIn(card);
+      expect(closed, 'closed card').toEqual(inOrderOf(shown, closed));
+      closed.forEach((id) => seenClosed.add(id));
+
+      const toggle = card.locator('[data-card-toggle]');
+      if ((await toggle.count()) === 0) continue;
+      await toggle.click();
+      const details = card.getByTestId('card-details');
+      await expect(details).toBeVisible();
+      const opened = await fieldsIn(details);
+      expect(opened, 'under More info').toEqual(inOrderOf(leftOut, opened));
+      opened.forEach((id) => seenOpened.add(id));
+    }
+
+    expect([...seenClosed].sort(), 'fields on closed cards').toEqual(
+      [...shown].sort(),
+    );
+    expect([...seenOpened].sort(), 'fields under More info').toEqual(
+      [...leftOut].sort(),
+    );
+    const withDistance = cards
+      .filter({
+        has: page
+          .locator('[data-component-id="address"]')
+          .filter({ hasText: /\d\s*mi\b/ }),
+      })
+      .first();
+    await expect(withDistance).toBeVisible();
+    await expect(
+      withDistance.locator('[data-component-id="actionButtons"]'),
+    ).not.toContainText(/\d\s*mi\b/);
+  });
+}
+
+test('at 834 a tapped pin shows the card layout fields first, then the rest', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize(UPRIGHT_TABLET);
+  await open(page, 'search', RESULTS);
+  await skipUnlessV2(page);
+  await page
+    .getByTestId('results-view-toggle')
+    .getByRole('button', { name: /map/i })
+    .click();
+  await getSearchMap(page)
+    .locator('.custom-marker')
+    .first()
+    .dispatchEvent('click');
+  const card = page.getByTestId('pin-card').getByTestId('result-card');
+  await expect(card).toBeVisible();
+  const { shown, leftOut } = siteCardFields();
+  const seen = await fieldsIn(card);
+  expect(seen).toEqual(inOrderOf([...shown, ...leftOut], seen));
+  for (const group of [shown, leftOut]) {
+    expect(seen.some((id) => group.includes(id))).toBe(group.length > 0);
+  }
+});
+
 for (const viewport of [DESKTOP, PHONE]) {
   test.describe(`v2 sign-off fixes at ${viewport.width}px`, () => {
     test.use({ viewport });
     test.setTimeout(120_000);
-
-    test('a card follows the tenant card layout and states the distance once', async ({
-      page,
-    }) => {
-      await open(page, 'search', RESULTS);
-      await skipUnlessV2(page);
-      const card = page
-        .getByTestId('result-card')
-        .filter({
-          has: page
-            .locator('[data-component-id="address"]')
-            .filter({ hasText: /\d\s*mi\b/ }),
-        })
-        .first();
-      await card.locator('[data-card-toggle]').click();
-      await expect(card.getByTestId('card-details')).toBeVisible();
-      const ids = await card
-        .locator('[data-component-id]')
-        .evaluateAll((items) =>
-          items.map((item) => item.getAttribute('data-component-id')),
-        );
-      const fields = ['resourceName', 'address', 'phone', 'website'];
-      expect(ids.filter((id) => fields.includes(id ?? ''))).toEqual(fields);
-      await expect(card.locator('[data-component-id="address"]')).toContainText(
-        /mi/,
-      );
-      await expect(
-        card.locator('[data-component-id="actionButtons"]'),
-      ).not.toContainText(/\d\s*mi\b/);
-    });
 
     test('card buttons share one row and keep their labels', async ({
       page,
