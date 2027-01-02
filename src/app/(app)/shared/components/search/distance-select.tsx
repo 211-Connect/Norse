@@ -144,9 +144,7 @@ export function DistanceSelect({
               {t(lead.key, { defaultValue: lead.fallback })}
             </span>
           )}
-          <span className={LEAD_TEXT}>
-            {t('search.located', 'located')}
-          </span>
+          <span className={LEAD_TEXT}>{t('search.located', 'located')}</span>
         </>
       )}
       <Select

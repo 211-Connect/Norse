@@ -24,9 +24,7 @@ const STRINGS = [
   {
     key: 'search_again',
     english: 'Search again',
-    files: [
-      'shared/components/search/stuck-search-bar.tsx',
-    ],
+    files: ['shared/components/search/stuck-search-bar.tsx'],
   },
 ];
 
