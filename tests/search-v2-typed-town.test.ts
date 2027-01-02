@@ -5,7 +5,7 @@ import { nextV2Params } from '../src/app/(app)/features/search/v2/v2-contract';
 import { buildPinsUrl } from '../src/app/(app)/features/search/v2/v2-pins';
 import { buildV2Url } from '../src/app/(app)/features/search/v2/v2-request';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
-import { legacyBlocksOf } from '../src/app/(app)/features/search/v2/v2-answer-blocks';
+import { toPageBlocks } from '../src/app/(app)/features/search/v2/v2-answer-blocks';
 import {
   addressDistanceChanges,
   appliedPlaceLine,
@@ -139,11 +139,11 @@ test('a typed address in the answer: its point, its state and the town it stands
     lat: 46.59,
     lng: -120.51,
   };
-  const sure = legacyBlocksOf({
+  const sure = toPageBlocks({
     location: { typed: [{ ...typed, used: true }], selected: [] },
   });
   assert.deepEqual(sure.location_used?.region, address);
-  const unsure = legacyBlocksOf({
+  const unsure = toPageBlocks({
     location: { typed: [place({}), { ...typed, used: false }], selected: [] },
   });
   assert.equal(unsure.location_used?.region?.name, 'Yakima');

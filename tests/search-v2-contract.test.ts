@@ -15,7 +15,7 @@ import {
   crisisViewOf,
   emptyShowsCrisisLines,
   crisisAnswerOf,
-  crisisWasLeft,
+  crisisDeclined,
   EMERGENCY_QUESTION_ID,
   isV2Body,
   OPTION_LIMIT,
@@ -986,14 +986,14 @@ test('crisisPinsOf: the leading crisis_pin run, at most 3', () => {
   assert.deepEqual(leadingCrisisResultIds([]), []);
 });
 
-test('crisisWasLeft: after "Not in a crisis" on any emergency question', () => {
-  assert.equal(crisisWasLeft(crisisQ('popup'), 'no'), true);
-  assert.equal(crisisWasLeft(crisisQ('popup'), 'unanswered'), true);
-  assert.equal(crisisWasLeft(crisisQ('popup'), 'yes'), false);
-  assert.equal(crisisWasLeft(crisisQ('popup'), null), false);
-  assert.equal(crisisWasLeft(crisisQ('before_results'), 'no'), true);
-  assert.equal(crisisWasLeft(crisisQ('before_results'), null), false);
-  assert.equal(crisisWasLeft(undefined, 'no'), false);
+test('crisisDeclined: after "Not in a crisis" on any emergency question', () => {
+  assert.equal(crisisDeclined(crisisQ('popup'), 'no'), true);
+  assert.equal(crisisDeclined(crisisQ('popup'), 'unanswered'), true);
+  assert.equal(crisisDeclined(crisisQ('popup'), 'yes'), false);
+  assert.equal(crisisDeclined(crisisQ('popup'), null), false);
+  assert.equal(crisisDeclined(crisisQ('before_results'), 'no'), true);
+  assert.equal(crisisDeclined(crisisQ('before_results'), null), false);
+  assert.equal(crisisDeclined(undefined, 'no'), false);
 });
 
 test('the not-in-a-crisis id is the emergency question id', () => {
@@ -1074,7 +1074,7 @@ test('after No, a text that finds nothing still shows the crisis lines, not "No 
         resultCount: 0,
         failed: false,
         crisis,
-        weak: true,
+        weakMatch: true,
       }),
       true,
     );
@@ -1084,7 +1084,7 @@ test('after No, a text that finds nothing still shows the crisis lines, not "No 
       resultCount: 3,
       failed: false,
       crisis: 'no',
-      weak: true,
+      weakMatch: true,
     }),
     false,
   );
@@ -1094,7 +1094,7 @@ test('after No, a text that finds nothing still shows the crisis lines, not "No 
       resultCount: 0,
       failed: true,
       crisis: 'no',
-      weak: true,
+      weakMatch: true,
     }),
     false,
   );
@@ -1104,7 +1104,7 @@ test('after No, a text that finds nothing still shows the crisis lines, not "No 
       resultCount: 0,
       failed: false,
       crisis: 'no',
-      weak: false,
+      weakMatch: false,
     }),
     false,
   );
@@ -1114,7 +1114,7 @@ test('after No, a text that finds nothing still shows the crisis lines, not "No 
       resultCount: 0,
       failed: false,
       crisis: null,
-      weak: true,
+      weakMatch: true,
     }),
     false,
   );
@@ -1124,7 +1124,7 @@ test('after No, a text that finds nothing still shows the crisis lines, not "No 
       resultCount: 0,
       failed: false,
       crisis: 'yes',
-      weak: true,
+      weakMatch: true,
     }),
     false,
   );

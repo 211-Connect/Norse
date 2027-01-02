@@ -97,6 +97,7 @@ import {
   sameLabels,
   type Answer,
 } from '../v2/question-types';
+import { URGENCY } from '../v2/v2-codes';
 
 export type Question = {
   id: string;
@@ -641,7 +642,11 @@ function DangerQuestion({
   const { t } = useTranslation('common');
   const { params, needs, notNeeded, unanswered } = useV2Url();
   const yesChanges = emergencyQ
-    ? answerChanges(emergencyQ, ['U-0'], { needs, notNeeded, unanswered })
+    ? answerChanges(emergencyQ, [URGENCY.dangerNow], {
+        needs,
+        notNeeded,
+        unanswered,
+      })
     : {};
   return (
     <PinHolder
@@ -1368,7 +1373,7 @@ export function SearchRefineQuestion({
   const yesNow = () => {
     if (!emergencyQ) return;
     moveFocus.current = true;
-    writeAnswer(emergencyQ, ['U-0']);
+    writeAnswer(emergencyQ, [URGENCY.dangerNow]);
   };
 
   const goBack = () => {

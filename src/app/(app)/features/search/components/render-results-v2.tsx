@@ -213,7 +213,7 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
   }, [cardMarks, setCardMarks]);
   useEffect(() => () => setCardMarks(new Map()), [setCardMarks]);
 
-  const weak = isWeakMatch(data) && needs.length === 0;
+  const weakMatch = isWeakMatch(data) && needs.length === 0;
   const noMatch =
     needsChecked &&
     currentPage === 1 &&
@@ -221,7 +221,7 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
     groups.every((g) => g === 'none');
 
   const note = resultsNoteOf(data, {
-    weak,
+    weakMatch,
     resultCount: results.length,
     matchCount: nonCrisisCount(results, data?.search.hits.hits ?? []),
     page: currentPage,
@@ -238,7 +238,7 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
     resultCount: results.length,
     failed,
     crisis,
-    weak,
+    weakMatch,
   });
   const searchPoint = useSearchPoint();
 

@@ -20,6 +20,7 @@ import {
   type SlotDeclaration,
   type UrlPairs,
 } from './slot';
+import { URGENCY } from '../v2/v2-codes';
 
 /** Whatever `qs` made of `filters[...]`: normally `{ key: string[] }`, but the URL decides. */
 export type FiltersValue = Exclude<ParsedQs[string], undefined>;
@@ -192,7 +193,9 @@ const notNeeded = codeList('not_needed', NEED_CODE);
 const unanswered = codeList('unanswered', NEED_CODE);
 const asked = codeList('asked', /^[a-z_]+(:[A-Z0-9-]+)?$/);
 
-const URGENCY_CODES = new Set(['U-1', 'U-2', 'U-3', 'U-4', 'U-X']);
+const URGENCY_CODES = new Set<string>(
+  Object.values(URGENCY).filter((code) => code !== URGENCY.dangerNow),
+);
 const urgency: SlotDeclaration<string> = {
   keys: ['urgency'],
   decode: ({ parsed }) => {

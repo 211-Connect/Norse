@@ -194,14 +194,14 @@ export function nonCrisisCount(
   return results.filter((result) => !pins.has(result._id)).length;
 }
 
-export function weakNoteWithHits({
-  weak,
+export function weakMatchNoteWithHits({
+  weakMatch,
   resultCount,
 }: {
-  weak: boolean;
+  weakMatch: boolean;
   resultCount: number;
 }): string | undefined {
-  return weak && resultCount > 0 ? 'Few good results.' : undefined;
+  return weakMatch && resultCount > 0 ? 'Few good results.' : undefined;
 }
 
 export function v2CallFailed({
@@ -250,11 +250,11 @@ export function nearbyNote({
 }
 
 export type ResultsNote =
-  | { kind: 'weak'; text: string; number: string }
+  | { kind: 'weakMatch'; text: string; number: string }
   | { kind: 'nearby'; text: string };
 
 export type ResultsNoteState = {
-  weak: boolean;
+  weakMatch: boolean;
   resultCount: number;
   matchCount: number;
   page: number;
@@ -265,7 +265,7 @@ export type ResultsNoteState = {
 export function resultsNoteOf(
   data: Pick<V2Response, 'nearby'> | null | undefined,
   {
-    weak,
+    weakMatch,
     resultCount,
     matchCount,
     page,
@@ -274,14 +274,14 @@ export function resultsNoteOf(
   }: ResultsNoteState,
 ): ResultsNote | undefined {
   if (!failed) {
-    const weakText =
+    const weakMatchText =
       page === 1
-        ? weakNoteWithHits({ weak, resultCount: matchCount })
+        ? weakMatchNoteWithHits({ weakMatch, resultCount: matchCount })
         : undefined;
-    if (weakText) {
+    if (weakMatchText) {
       return {
-        kind: 'weak',
-        text: weakText,
+        kind: 'weakMatch',
+        text: weakMatchText,
         number: contactNumberOf(contactNumber),
       };
     }

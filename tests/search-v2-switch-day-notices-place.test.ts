@@ -24,7 +24,7 @@ const fixture = (name: string) =>
 const view = (name: string) => v2BodyOf(fixture(name))!;
 
 const noteState = {
-  weak: false,
+  weakMatch: false,
   resultCount: 2,
   matchCount: 2,
   page: 1,

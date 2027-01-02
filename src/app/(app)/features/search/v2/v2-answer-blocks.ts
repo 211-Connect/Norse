@@ -24,7 +24,7 @@ export type V2NewBlocks = {
   notices?: V2Notice[];
 };
 
-type LegacyBlocks = Pick<
+type PageBlocks = Pick<
   V2Response,
   | 'location_used'
   | 'location_note'
@@ -62,7 +62,7 @@ const regionOf = ({
 const placeBlocksOf = (
   { typed, selected }: V2LocationBlock,
   townLookupFailed: boolean,
-): Pick<LegacyBlocks, 'location_used' | 'location_note'> => {
+): Pick<PageBlocks, 'location_used' | 'location_note'> => {
   const applied = typed.find((place) => place.used);
   const offered = typed.filter((place) => !place.used);
   const source: V2LocationUsed['source'] = applied
@@ -85,7 +85,7 @@ const placeBlocksOf = (
   };
 };
 
-export function legacyBlocksOf(blocks: V2NewBlocks): Partial<LegacyBlocks> {
+export function toPageBlocks(blocks: V2NewBlocks): Partial<PageBlocks> {
   const { location, notices = [] } = blocks;
   return {
     ...(location &&
