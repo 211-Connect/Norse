@@ -295,25 +295,35 @@ for (const viewport of [DESKTOP, PHONE]) {
   });
 }
 
+for (const viewport of [
+  DESKTOP,
+  { width: 1280, height: 720 },
+  { width: 834, height: 1112 },
+]) {
+  test.describe(`v2 suggestion group headers at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test('each group shows at most 3 options and every group header is in view', async ({
+      page,
+    }) => {
+      await openLanding(page);
+      await page.getByTestId('landing-input').fill(tenant.broadQuery);
+      const list = suggestionList(page);
+      await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
+      await expectCappedGroups(list);
+
+      const groups = await groupsOf(list).all();
+      for (const group of groups) {
+        const headerId = await group.getAttribute('aria-labelledby');
+        if (!headerId) continue;
+        await expect(page.locator(`[id="${headerId}"]`)).toBeInViewport();
+      }
+    });
+  });
+}
+
 test.describe('v2 suggestion groups at 1280px', () => {
   test.use({ viewport: DESKTOP });
-
-  test('each group shows at most 3 options and every group header is in view', async ({
-    page,
-  }) => {
-    await openLanding(page);
-    await page.getByTestId('landing-input').fill(tenant.broadQuery);
-    const list = suggestionList(page);
-    await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
-    await expectCappedGroups(list);
-
-    const groups = await groupsOf(list).all();
-    for (const group of groups) {
-      const headerId = await group.getAttribute('aria-labelledby');
-      if (!headerId) continue;
-      await expect(page.locator(`[id="${headerId}"]`)).toBeInViewport();
-    }
-  });
 
   test('each group with more options ends with its own gray Show more row, and a click lists more of that group in place', async ({
     page,

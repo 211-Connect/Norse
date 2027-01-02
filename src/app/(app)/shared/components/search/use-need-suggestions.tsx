@@ -16,7 +16,10 @@ import { AutocompleteOption } from '../ui/autocomplete';
 import { AutocompleteListbox } from '../ui/autocomplete/autocomplete-listbox';
 import { groupAutocompleteOptions } from '../ui/autocomplete/group-options';
 import { highlightedIndex } from '../ui/autocomplete/highlighted-index';
-import { belowListMaxHeight } from '../ui/autocomplete/placement';
+import {
+  belowListMaxHeight,
+  LIST_EDGE_RESERVE_PX,
+} from '../ui/autocomplete/placement';
 import { IndexedAutocompleteOption } from '../ui/autocomplete/types';
 import { SUGGESTION_MAX_WORDS, suggestionsForTyped } from './need-suggestions';
 import { useSearchBarOptions } from './search-bar';
@@ -170,6 +173,8 @@ export function useNeedSuggestions({
         belowListMaxHeight(
           viewport.height,
           listBox.getBoundingClientRect().top,
+          LIST_EDGE_RESERVE_PX,
+          Number.POSITIVE_INFINITY,
         ),
       );
     measure();
@@ -203,7 +208,8 @@ export function useNeedSuggestions({
             optionId={optionId}
             loading={isLoading}
             loadingLabel={t('autocomplete.loading')}
-            className="mt-1 max-h-72 md:max-xl:max-h-[min(18rem,var(--list-room,18rem))]"
+            className="mt-1 max-h-[var(--list-room,18rem)]"
+            compact
             onListPointerDown={() => undefined}
             onListMouseLeave={() => setActive(-1)}
             onOptionMouseDown={(event, option) => {
