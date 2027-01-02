@@ -10,10 +10,10 @@ import {
   openTextSearch,
   pickFromMatches,
   scrollToListEnd,
-  SEATTLE,
+  v2Places,
   test,
   textCoveredByJump,
-  hasWashingtonV2Data,
+  hasV2Places,
   waitForMapPinsLoaded,
 } from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
@@ -26,7 +26,7 @@ async function openBest(
   page: Page,
   width: number,
   query = 'food',
-  params: Record<string, string> = SEATTLE,
+  params: Record<string, string> = v2Places().city,
 ) {
   await page.setViewportSize({ width, height: 900 });
   await openTextSearch(page, query, params);
@@ -57,7 +57,7 @@ async function openEndOfBest(
   page: Page,
   best: number,
   query = 'food',
-  params: Record<string, string> = SEATTLE,
+  params: Record<string, string> = v2Places().city,
 ) {
   await openTextSearch(page, query, {
     ...params,
@@ -78,11 +78,11 @@ for (const width of [390, 834, 1280]) {
   test(`at ${width} Jump to top covers nothing at the end of Best`, async ({
     page,
   }) => {
-    test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+    test.skip(!hasV2Places(), 'needs a v2 site with its places');
     // A Best list on one page, long enough that Jump to top shows at its end.
     const near = {
-      location: SEATTLE.location,
-      coords: SEATTLE.coords,
+      location: v2Places().city.location,
+      coords: v2Places().city.coords,
       distance: '10',
     };
     await openBest(page, width, 'diapers', near);
@@ -96,7 +96,7 @@ for (const width of [390, 834, 1280]) {
 for (const width of [390, 1280]) {
   test.describe(`at ${width}`, () => {
     test.beforeEach(async ({ page }) => {
-      test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+      test.skip(!hasV2Places(), 'needs a v2 site with its places');
       await openBest(page, width);
     });
 
@@ -172,10 +172,10 @@ for (const width of [390, 1280]) {
   test(`at ${width} weak words with a picked need offer Best and All results`, async ({
     page,
   }) => {
-    test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+    test.skip(!hasV2Places(), 'needs a v2 site with its places');
     await page.setViewportSize({ width, height: 900 });
     await openTextSearch(page, 'purple elephant lessons', {
-      ...SEATTLE,
+      ...v2Places().city,
       needs: 'N-FOD',
     });
     await expect(page.getByTestId('resource-link').first()).toBeVisible({
@@ -193,11 +193,12 @@ for (const width of [390, 1280]) {
   test(`at ${width} one organization has the single entry All results`, async ({
     page,
   }) => {
-    test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+    test.skip(!hasV2Places(), 'needs a v2 site with its places');
     await page.setViewportSize({ width, height: 900 });
-    await openTextSearch(page, 'salvation army yakima', {
-      location: 'Yakima, Washington',
-      coords: '-120.5059,46.6021',
+    const { location, coords } = v2Places().town;
+    await openTextSearch(page, `salvation army ${location.split(',')[0]}`, {
+      location,
+      coords,
       organization_name: 'Salvation Army',
     });
     await expect(page.getByTestId('resource-link').first()).toBeVisible({
@@ -236,7 +237,7 @@ for (const width of [390, 834, 1280]) {
     test(`at ${width} All results opens below the last Best row (${query})`, async ({
       page,
     }) => {
-      test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+      test.skip(!hasV2Places(), 'needs a v2 site with its places');
       await page.route(ALL_CALL, async (route) => {
         await new Promise((resolve) => setTimeout(resolve, SLOW_ANSWER_MS));
         await route.continue();
@@ -267,7 +268,7 @@ for (const width of [390, 834, 1280]) {
 // A person whose All answer fails keeps the services they have, reads that the
 // rest did not load, and can press again.
 test('at 390 a failed All keeps the Best rows', async ({ page }) => {
-  test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+  test.skip(!hasV2Places(), 'needs a v2 site with its places');
   await page.route(ALL_CALL, (route) => route.fulfill({ status: 500 }));
   await openBest(page, 390, 'help with rent');
   const showAll = await scrollThroughBest(page);
@@ -290,11 +291,10 @@ for (const width of [390, 834, 1024, 1280]) {
   test(`at ${width} an empty Best says so once and still offers All`, async ({
     page,
   }) => {
-    test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+    test.skip(!hasV2Places(), 'needs a v2 site with its places');
     await page.setViewportSize({ width, height: 900 });
     await openTextSearch(page, 'food', {
-      location: 'Yakima, Washington',
-      coords: '-120.5059,46.6021',
+      ...v2Places().town,
       'filters[languages]': 'No such language',
     });
     await expect(page.getByTestId('no-results-card')).toBeVisible({
@@ -315,7 +315,7 @@ for (const width of [390, 834, 1024, 1280]) {
 test('at 1280 the map holds more places for All than for Best', async ({
   page,
 }) => {
-  test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+  test.skip(!hasV2Places(), 'needs a v2 site with its places');
   await openBest(page, 1280);
   await expect
     .poll(() => shownPlaces(page), { timeout: SEARCH_NAV_TIMEOUT_MS })

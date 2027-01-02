@@ -2,20 +2,23 @@ import type { Page } from '@playwright/test';
 
 import {
   expect,
-  hasWashingtonV2Data,
+  hasV2Places,
   matchesCount,
   matchesEntries,
   openTextSearch,
   pickFromMatches,
-  SEATTLE,
+  v2Places,
   test,
   waitForPageStabilized,
 } from './helpers';
+import {
+  getCurrentTenant,
+  isOrganizationSearchEnabledForCurrentTenant,
+} from './fixtures/tenants';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** What a person in crisis is asked, and what the page leaves out for them. */
 
-const NAMED_ORGANIZATION = 'Northwest Harvest';
 const BEST = /^Best\b/;
 
 const prompt = (page: Page) =>
@@ -38,7 +41,7 @@ const firstThree = async (page: Page) =>
 for (const width of [390, 1280]) {
   test.describe(`at ${width}px`, () => {
     test.beforeEach(async ({ page }) => {
-      test.skip(!hasWashingtonV2Data(), 'needs the Washington v2 data');
+      test.skip(!hasV2Places(), 'needs a v2 site with its places');
       await page.setViewportSize({ width, height: 900 });
     });
 
@@ -159,14 +162,19 @@ for (const width of [390, 1280]) {
     test('an ordinary search offers Best and the organization, an emergency offers Best but no organization', async ({
       page,
     }) => {
-      await openTextSearch(page, NAMED_ORGANIZATION);
+      const { organization } = getCurrentTenant();
+      test.skip(
+        !organization || !isOrganizationSearchEnabledForCurrentTenant(),
+        'the site has no organization search',
+      );
+      await openTextSearch(page, organization!.name);
       await expect(offer(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
       await expect
         .poll(() => matchesEntries(page), { timeout: SEARCH_NAV_TIMEOUT_MS })
         .toContainEqual(expect.stringMatching(BEST));
 
-      await openTextSearch(page, NAMED_ORGANIZATION, {
-        ...SEATTLE,
+      await openTextSearch(page, organization!.name, {
+        ...v2Places().city,
         urgency: 'U-0',
       });
       await expect(card(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
@@ -273,7 +281,7 @@ for (const width of [390, 1280]) {
       page,
     }) => {
       await openTextSearch(page, 'i want to kill myself', {
-        ...SEATTLE,
+        ...v2Places().city,
         ai_scenario: 'clarify_low_info',
       });
       await expect(card(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
@@ -286,7 +294,10 @@ for (const width of [390, 1280]) {
     test('Yes on a map link shows 911 and 988, not the map', async ({
       page,
     }) => {
-      await openTextSearch(page, 'I feel unsafe', { ...SEATTLE, view: 'map' });
+      await openTextSearch(page, 'I feel unsafe', {
+        ...v2Places().city,
+        view: 'map',
+      });
       await expect(prompt(page)).toBeVisible({
         timeout: SEARCH_NAV_TIMEOUT_MS,
       });
@@ -307,7 +318,7 @@ for (const width of [390, 1280]) {
       page,
     }) => {
       await openTextSearch(page, 'i want to kill myself', {
-        ...SEATTLE,
+        ...v2Places().city,
         view: 'map',
       });
       await expect(card(page)).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
