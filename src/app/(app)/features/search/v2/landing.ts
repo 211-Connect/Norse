@@ -105,11 +105,7 @@ export function withNewPlace(
   const place = Object.fromEntries(
     Object.keys(CLEAR_LOCATION_CHANGES).map((key) => [key, written.get(key)]),
   );
-  const picked = Object.values(place).some(Boolean);
-  return nextV2Params(current, {
-    ...place,
-    ...(picked && { town: 'off' }),
-  }).toString();
+  return nextV2Params(current, place).toString();
 }
 
 export function placeChanges(

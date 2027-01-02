@@ -630,6 +630,8 @@ export function defaultNeedTabOf(
 
 export type V2Changes = Record<string, string | string[] | null>;
 
+const PLACE_KEYS = ['location', 'coords', 'region'] as const;
+
 export function nextV2Params(
   current: Pick<URLSearchParams, 'get' | 'toString'>,
   changes: V2Changes,
@@ -637,13 +639,14 @@ export function nextV2Params(
   const next = new URLSearchParams(current.toString());
   const text = (value: V2Changes[string]) =>
     Array.isArray(value) ? value.join(',') : value;
-  if ('query' in changes) {
-    const before = (current.get('query') ?? '').trim();
-    const after = (text(changes.query) ?? '').trim();
-    if (before !== after) {
-      for (const key of PER_QUERY) if (!(key in changes)) next.delete(key);
-    }
+  const words = (current.get('query') ?? '').trim();
+  const newWords =
+    'query' in changes && (text(changes.query) ?? '').trim() !== words;
+  if (newWords) {
+    for (const key of PER_QUERY) if (!(key in changes)) next.delete(key);
   }
+  const setsPlace = PLACE_KEYS.some((key) => changes[key]?.length);
+  if (words && !newWords && setsPlace) next.set('town', 'off');
   for (const [key, value] of Object.entries(changes)) {
     const v = text(value);
     if (v === null || v === '') next.delete(key);
