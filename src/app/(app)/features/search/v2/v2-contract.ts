@@ -246,6 +246,26 @@ export const questionSlotOf = (
   return wide === false ? 'side' : undefined;
 };
 
+export type QuestionShape = 'open' | 'strip' | 'bar' | 'folded';
+
+export const questionShapeOf = ({
+  pinned,
+  collapsed,
+  beside,
+  opened,
+  wide,
+}: {
+  pinned: boolean;
+  collapsed: boolean;
+  beside: boolean;
+  opened: boolean;
+  wide: boolean | undefined;
+}): QuestionShape => {
+  if (pinned) return collapsed ? 'bar' : 'open';
+  if (beside && !opened) return 'strip';
+  return collapsed && !wide ? 'folded' : 'open';
+};
+
 export const isSoftEmergency = (q?: PlacementInput) =>
   Boolean(q) && placementOf(q!) !== 'popup';
 
