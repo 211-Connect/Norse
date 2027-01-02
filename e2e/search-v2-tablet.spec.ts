@@ -441,7 +441,7 @@ for (const locale of LANGUAGES) {
     page,
   }) => {
     await openResults(page, 390, locale);
-    await viewButton(page, /map/i).tap();
+    await openMap(page);
     await getSearchMap(page)
       .locator('.custom-marker')
       .first()

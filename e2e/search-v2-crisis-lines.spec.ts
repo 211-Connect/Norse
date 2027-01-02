@@ -1,7 +1,13 @@
 import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { expect, hasWashingtonV2Data, LOCALE, test } from './helpers';
+import {
+  clickUntil,
+  expect,
+  hasWashingtonV2Data,
+  LOCALE,
+  test,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** The crisis lines on the results page: each service once, one count, one card. */
@@ -31,6 +37,14 @@ async function openResults(page: Page, search: Record<string, string>) {
   });
   await expect(page.getByTestId('crisis-more-toggle')).toBeVisible();
 }
+
+const openLines = (page: Page) => {
+  const toggle = page.getByTestId('crisis-more-toggle');
+  return clickUntil(
+    toggle,
+    async () => (await toggle.getAttribute('aria-expanded')) === 'true',
+  );
+};
 
 const cards = (page: Page) => page.getByTestId('result-card');
 
@@ -76,11 +90,7 @@ for (const viewport of [
       }) => {
         await openResults(page, search);
         const closed = await shownCount(page);
-        await page.getByTestId('crisis-more-toggle').click();
-        await expect(page.getByTestId('crisis-more-toggle')).toHaveAttribute(
-          'aria-expanded',
-          'true',
-        );
+        await openLines(page);
         const ids = await cards(page).evaluateAll((all) =>
           all.map(({ id }) => id),
         );
@@ -94,7 +104,7 @@ for (const viewport of [
         page,
       }) => {
         await openResults(page, search);
-        await page.getByTestId('crisis-more-toggle').click();
+        await openLines(page);
         const pairs = (await partsOf(page)).flatMap(pairsOf);
         const orders = new Set(pairs.map(([a, b]) => `${a} > ${b}`));
         const turned = [...orders].filter((order) =>
@@ -116,12 +126,11 @@ for (const viewport of [
     test('Show fewer closes the extra lines again', async ({ page }) => {
       await openResults(page, WORDS);
       const closed = await cards(page).count();
-      const toggle = page.getByTestId('crisis-more-toggle');
-      await toggle.click();
+      await openLines(page);
       const extra = cards(page).nth(3);
       await expect(extra.getByTestId('crisis-service-label')).toBeVisible();
       await extra.click({ position: { x: 5, y: 5 } });
-      await toggle.click();
+      await page.getByTestId('crisis-more-toggle').click();
       await expect(cards(page)).toHaveCount(closed);
     });
   });
