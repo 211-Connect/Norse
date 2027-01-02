@@ -80,6 +80,7 @@ export type V2Hit = {
   group_total?: number;
   sort?: (number | string)[] | null;
   crisis_pin?: true;
+  in_results?: boolean;
   distance_miles?: number;
 };
 
@@ -194,6 +195,12 @@ export const totalOf = (response: V2Response) => {
   const total = response.search.hits.total;
   return typeof total === 'number' ? total : (total?.value ?? 0);
 };
+
+export const shownTotalOf = (response: V2Response) =>
+  totalOf(response) +
+  (Array.isArray(response.crisis_more) ? response.crisis_more : []).filter(
+    (hit) => hit.in_results === false,
+  ).length;
 
 export const canonicalType = (
   type: V2Question['type'] | undefined,
@@ -316,17 +323,6 @@ export const crisisWasLeft = (
   q: Pick<V2Question, 'id'> | undefined,
   crisis: CrisisAnswer | null,
 ) => Boolean(q) && (crisis === 'no' || crisis === 'unanswered');
-
-export function orderCrisisResults<T extends { _id: string }>(
-  results: readonly T[],
-  crisisIds: readonly string[],
-  mode: 'high' | 'left' | 'none',
-): T[] {
-  if (mode !== 'high' || crisisIds.length === 0) return [...results];
-  const crisis = results.filter((r) => crisisIds.includes(r._id));
-  const rest = results.filter((r) => !crisisIds.includes(r._id));
-  return [...crisis, ...rest];
-}
 
 export const isUrgencyAnswered = (urgency?: string | null) =>
   Boolean(urgency) && urgency !== 'U-0' && urgency !== 'U-X';
@@ -563,6 +559,7 @@ export function needTabsOf(
   labels: ReadonlyMap<string, string>,
   text: NeedTabText = DEFAULT_TAB_TEXT,
   allCount: number = hits.length,
+  inEveryTab = 0,
 ): NeedTab[] {
   const areas = [...new Set(confirmed.map(topNeedOf))];
   if (areas.length < 1 || !hits.some((h) => Array.isArray(h.matched_needs))) {
@@ -579,14 +576,16 @@ export function needTabsOf(
           {
             key: ALL_NEEDS_TAB,
             label: text.every,
-            count: everyCount,
+            count: everyCount + inEveryTab,
           },
         ]
       : []),
     ...areas.flatMap((area) => {
       const name = nameOf(area);
       const n = count(area);
-      return name && n > 0 ? [{ key: area, label: name, count: n }] : [];
+      return name && n > 0
+        ? [{ key: area, label: name, count: n + inEveryTab }]
+        : [];
     }),
   ];
 }

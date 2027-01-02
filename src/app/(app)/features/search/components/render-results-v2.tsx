@@ -1,11 +1,13 @@
 'use client';
 
-import { useAtomValue, useSetAtom } from 'jotai';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { LabeledLine } from '@/app/(app)/features/resource/components/resource-components/labeled-line';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+import { pickedCardIdAtom } from '@/app/(app)/shared/store/map-link';
+import type { ResultType } from '@/app/(app)/shared/store/results';
 
 import { useSearchResults } from '../context/search-results-context';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
@@ -55,7 +57,6 @@ import { ResultsSkeleton } from './results-skeleton';
 import { V2ErrorCard } from './v2-error-card';
 import { useV2Failure } from './v2-failure-context';
 import {
-  crisisMoreResults,
   helpsWithItems,
   v2Results,
   v2ResultsPending,
@@ -68,17 +69,20 @@ import { organizationLine } from '../v2/v2-organization-line';
 import { useCrisis } from '../v2/use-crisis';
 import { useLoadedPages } from '../v2/use-loaded-pages';
 import {
-  crisisPinsOf,
   EMERGENCY_QUESTION_ID,
   emptyShowsCrisisLines,
   hotlinesOf,
   needsNoMatchText,
-  orderCrisisResults,
   ALL_NEEDS_TAB,
   ALL_RESULTS_TAB,
   apiTabHitsOf,
 } from '../v2/v2-contract';
 import { isPartialAnswer } from '../v2/v2-answer-blocks';
+
+const NO_LEADING_LINES = { pinned: 0, all: 0 };
+
+const holdsCard = ({ _id, followers }: ResultType, id: string | null) =>
+  _id === id || Boolean(followers?.some((follower) => follower._id === id));
 
 type RenderResultsV2Props = {
   cardLayout: SearchCardLayoutConfig;
@@ -90,27 +94,22 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   const distanceOf = useDistanceOf();
   const {
     results: fetched,
+    crisisLines = NO_LEADING_LINES,
     totalResults,
     currentPage,
     region,
   } = useSearchResults();
   const { data, placeBlocked, active, isPlaceholderData } = useV2Search();
   const { view, emergencyQ, leave } = useCrisis();
+  const highlighted = crisisLines.all > 0;
+  const [pickedId, setPickedId] = useAtom(pickedCardIdAtom);
+  const [moreAsked, setMoreAsked] = useState(false);
+  const extraLines = fetched.slice(crisisLines.pinned, crisisLines.all);
+  const moreOpen =
+    moreAsked || extraLines.some((line) => holdsCard(line, pickedId));
   const crisisIds = useMemo(
-    () =>
-      view === 'high'
-        ? crisisPinsOf(currentPage === 1 ? (data?.search.hits.hits ?? []) : [])
-        : [],
-    [view, currentPage, data],
-  );
-  const highlighted = view === 'high' && crisisIds.length > 0;
-  const [moreOpen, setMoreOpen] = useState(false);
-  const crisisMore = useMemo(
-    () =>
-      highlighted && currentPage === 1
-        ? crisisMoreResults(data, i18n.language, crisisIds)
-        : [],
-    [highlighted, currentPage, data, i18n.language, crisisIds],
+    () => fetched.slice(0, crisisLines.all).map(({ _id }) => _id),
+    [fetched, crisisLines.all],
   );
   const { extraHits, extraResults } = useLoadedPages();
   const appConfig = useAppConfig();
@@ -162,11 +161,8 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     [data, apiTabHits, i18n.language],
   );
   const results = useMemo(
-    () =>
-      apiTabResults
-        ? [...apiTabResults, ...extraResults]
-        : orderCrisisResults(fetched, crisisIds, highlighted ? 'high' : 'none'),
-    [apiTabResults, extraResults, fetched, crisisIds, highlighted],
+    () => (apiTabResults ? [...apiTabResults, ...extraResults] : fetched),
+    [apiTabResults, extraResults, fetched],
   );
   const { failed, retry, retrying } = useV2Failure();
   const navigating = useAtomValue(resultsNavigationsAtom) > 0;
@@ -198,6 +194,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       new Map(
         [
           ...(data?.search?.hits.hits ?? []),
+          ...(data?.crisis_more ?? []),
           ...extraHits,
           ...(apiTabHits ?? []),
         ].map((hit) => [hit._id, hit.matched_needs]),
@@ -220,7 +217,9 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       })),
     [results, matchedById],
   );
-  const isCrisisAt = (i: number) => highlighted && i < crisisIds.length;
+  const isCrisisAt = (i: number) => i < crisisLines.all;
+  const isClosedAt = (i: number) =>
+    !moreOpen && i >= crisisLines.pinned && i < crisisLines.all;
 
   const tabs = useMemo(
     () =>
@@ -228,11 +227,12 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
         ? apiTabs
         : v2 && (highlighted || !data?.need_tabs)
           ? needTabsOf(
-              cardHits.filter((_, i) => !(highlighted && i < crisisIds.length)),
+              cardHits.slice(crisisLines.all),
               needs,
               tabNames,
               tabText,
               totalResults,
+              crisisLines.all,
             )
           : [],
     [
@@ -241,7 +241,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       data,
       cardHits,
       highlighted,
-      crisisIds,
+      crisisLines.all,
       needs,
       tabNames,
       tSearch,
@@ -266,7 +266,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
             results
               .filter(
                 (_, i) =>
-                  (highlighted && i < crisisIds.length) ||
+                  i < crisisLines.all ||
                   inNeedTab(cardHits[i], needs, activeTab),
               )
               .map((result) => result._id),
@@ -276,8 +276,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       showsTabs,
       apiTabResults,
       results,
-      highlighted,
-      crisisIds,
+      crisisLines.all,
       cardHits,
       needs,
       activeTab,
@@ -402,7 +401,8 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     );
   }
 
-  const firstOther = highlighted ? crisisIds.length : -1;
+  const firstOther = highlighted ? crisisLines.all : -1;
+  const toggleAfter = (moreOpen ? crisisLines.all : crisisLines.pinned) - 1;
   return (
     <>
       {crisisCard}
@@ -474,7 +474,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       {results.map((result, i) => {
         const group = groups[i];
         const isCrisis = isCrisisAt(i);
-        if (switching && showsTabs) return null;
+        if (isClosedAt(i) || (switching && showsTabs)) return null;
         if (!isCrisis && visibleIds && !visibleIds.has(result._id)) {
           return null;
         }
@@ -549,39 +549,18 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
             aria-expanded={moreOpen}
             data-testid="crisis-more-toggle"
             className="text-sm font-semibold text-red-700 underline"
-            onClick={() => setMoreOpen((open) => !open)}
+            onClick={() => {
+              setMoreAsked(!moreOpen);
+              if (moreOpen) setPickedId(null);
+            }}
           >
             {moreOpen
               ? t('v2_crisis_show_fewer', 'Show fewer')
               : t('v2_crisis_show_more', 'Show more crisis lines ({{count}})', {
-                  count: crisisMore.length,
+                  count: extraLines.length,
                 })}
           </button>
         );
-
-        const crisisMoreBlock = highlighted &&
-          i === crisisIds.length - 1 &&
-          crisisMore.length > 0 && (
-            <div
-              data-testid="crisis-more-lines"
-              className="flex flex-col gap-3"
-            >
-              {!moreOpen && crisisMoreToggle}
-              {moreOpen &&
-                crisisMore.map((line) => (
-                  <CardLayoutRenderer
-                    key={line._id}
-                    result={line}
-                    layout={cardLayout}
-                    distance={distanceOf(line)}
-                    highlight={{
-                      label: t('v2_crisis_support_label', 'Crisis support'),
-                    }}
-                  />
-                ))}
-              {moreOpen && crisisMoreToggle}
-            </div>
-          );
 
         return v2 ? (
           <div
@@ -591,12 +570,12 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
             data-needs-group={group ?? undefined}
           >
             {card}
-            {crisisMoreBlock}
+            {extraLines.length > 0 && i === toggleAfter && crisisMoreToggle}
           </div>
         ) : (
           <Fragment key={result._id}>
             {card}
-            {crisisMoreBlock}
+            {extraLines.length > 0 && i === toggleAfter && crisisMoreToggle}
           </Fragment>
         );
       })}
