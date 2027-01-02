@@ -253,19 +253,19 @@ export const questionSlotOf = (
 export type QuestionShape = 'open' | 'strip' | 'bar' | 'folded';
 
 export const questionShapeOf = ({
-  pinned,
+  stuck,
   collapsed,
   beside,
   opened,
   wide,
 }: {
-  pinned: boolean;
+  stuck: boolean;
   collapsed: boolean;
   beside: boolean;
   opened: boolean;
   wide: boolean | undefined;
 }): QuestionShape => {
-  if (pinned) return collapsed ? 'bar' : 'open';
+  if (stuck) return collapsed ? 'bar' : 'open';
   if (beside && !opened) return 'strip';
   return collapsed && !wide ? 'folded' : 'open';
 };
@@ -325,15 +325,16 @@ export const emptyShowsCrisisLines = ({
   return (view === 'medium' || leftWithNoMatch) && resultCount === 0 && !failed;
 };
 
-export const MAX_CRISIS_PINS = 3;
+export const MAX_LEADING_CRISIS_RESULTS = 3;
 
-export function crisisPinsOf(
+export function leadingCrisisResultIds(
   hits: readonly Pick<V2Hit, '_id' | '_source' | 'crisis_pin' | 'folded'>[],
 ): string[] {
   const ids: string[] = [];
   for (const hit of hits) {
     if (hit.folded) continue;
-    if (hit.crisis_pin !== true || ids.length >= MAX_CRISIS_PINS) break;
+    if (hit.crisis_pin !== true || ids.length >= MAX_LEADING_CRISIS_RESULTS)
+      break;
     ids.push(hit._id);
   }
   return ids;
@@ -1171,7 +1172,7 @@ export function v2FilterPairs(
 
 const PIN_VISIBLE_SHARE = 0.15;
 
-export const pinsToTop = (
+export const shouldStickToTop = (
   box: { top: number; bottom: number },
   pinTop: number,
 ) => box.bottom - pinTop < (box.bottom - box.top) * PIN_VISIBLE_SHARE;

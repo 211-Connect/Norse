@@ -6,7 +6,7 @@ import { ensureUrlProtocol } from '@/utils';
 import { contactNumberOf } from '@/utils/emergency-hotlines';
 
 import {
-  crisisPinsOf,
+  leadingCrisisResultIds,
   needCovers,
   totalOf,
   type V2Hit,
@@ -79,50 +79,50 @@ const facetDefinitionsOf = (
     ]),
   );
 
-export type CrisisLines = {
-  lines: ResultType[];
-  pinned: number;
+export type CrisisResults = {
+  cards: ResultType[];
+  alwaysShown: number;
 };
 
-export const NO_CRISIS_LINES: CrisisLines = { lines: [], pinned: 0 };
+export const NO_CRISIS_RESULTS: CrisisResults = { cards: [], alwaysShown: 0 };
 
 const serviceKeyOf = ({ _id, serviceId }: ResultType) => serviceId ?? _id;
 
-export function crisisLinesOf(
+export function crisisResultsOf(
   data: V2Response | null | undefined,
   results: readonly ResultType[],
   locale = 'en',
-): CrisisLines {
-  const pinnedIds = crisisPinsOf(data?.search?.hits?.hits ?? []);
-  const pinned = results.filter(({ _id }) => pinnedIds.includes(_id));
-  if (!data || pinned.length === 0) return NO_CRISIS_LINES;
+): CrisisResults {
+  const pinnedIds = leadingCrisisResultIds(data?.search?.hits?.hits ?? []);
+  const alwaysShown = results.filter(({ _id }) => pinnedIds.includes(_id));
+  if (!data || alwaysShown.length === 0) return NO_CRISIS_RESULTS;
   const cardOf = new Map(results.map((card) => [serviceKeyOf(card), card]));
-  const leading = new Set(pinned.map(serviceKeyOf));
+  const leading = new Set(alwaysShown.map(serviceKeyOf));
   const facetDefinitions = facetDefinitionsOf(data, locale);
   const extra = (Array.isArray(data.crisis_more) ? data.crisis_more : [])
     .map((hit) => hitToResult(hit, facetDefinitions, locale))
     .filter((card) => !leading.has(serviceKeyOf(card)));
   return {
-    lines: [
-      ...pinned,
+    cards: [
+      ...alwaysShown,
       ...extra.map((card) => cardOf.get(serviceKeyOf(card)) ?? card),
     ],
-    pinned: pinned.length,
+    alwaysShown: alwaysShown.length,
   };
 }
 
 export function crisisFirst(
   results: readonly ResultType[],
-  { lines }: CrisisLines,
+  { cards }: CrisisResults,
 ): ResultType[] {
-  const leading = new Set(lines.map(serviceKeyOf));
+  const leading = new Set(cards.map(serviceKeyOf));
   return [
-    ...lines,
+    ...cards,
     ...results.filter((result) => !leading.has(serviceKeyOf(result))),
   ];
 }
 
-export function foldFollowers(
+export function groupOtherLocations(
   entries: readonly { hit: V2Hit; result: ResultType }[],
 ): ResultType[] {
   const leaders = new Map<string, ResultType>();
@@ -155,7 +155,7 @@ export function v2Results(
 
   const facetDefinitions = facetDefinitionsOf(data, locale);
   return {
-    results: foldFollowers(
+    results: groupOtherLocations(
       hits.map((hit) => ({
         hit,
         result:
@@ -188,9 +188,9 @@ export function needLabelsOf(
 
 export function nonCrisisCount(
   results: readonly Pick<ResultType, '_id'>[],
-  hits: Parameters<typeof crisisPinsOf>[0],
+  hits: Parameters<typeof leadingCrisisResultIds>[0],
 ): number {
-  const pins = new Set(crisisPinsOf(hits));
+  const pins = new Set(leadingCrisisResultIds(hits));
   return results.filter((result) => !pins.has(result._id)).length;
 }
 

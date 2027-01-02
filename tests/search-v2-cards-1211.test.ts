@@ -11,7 +11,7 @@ test('the fold toggle is plain text, not an outlined button', () => {
   assert.doesNotMatch(s, /rounded-full|min-h-11/);
 });
 
-test('only the result card address row is virtual-only; fold-locations and the detail page keep the full address', () => {
+test('only the result card address row is virtual-only; other-locations and the detail page keep the full address', () => {
   const a = readFileSync(
     'src/app/(app)/features/resource/components/resource-components/address.tsx',
     'utf8',
@@ -21,5 +21,5 @@ test('only the result card address row is virtual-only; fold-locations and the d
     read('search-card-components/address.tsx'),
     /virtualLabelOnly = true/,
   );
-  assert.match(read('fold-locations.tsx'), /virtualLabelOnly=\{false\}/);
+  assert.match(read('other-locations.tsx'), /virtualLabelOnly=\{false\}/);
 });

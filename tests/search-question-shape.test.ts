@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { questionShapeOf } from '../src/app/(app)/features/search/v2/v2-contract';
 
 const atRest = {
-  pinned: false,
+  stuck: false,
   collapsed: false,
   beside: false,
   opened: false,
@@ -15,11 +15,11 @@ const CASES = [
   ['above the results', {}, 'open'],
   ['beside the results', { beside: true }, 'strip'],
   ['beside, after a tap', { beside: true, opened: true }, 'open'],
-  ['pinned after a scroll', { pinned: true, collapsed: true }, 'bar'],
-  ['pinned, after a tap', { pinned: true }, 'open'],
+  ['pinned after a scroll', { stuck: true, collapsed: true }, 'bar'],
+  ['pinned, after a tap', { stuck: true }, 'open'],
   [
     'pinned on a phone',
-    { pinned: true, collapsed: true, beside: true, wide: false },
+    { stuck: true, collapsed: true, beside: true, wide: false },
     'bar',
   ],
   ['closed by hand on a phone', { collapsed: true, wide: false }, 'folded'],

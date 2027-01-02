@@ -70,7 +70,7 @@ export function useResultLists() {
   return {
     open,
     entries: listEntries(params),
-    cut: offeredList(data) !== null,
+    hasRelevanceCutoff: offeredList(data) !== null,
     stale: isPlaceholderData,
     counts: (open === 'best'
       ? { best: openText, all: otherText }

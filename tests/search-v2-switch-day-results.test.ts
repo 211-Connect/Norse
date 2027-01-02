@@ -10,7 +10,7 @@ import {
   v2BodyOf,
 } from '../src/app/(app)/features/search/v2/v2-contract';
 import {
-  crisisLinesOf,
+  crisisResultsOf,
   hitToResult,
   v2Results,
 } from '../src/app/(app)/features/search/v2/v2-results';
@@ -211,7 +211,7 @@ test('new answer: flat crisis_more lines become the hits the page reads', () => 
     ],
   })!;
   assert.deepEqual(
-    crisisLinesOf(view, v2Results(view, [])!.results).lines.map((r) => [
+    crisisResultsOf(view, v2Results(view, [])!.results).cards.map((r) => [
       r._id,
       r.serviceName,
       r.phone,

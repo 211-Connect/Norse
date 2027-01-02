@@ -11,7 +11,7 @@ import {
   groupByMatchedNeeds,
   isSoftEmergency,
   isWeakMatch,
-  crisisPinsOf,
+  leadingCrisisResultIds,
   crisisViewOf,
   emptyShowsCrisisLines,
   crisisAnswerOf,
@@ -20,7 +20,7 @@ import {
   isV2Body,
   OPTION_LIMIT,
   visibleOptions,
-  pinsToTop,
+  shouldStickToTop,
   typedFollowUpChanges,
   crisisAnswersAfterFollowUp,
   newTextAsksDanger,
@@ -702,10 +702,10 @@ test('visibleOptions: the no-match question shows 3 need areas, the rest behind 
 });
 
 test('pinsToTop: a question box pins when about 85% of it has left the view', () => {
-  assert.equal(pinsToTop({ top: 200, bottom: 400 }, 48), false);
-  assert.equal(pinsToTop({ top: -100, bottom: 100 }, 48), false);
-  assert.equal(pinsToTop({ top: -130, bottom: 70 }, 48), true);
-  assert.equal(pinsToTop({ top: -300, bottom: -100 }, 48), true);
+  assert.equal(shouldStickToTop({ top: 200, bottom: 400 }, 48), false);
+  assert.equal(shouldStickToTop({ top: -100, bottom: 100 }, 48), false);
+  assert.equal(shouldStickToTop({ top: -130, bottom: 70 }, 48), true);
+  assert.equal(shouldStickToTop({ top: -300, bottom: -100 }, 48), true);
 });
 
 test('optionDescription gives the server text, and nothing for a missing or blank one', () => {
@@ -942,7 +942,7 @@ test('crisisPinsOf: reads crisis_pin from the Norse-API #408 hits', () => {
     { _id: 'p1', crisis_pin: true as const, _source: { name: 'Lifeline' } },
     { _id: 'n1', _source: { name: 'Pantry' } },
   ];
-  assert.deepEqual(crisisPinsOf(hits), ['p1']);
+  assert.deepEqual(leadingCrisisResultIds(hits), ['p1']);
 });
 
 test('crisisPinsOf: a folded follower does not end the leading crisis_pin run', () => {
@@ -952,12 +952,12 @@ test('crisisPinsOf: a folded follower does not end the leading crisis_pin run', 
     { _id: 'b', crisis_pin: true as const },
     { _id: 'c' },
   ];
-  assert.deepEqual(crisisPinsOf(hits), ['a', 'b']);
+  assert.deepEqual(leadingCrisisResultIds(hits), ['a', 'b']);
 });
 
 test('crisisPinsOf: a tenant-pinned service is not a crisis pin', () => {
   assert.deepEqual(
-    crisisPinsOf([{ _id: 't1', _source: { pinned: true } }]),
+    leadingCrisisResultIds([{ _id: 't1', _source: { pinned: true } }]),
     [],
   );
 });
@@ -965,12 +965,12 @@ test('crisisPinsOf: a tenant-pinned service is not a crisis pin', () => {
 test('crisisPinsOf: the leading crisis_pin run, at most 3', () => {
   const hit = (id: string, pin?: boolean) =>
     pin ? { _id: id, crisis_pin: true as const } : { _id: id };
-  assert.deepEqual(crisisPinsOf([hit('a', true), hit('b', true), hit('c')]), [
-    'a',
-    'b',
-  ]);
   assert.deepEqual(
-    crisisPinsOf([
+    leadingCrisisResultIds([hit('a', true), hit('b', true), hit('c')]),
+    ['a', 'b'],
+  );
+  assert.deepEqual(
+    leadingCrisisResultIds([
       hit('a', true),
       hit('b', true),
       hit('c', true),
@@ -978,11 +978,12 @@ test('crisisPinsOf: the leading crisis_pin run, at most 3', () => {
     ]),
     ['a', 'b', 'c'],
   );
-  assert.deepEqual(crisisPinsOf([hit('a'), hit('b', true)]), []);
-  assert.deepEqual(crisisPinsOf([hit('a', true), hit('b'), hit('c', true)]), [
-    'a',
-  ]);
-  assert.deepEqual(crisisPinsOf([]), []);
+  assert.deepEqual(leadingCrisisResultIds([hit('a'), hit('b', true)]), []);
+  assert.deepEqual(
+    leadingCrisisResultIds([hit('a', true), hit('b'), hit('c', true)]),
+    ['a'],
+  );
+  assert.deepEqual(leadingCrisisResultIds([]), []);
 });
 
 test('crisisWasLeft: after "Not in a crisis" on any emergency question', () => {

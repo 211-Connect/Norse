@@ -37,7 +37,7 @@ import { CardLayoutRenderer } from './card-layout-renderer';
 import { CrisisCard, HotlineNumbers } from './emergency-box';
 import { emergencyLineHotlines } from '@/utils/emergency-hotlines';
 import { SearchRefineQuestion } from './search-follow-up';
-import { FoldLocations } from './fold-locations';
+import { OtherLocations } from './other-locations';
 import { needTabSwitchingAtom } from '../v2/need-tab-state';
 import {
   TabbedResultsContext,
@@ -122,7 +122,7 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
     results,
     matchedById,
     needLabels,
-    crisisLines,
+    crisisResults,
     highlighted,
     activeTab,
     showsTabs,
@@ -132,7 +132,10 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
   } = useTabbedResults();
   const [pickedId, setPickedId] = useAtom(pickedCardIdAtom);
   const [moreAsked, setMoreAsked] = useState(false);
-  const extraLines = results.slice(crisisLines.pinned, crisisLines.all);
+  const extraLines = results.slice(
+    crisisResults.alwaysShown,
+    crisisResults.total,
+  );
   const moreOpen =
     moreAsked || extraLines.some((line) => holdsCard(line, pickedId));
   const appConfig = useAppConfig();
@@ -172,9 +175,9 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
     Array.isArray(hit.matched_needs),
   );
 
-  const isCrisisAt = (i: number) => i < crisisLines.all;
+  const isCrisisAt = (i: number) => i < crisisResults.total;
   const isClosedAt = (i: number) =>
-    !moreOpen && i >= crisisLines.pinned && i < crisisLines.all;
+    !moreOpen && i >= crisisResults.alwaysShown && i < crisisResults.total;
 
   const switching = useAtomValue(needTabSwitchingAtom);
   const crisisHighlight = useCrisisHighlight();
@@ -190,7 +193,7 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
                   ? tabScope.rankOf.get(result._id)
                   : undefined) ?? resultRank(currentPage, pageSize, i))
               : undefined,
-            highlight: i < crisisLines.all ? crisisHighlight : undefined,
+            highlight: i < crisisResults.total ? crisisHighlight : undefined,
           },
         ]),
       ),
@@ -201,7 +204,7 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
       tabScope,
       currentPage,
       pageSize,
-      crisisLines.all,
+      crisisResults.total,
       crisisHighlight.label,
     ],
   );
@@ -274,8 +277,9 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
     );
   }
 
-  const firstOther = highlighted ? crisisLines.all : -1;
-  const toggleAfter = (moreOpen ? crisisLines.all : crisisLines.pinned) - 1;
+  const firstOther = highlighted ? crisisResults.total : -1;
+  const toggleAfter =
+    (moreOpen ? crisisResults.total : crisisResults.alwaysShown) - 1;
   return (
     <>
       {crisisCard}
@@ -365,7 +369,7 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
                 {t('v2_crisis_more_results', 'More results')}
               </h3>
             )}
-            <FoldLocations
+            <OtherLocations
               followers={result.followers}
               address={result.address}
               searchPoint={searchPoint}
@@ -391,7 +395,7 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
                   }
                 />
               )}
-            </FoldLocations>
+            </OtherLocations>
           </>
         );
 

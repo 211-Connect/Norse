@@ -78,7 +78,7 @@ import {
   crisisAnswersAfterFollowUp,
   optionDescription,
   typedFollowUpChanges,
-  pinsToTop,
+  shouldStickToTop,
   answerChanges,
   nextV2Params,
   type AnswerHow,
@@ -415,16 +415,21 @@ function passWheelToList(
   scroller?.scrollBy({ top: wheelDistance(event, scroller) });
 }
 
-function useQuestionPin(
+function useStickyQuestion(
   collapsed: boolean,
   setCollapsed: (next: boolean) => void,
 ) {
   const holderRef = useRef<HTMLDivElement>(null);
-  const [pinned, setPinned] = useState(false);
+  const [stuck, setStuck] = useState(false);
   const [height, setHeight] = useState<number>();
   const [box, setBox] = useState<PinBox>();
-  const live = useRef({ pinned, collapsed, before: false, openedAt: 0 });
-  live.current.pinned = pinned;
+  const live = useRef({
+    stuck,
+    collapsed,
+    collapsedBeforeStick: false,
+    topWhenOpened: 0,
+  });
+  live.current.stuck = stuck;
   live.current.collapsed = collapsed;
   const readRef = useRef(() => {});
   const [phoneLine, setPhoneLine] = useState(0);
@@ -437,9 +442,9 @@ function useQuestionPin(
       const state = live.current;
       const rect = holder.getBoundingClientRect();
       const line = phone.matches ? phoneStackBottom() : pinLineOf(holder);
-      const next = pinsToTop(rect, line);
+      const next = shouldStickToTop(rect, line);
       if (phone.matches) setPhoneLine(line);
-      if (!next && !state.pinned) setHeight(undefined);
+      if (!next && !state.stuck) setHeight(undefined);
       const nextBox =
         next && !phone.matches
           ? { top: line, left: rect.left, width: rect.width }
@@ -451,27 +456,27 @@ function useQuestionPin(
           ? prev
           : nextBox,
       );
-      if (next !== state.pinned) {
-        state.pinned = next;
+      if (next !== state.stuck) {
+        state.stuck = next;
         if (next) {
-          state.before = state.collapsed;
+          state.collapsedBeforeStick = state.collapsed;
           setHeight((prev) => prev ?? holder.offsetHeight);
           setCollapsed(true);
         } else {
           setHeight(undefined);
-          setCollapsed(state.before);
+          setCollapsed(state.collapsedBeforeStick);
         }
-        setPinned(next);
+        setStuck(next);
         return;
       }
       const typing =
         holder.contains(document.activeElement) &&
         /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '');
       if (
-        state.pinned &&
+        state.stuck &&
         !state.collapsed &&
         !typing &&
-        Math.abs(rect.top - state.openedAt) > line
+        Math.abs(rect.top - state.topWhenOpened) > line
       ) {
         setCollapsed(true);
       }
@@ -498,20 +503,21 @@ function useQuestionPin(
   useEffect(() => readRef.current());
 
   const toggle = () => {
-    live.current.openedAt = holderRef.current?.getBoundingClientRect().top ?? 0;
+    live.current.topWhenOpened =
+      holderRef.current?.getBoundingClientRect().top ?? 0;
     setCollapsed(!collapsed);
   };
   useEffect(() => {
-    if (!pinned) return;
+    if (!stuck) return;
     const root = document.documentElement;
     root.setAttribute(QUESTION_PINNED_ATTRIBUTE, '');
     return () => root.removeAttribute(QUESTION_PINNED_ATTRIBUTE);
-  }, [pinned]);
+  }, [stuck]);
 
-  const style = pinned ? (box ?? { top: phoneLine }) : undefined;
+  const style = stuck ? (box ?? { top: phoneLine }) : undefined;
   const onWheel = (event: WheelEvent<HTMLElement>) =>
     passWheelToList(event, holderRef.current);
-  return { holderRef, pinned, height, style, toggle, onWheel };
+  return { holderRef, stuck, height, style, toggle, onWheel };
 }
 
 const SCROLL_WIDTH_ROUNDING_PX = 1;
@@ -588,30 +594,30 @@ function orderPicksFirst<T extends { label: string }>(
 
 const CRISIS_SIDE_BREAKPOINT = 768;
 
-type QuestionPin = ReturnType<typeof useQuestionPin>;
+type StickyQuestion = ReturnType<typeof useStickyQuestion>;
 
 function PinHolder({
-  pin,
+  sticky,
   className,
-  pinnedClassName,
+  stuckClassName,
   children,
 }: {
-  pin: QuestionPin;
+  sticky: StickyQuestion;
   className: string;
-  pinnedClassName: ReturnType<typeof cn>;
+  stuckClassName: ReturnType<typeof cn>;
   children: ReactNode;
 }) {
   return (
     <div
-      ref={pin.holderRef}
+      ref={sticky.holderRef}
       className={className}
-      style={{ height: pin.height }}
+      style={{ height: sticky.height }}
     >
       <div
-        className={cn(pin.pinned && pinnedClassName)}
-        style={pin.style}
-        onWheel={pin.pinned ? pin.onWheel : undefined}
-        data-pinned={pin.pinned || undefined}
+        className={cn(sticky.stuck && stuckClassName)}
+        style={sticky.style}
+        onWheel={sticky.stuck ? sticky.onWheel : undefined}
+        data-pinned={sticky.stuck || undefined}
       >
         {children}
       </div>
@@ -620,13 +626,13 @@ function PinHolder({
 }
 
 function DangerQuestion({
-  pin,
+  sticky,
   className,
   emergencyQ,
   onYes,
   onNo,
 }: {
-  pin: QuestionPin;
+  sticky: StickyQuestion;
   className?: string | false;
   emergencyQ?: V2Question;
   onYes: () => void;
@@ -639,13 +645,13 @@ function DangerQuestion({
     : {};
   return (
     <PinHolder
-      pin={pin}
+      sticky={sticky}
       className={cn('mt-3', className)}
-      pinnedClassName={cn(PINNED, 'px-2.5 py-1')}
+      stuckClassName={cn(PINNED, 'px-2.5 py-1')}
     >
       <EmergencyBox
         soft
-        slim={pin.pinned}
+        slim={sticky.stuck}
         prompt={{
           title: t(
             'v2_crisis_prompt',
@@ -710,7 +716,7 @@ function QuestionTitle({
   question,
   asked,
   shape,
-  pinned,
+  stuck,
   expandable,
   wide,
   needLabels,
@@ -722,7 +728,7 @@ function QuestionTitle({
   question: Question;
   asked: V2Question;
   shape: QuestionShape;
-  pinned: boolean;
+  stuck: boolean;
   expandable: boolean;
   wide: boolean | undefined;
   needLabels: Map<string, string>;
@@ -797,7 +803,7 @@ function QuestionTitle({
             <span
               className={cn(
                 'font-semibold',
-                pinned
+                stuck
                   ? 'text-lg max-md:text-base'
                   : 'text-[1.375rem] leading-snug',
                 line && 'leading-tight max-md:leading-[1.125rem]',
@@ -943,7 +949,7 @@ function AnswerRow({
 }
 
 function QuestionCard({
-  pin,
+  sticky,
   cssSlot,
   slot,
   question,
@@ -969,7 +975,7 @@ function QuestionCard({
   onAnswer,
   onSubmitOther,
 }: {
-  pin: QuestionPin;
+  sticky: StickyQuestion;
   cssSlot: string | false;
   slot: QuestionSlot;
   question: Question;
@@ -1004,13 +1010,13 @@ function QuestionCard({
   const closed = isClosedRow(shape);
   const answersHidden = folded || (closedAtStart && strip);
   const titleId = `refine-question-${slot}`;
-  const expandable = beside || pin.pinned;
+  const expandable = beside || sticky.stuck;
 
   return (
     <PinHolder
-      pin={pin}
+      sticky={sticky}
       className={cn('mt-3 flex flex-col gap-3 lg:mt-0', cssSlot)}
-      pinnedClassName={PINNED}
+      stuckClassName={PINNED}
     >
       <section
         aria-label="Refine your search"
@@ -1022,7 +1028,7 @@ function QuestionCard({
           strip && 'flex-row flex-wrap items-center md:py-2',
           folded && 'py-0 lg:pb-0',
           style.card,
-          pin.pinned && 'rounded-none border-0 py-1.5 shadow-none md:py-2',
+          sticky.stuck && 'rounded-none border-0 py-1.5 shadow-none md:py-2',
           line && 'flex-row items-center md:gap-2',
           line && 'py-1 md:py-[7px]',
           closed && 'relative',
@@ -1037,7 +1043,7 @@ function QuestionCard({
           question={question}
           asked={asked}
           shape={shape}
-          pinned={pin.pinned}
+          stuck={sticky.stuck}
           expandable={expandable}
           wide={wide}
           needLabels={needLabels}
@@ -1123,7 +1129,7 @@ function QuestionCard({
             className={cn(
               'sticky bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem+var(--jump-to-top-room,0px))] z-20 flex items-center gap-2 -mx-2 -mb-3 rounded-b-lg border-t px-3 py-2 md:-mx-4 lg:bottom-[var(--jump-to-top-room,0px)] md:-mb-4 md:px-4',
               QUESTION_TINT,
-              pin.pinned && 'bottom-0 lg:bottom-0',
+              sticky.stuck && 'bottom-0 lg:bottom-0',
               closed &&
                 'static m-0 shrink-0 border-0 bg-transparent p-0 md:static md:m-0 md:p-0',
             )}
@@ -1194,7 +1200,7 @@ export function SearchRefineQuestion({
   const blocking =
     v2 !== undefined && !closedAtStart && goesAboveResults(v2, view !== 'none');
   const beside = v2 !== undefined && !blocking;
-  const pin = useQuestionPin(collapsed, setCollapsed);
+  const sticky = useStickyQuestion(collapsed, setCollapsed);
   const [openStripId, setOpenStripId] = useState<string>();
   const measured = wide !== undefined;
   const homeSlot = questionSlotOf(wide, view === 'high');
@@ -1245,13 +1251,13 @@ export function SearchRefineQuestion({
     question.answers.map((a) => ({ ...a, value: a.value ?? a.label })),
     true,
   ).shown;
-  const rowOrderKey = `${question.id}|${pin.pinned}|${collapsed}|${openStripId === question.id}`;
+  const rowOrderKey = `${question.id}|${sticky.stuck}|${collapsed}|${openStripId === question.id}`;
   const rowOrderPicks = useRef({ key: rowOrderKey, labels: picks });
   if (rowOrderPicks.current.key !== rowOrderKey)
     rowOrderPicks.current = { key: rowOrderKey, labels: picks };
   const [noted, setNoted] = useState('');
   useEffect(() => {
-    if (mine && !pin.pinned) setCollapsed(false);
+    if (mine && !sticky.stuck) setCollapsed(false);
   }, [question.id, mine]);
   const questionRef = useRef<HTMLHeadingElement>(null);
   const moveFocus = useRef(false);
@@ -1259,13 +1265,13 @@ export function SearchRefineQuestion({
   useEffect(() => {
     if (lastQuestionId.current === question.id) return;
     lastQuestionId.current = question.id;
-    if (mineRef.current) scrollToQuestionTop(pin.holderRef.current);
+    if (mineRef.current) scrollToQuestionTop(sticky.holderRef.current);
   }, [question.id]);
   useEffect(() => {
     if (!moveFocus.current) return;
     moveFocus.current = false;
     questionRef.current?.focus({ preventScroll: true });
-    const holder = pin.holderRef.current;
+    const holder = sticky.holderRef.current;
     if (holder && holder.getBoundingClientRect().top < 0) {
       const reduced = window.matchMedia(REDUCED_MOTION_QUERY).matches;
       holder.scrollIntoView({
@@ -1285,7 +1291,7 @@ export function SearchRefineQuestion({
   );
   const keptHolderHeight = useRef<number | undefined>(undefined);
   useEffect(() => {
-    const element = pin.holderRef.current;
+    const element = sticky.holderRef.current;
     if (!element || improving) return;
     const observer = new ResizeObserver(() => {
       if (element.offsetHeight > 0)
@@ -1377,7 +1383,7 @@ export function SearchRefineQuestion({
   if (view === 'medium')
     return (
       <DangerQuestion
-        pin={pin}
+        sticky={sticky}
         className={cssSlot}
         emergencyQ={emergencyQ}
         onYes={yesNow}
@@ -1397,22 +1403,22 @@ export function SearchRefineQuestion({
     );
 
   const shape = questionShapeOf({
-    pinned: pin.pinned,
+    stuck: sticky.stuck,
     collapsed,
     beside,
     opened: openStripId === question.id,
     wide,
   });
-  const expandable = beside || pin.pinned;
+  const expandable = beside || sticky.stuck;
   const toggleExpanded = () => {
-    if (pin.pinned) pin.toggle();
+    if (sticky.stuck) sticky.toggle();
     else setOpenStripId(shape === 'strip' ? question.id : undefined);
   };
   const showEveryAnswer = () => setShownAllId(question.id);
 
   return (
     <QuestionCard
-      pin={pin}
+      sticky={sticky}
       cssSlot={cssSlot}
       slot={slot}
       question={question}
@@ -1435,7 +1441,7 @@ export function SearchRefineQuestion({
       noted={noted}
       isPending={isPending}
       onBack={canGoBack ? goBack : undefined}
-      onTitleClick={expandable ? toggleExpanded : pin.toggle}
+      onTitleClick={expandable ? toggleExpanded : sticky.toggle}
       onShowAll={showEveryAnswer}
       onShowClipped={() => {
         showEveryAnswer();

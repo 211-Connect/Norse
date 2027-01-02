@@ -215,11 +215,11 @@ test('a cut leader with no followers on the page adds no locations note', async 
           }
         : nextResolve(specifier, context),
   });
-  const { FoldLocations } =
-    await import('../src/app/(app)/features/search/components/fold-locations');
+  const { OtherLocations } =
+    await import('../src/app/(app)/features/search/components/other-locations');
   assert.equal(
     renderToStaticMarkup(
-      createElement(FoldLocations, {
+      createElement(OtherLocations, {
         followers: [],
         children: () => null,
       }),
