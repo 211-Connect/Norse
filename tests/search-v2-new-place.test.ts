@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { isSearchOf } from '@/app/(app)/features/search/utils/v2-query-text';
-import { withNewPlace } from '@/app/(app)/features/search/v2/landing';
+import {
+  CLEAR_LOCATION_CHANGES,
+  locationChanges,
+  withNewPlace,
+} from '@/app/(app)/features/search/v2/landing';
+import { nextV2Params } from '@/app/(app)/features/search/v2/v2-contract';
 
 const current = new URLSearchParams(
   'query=Food+Bank&organization_id=org-1&filters%5Bage%5D=adult&sort=name&urgency=U-3&location=Seattle&coords=-122.3,47.6&distance=10&region=r-1&radius_match=borders&page=3',
@@ -51,4 +56,29 @@ test('a topic page is the search of its code and of its name', () => {
   assert.equal(isSearchOf(topic, 'Food'), true);
   assert.equal(isSearchOf(topic, 'Housing'), false);
   assert.equal(isSearchOf(new URLSearchParams('taxonomy=BD-1800'), ''), true);
+});
+
+const typed = new URLSearchParams(
+  'query=food+seattle&location=Yakima&coords=-120.5,46.6',
+);
+const bellevue = locationChanges('Bellevue', [-122.2, 47.6], '');
+
+test('a place set after the words wins, from any control', () => {
+  assert.equal(nextV2Params(typed, bellevue).get('town'), 'off');
+});
+
+test('the place in the URL, set again, wins over the town', () => {
+  const again = locationChanges('Yakima', [-120.5, 46.6], '');
+  assert.equal(nextV2Params(typed, again).get('town'), 'off');
+});
+
+test('new words and a cleared place leave the town alone', () => {
+  for (const changes of [
+    { ...bellevue, query: 'food spokane' },
+    CLEAR_LOCATION_CHANGES,
+  ]) {
+    assert.equal(nextV2Params(typed, changes).has('town'), false);
+  }
+  const noWords = new URLSearchParams();
+  assert.equal(nextV2Params(noWords, bellevue).has('town'), false);
 });

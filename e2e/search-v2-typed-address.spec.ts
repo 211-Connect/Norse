@@ -32,8 +32,10 @@ const param = (page: Page, key: string) =>
 
 // The phone list never says the place: its Map tab does (Lucas, 2026-12-17).
 async function showPlaceLine(page: Page) {
-  await expect(cards(page).first()).toBeVisible(WAIT);
+  const shownCards = cards(page).filter({ visible: true });
+  await expect(shownCards.or(line(page)).first()).toBeVisible(WAIT);
   if (page.viewportSize()!.width >= 768) return;
+  if ((await line(page).count()) > 0) return;
   await page.getByRole('button', { name: 'Map', exact: true }).click();
 }
 
@@ -146,3 +148,76 @@ test('another distance keeps the typed address', async ({ page }) => {
   await expect.poll(() => param(page, 'location'), WAIT).toContain('4th Ave');
   await expect.poll(() => param(page, 'distance'), WAIT).toBe(miles);
 });
+
+const LATER_ADDRESS = '10417 NE 17th St, Bellevue';
+
+async function setPlaceInBox(page: Page, typed: string, shown: RegExp) {
+  const opener = page
+    .getByRole('button', { name: /^(Change location|Add your location)/ })
+    .filter({ visible: true })
+    .first();
+  if (!(await opener.isVisible())) {
+    await page.getByTestId('search-inline-input').click();
+  }
+  await opener.click();
+  await expect(page.locator('input:focus')).toHaveAttribute('role', 'combobox');
+  await page.locator('input:focus').fill('');
+  await page.keyboard.type(typed);
+  await page.getByRole('option', { name: shown }).first().click();
+}
+
+for (const [screen, viewport] of SCREENS) {
+  test.describe(`the newest place on a ${screen}`, () => {
+    test.use({ viewport });
+
+    // A person who sets a place after typing a town wants what is near that place. The page kept the town.
+    test('a place set after the words wins over the town in them', async ({
+      page,
+      browser,
+    }) => {
+      await openTextSearch(page, 'food seattle');
+      await showPlaceLine(page);
+      await expect(line(page)).toContainText('Seattle', WAIT);
+      const withTown = page.url();
+
+      await setPlaceInBox(page, LATER_ADDRESS, /17th/);
+      await expect.poll(() => param(page, 'location'), WAIT).toContain('17th');
+      await expect.poll(() => param(page, 'town'), WAIT).toBe('off');
+      await expect(line(page)).toBeHidden(WAIT);
+      const placed = page.url();
+
+      await page.reload();
+      await waitForSearchResultsSettled(page);
+      expect(param(page, 'town')).toBe('off');
+
+      const context = await browser.newContext({ viewport });
+      const fresh = await context.newPage();
+      await fresh.goto(placed);
+      await showPlaceLine(fresh);
+      await expect(
+        fresh
+          .getByTestId('search-serving-sentence')
+          .filter({ visible: true })
+          .first(),
+      ).toContainText('17th', WAIT);
+      await expect(line(fresh)).toBeHidden();
+      await context.close();
+
+      await page.goto(withTown);
+      await page.goto(placed);
+      await page.goBack();
+      await showPlaceLine(page);
+      await expect(line(page)).toContainText('Seattle', WAIT);
+
+      await page.goto(placed);
+      const box = page.getByTestId('search-inline-input');
+      await box.click();
+      await box.fill('food yakima');
+      await box.press('Enter');
+      await expect.poll(() => param(page, 'query'), WAIT).toBe('food yakima');
+      expect(param(page, 'town')).toBeNull();
+      await showPlaceLine(page);
+      await expect(line(page)).toContainText('Yakima', WAIT);
+    });
+  });
+}

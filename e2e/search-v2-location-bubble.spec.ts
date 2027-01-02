@@ -20,10 +20,10 @@ const RESTING_READS = 3;
 
 test.skip(() => !isV2SearchEnabled(), 'v2 search is off on this site');
 
-function searchUrl(): string {
+function searchUrl(query = 'food'): string {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
   const url = new URL(`${LOCALE}/search`, base);
-  url.searchParams.set('query', 'food');
+  url.searchParams.set('query', query);
   url.searchParams.set('query_type', 'text');
   url.searchParams.set('location', 'Seattle, Washington, United States');
   url.searchParams.set('coords', '-122.330286,47.603243');
@@ -50,8 +50,8 @@ async function waitForMapToRest(page: Page) {
     .toBeGreaterThanOrEqual(RESTING_READS);
 }
 
-async function openMap(page: Page) {
-  await page.goto(searchUrl(), { waitUntil: 'domcontentloaded' });
+async function openMap(page: Page, query?: string) {
+  await page.goto(searchUrl(query), { waitUntil: 'domcontentloaded' });
   if (page.viewportSize()!.width < 1024) {
     const button = page
       .getByTestId('results-view-toggle')
@@ -316,3 +316,22 @@ test.describe('location bubble on an upright tablet', () => {
     expect(Math.abs(bubble.y + bubble.height - dot.y)).toBeLessThan(80);
   });
 });
+
+for (const viewport of [...VIEWPORTS, { width: 834, height: 1112 }]) {
+  test.describe(`a tapped place at ${viewport.width}px`, () => {
+    test.use({ viewport });
+
+    // A person who typed a town and then taps a place on the map wants what is near the tap.
+    test('wins over the town in the words', async ({ page }) => {
+      await openMap(page, 'food seattle');
+      const spot = await bareSpot(page);
+      await page.mouse.click(spot.x, spot.y);
+      await page.getByTestId('location-bubble').click();
+      await expect
+        .poll(() => new URL(page.url()).searchParams.get('town'), {
+          timeout: SEARCH_NAV_TIMEOUT_MS,
+        })
+        .toBe('off');
+    });
+  });
+}
