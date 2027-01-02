@@ -161,7 +161,6 @@ export function CardLayoutRenderer({
           id={inOverlay ? undefined : result._id}
           data-testid="result-card"
           {...(!inOverlay && mapLink)}
-          data-crisis-label={highlight?.label}
           onClick={(event) => {
             if (!inOverlay) mapLink.onClick?.();
             if (compact) openOnClick(event);

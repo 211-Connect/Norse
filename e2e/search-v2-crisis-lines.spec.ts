@@ -119,7 +119,7 @@ for (const viewport of [
       const toggle = page.getByTestId('crisis-more-toggle');
       await toggle.click();
       const extra = cards(page).nth(3);
-      await expect(extra).toHaveAttribute('data-crisis-label', /.+/);
+      await expect(extra.getByTestId('crisis-service-label')).toBeVisible();
       await extra.click({ position: { x: 5, y: 5 } });
       await toggle.click();
       await expect(cards(page)).toHaveCount(closed);

@@ -348,6 +348,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-pin-card-data',
+      testMatch: ['**/search-v2-pin-card-data.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-tablet',
       testMatch: ['**/search-v2-tablet.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },

@@ -1,10 +1,11 @@
 'use client';
 
-import { useAtom, useAtomValue } from 'jotai';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import {
   Fragment,
   useContext,
   useEffect,
+  useMemo,
   useState,
   type ReactNode,
 } from 'react';
@@ -26,6 +27,11 @@ import {
 } from '../v2/use-v2-search';
 import { useDistanceOf } from '../hooks/useDistanceOf';
 import { useSearchPoint } from '../hooks/useSearchPoint';
+import {
+  cardMarksAtom,
+  useCrisisHighlight,
+  type CardMark,
+} from '../v2/card-marks';
 import { resultRank } from '../utils/result-rank';
 import { CardLayoutRenderer } from './card-layout-renderer';
 import { CrisisCard, HotlineNumbers } from './emergency-box';
@@ -98,7 +104,7 @@ function OwnTabbedResults({ children }: { children: ReactNode }) {
 }
 
 function ResultsList({ cardLayout }: RenderResultsV2Props) {
-  const { t, i18n } = useTranslation('common');
+  const { t } = useTranslation('common');
   const { t: tSearch } = useTranslation('page-search');
   const distanceOf = useDistanceOf();
   const {
@@ -168,6 +174,38 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
     !moreOpen && i >= crisisLines.pinned && i < crisisLines.all;
 
   const switching = useAtomValue(needTabSwitchingAtom);
+  const crisisHighlight = useCrisisHighlight();
+  const setCardMarks = useSetAtom(cardMarksAtom);
+  const cardMarks = useMemo(
+    () =>
+      new Map<string, CardMark>(
+        results.map((result, i) => [
+          result._id,
+          {
+            rank: v2
+              ? ((scopedTotal !== null
+                  ? tabScope.rankOf.get(result._id)
+                  : undefined) ?? resultRank(currentPage, pageSize, i))
+              : undefined,
+            highlight: i < crisisLines.all ? crisisHighlight : undefined,
+          },
+        ]),
+      ),
+    [
+      results,
+      v2,
+      scopedTotal,
+      tabScope,
+      currentPage,
+      pageSize,
+      crisisLines.all,
+      crisisHighlight.label,
+    ],
+  );
+  useEffect(() => {
+    setCardMarks(cardMarks);
+  }, [cardMarks, setCardMarks]);
+  useEffect(() => () => setCardMarks(new Map()), [setCardMarks]);
 
   const weak = isWeakMatch(data) && needs.length === 0;
   const noMatch =
@@ -343,21 +381,7 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
                   layout={cardLayout}
                   distance={distanceOf(result)}
                   compact={v2}
-                  rank={
-                    v2
-                      ? scopedTotal !== null
-                        ? (tabScope.rankOf.get(result._id) ??
-                          resultRank(currentPage, pageSize, i))
-                        : resultRank(currentPage, pageSize, i)
-                      : undefined
-                  }
-                  highlight={
-                    isCrisis
-                      ? {
-                          label: t('v2_crisis_support_label', 'Crisis support'),
-                        }
-                      : undefined
-                  }
+                  {...cardMarks.get(result._id)}
                   footer={
                     <>
                       {foldToggle}
