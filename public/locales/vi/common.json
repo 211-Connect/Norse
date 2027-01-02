@@ -323,7 +323,8 @@
         "distance": "Khoảng cách (dặm)",
         "location": "Vị trí",
         "town": "Khớp thị trấn",
-        "topic": "Chủ đề"
+        "topic": "Chủ đề",
+        "needs": "Nhu cầu"
       }
     },
     "save_list": {

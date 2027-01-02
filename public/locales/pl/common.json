@@ -329,7 +329,8 @@
         "distance": "Odległość (mile)",
         "location": "Lokalizacja",
         "town": "Dopasowanie miejscowości",
-        "topic": "Temat"
+        "topic": "Temat",
+        "needs": "Potrzeby"
       }
     },
     "save_list": {

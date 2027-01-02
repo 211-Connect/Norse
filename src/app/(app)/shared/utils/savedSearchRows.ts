@@ -5,6 +5,7 @@ export type SavedSearchLabel =
   | 'topic'
   | 'taxonomy'
   | 'query'
+  | 'needs'
   | 'organization_id'
   | 'filters'
   | 'age'
@@ -46,6 +47,10 @@ export function savedSearchRows(
   } else {
     add('query', 'query', params.query);
     add('taxonomy', 'taxonomy', params.taxonomy);
+  }
+  const titleNamesNeeds = !params.query && !params.organization_id;
+  if (params.needs) {
+    add('needs', 'needs', (titleNamesNeeds && title) || params.needs);
   }
   if (params.organization_id) {
     const name = !params.query || title === params.query ? title : undefined;

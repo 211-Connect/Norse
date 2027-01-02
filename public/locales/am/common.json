@@ -323,7 +323,8 @@
         "distance": "ርቀት (ማይል)",
         "location": "ቦታ",
         "town": "የከተማ ማዛመድ",
-        "topic": "ርዕስ"
+        "topic": "ርዕስ",
+        "needs": "ፍላጎቶች"
       }
     },
     "save_list": {

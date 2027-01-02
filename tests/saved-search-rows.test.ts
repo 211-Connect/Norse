@@ -70,6 +70,20 @@ test('the title names the organization only when it names no other topic', () =>
   ]);
 });
 
+test('a picked need reads as its name when no typed words took the title', () => {
+  const needs = 'N-FOD-02';
+  assert.deepEqual(shown({ needs }, 'Food Pantry'), [['needs', 'Food Pantry']]);
+  assert.deepEqual(shown({ needs }), [['needs', needs]]);
+  assert.deepEqual(shown({ query: 'rice', needs }, 'rice'), [
+    ['query', 'rice'],
+    ['needs', needs],
+  ]);
+  assert.deepEqual(shown({ organization_id: 'org-1', needs }, 'Food Bank'), [
+    ['needs', needs],
+    ['organization_id', 'Food Bank'],
+  ]);
+});
+
 test('a filter shows every value, however long its list is', () => {
   assert.deepEqual(
     shown({ filters: { language: { 0: 'Spanish', 1: 'Thai' }, fees: [] } }),

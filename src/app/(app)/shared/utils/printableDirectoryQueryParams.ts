@@ -3,6 +3,8 @@ import qs from 'qs';
 import { SearchQueryApiDto } from '@/lib/api/generated/data-contracts';
 import { areaDistance, isRegionId } from '@/types/areaSearch';
 
+import { withoutNX } from '../../features/search/v2/v2-contract';
+
 import type { QueryType } from '../lib/search-utils';
 import type { FindResourcesQuery } from '../services/search-service';
 
@@ -16,6 +18,7 @@ export type QuerySourceParams = SearchQueryApiDto &
   Pick<FindResourcesQuery, 'location'> & {
     organization_id?: string;
     town?: 'off';
+    needs?: string;
   };
 
 export const SAVED_PARAM_KEYS = [
@@ -30,6 +33,7 @@ export const SAVED_PARAM_KEYS = [
   'distance',
   'location',
   'town',
+  'needs',
 ] as const;
 
 /**
@@ -54,6 +58,7 @@ export function toQuerySourceParams(
     organization_id,
     query_type,
     taxonomy,
+    needs,
   } = rawParams;
 
   const savedAge = wholeNumber(age);
@@ -104,7 +109,33 @@ export function toQuerySourceParams(
     params.taxonomy = taxonomy as string | string[];
   }
 
+  const pickedNeeds = withoutNX(String(first(needs) ?? ''));
+  if (pickedNeeds) {
+    params.needs = pickedNeeds;
+  }
+
   return params;
+}
+
+/**
+ * The source keeps its own title while what it searches for (its query,
+ * organization or needs) is unchanged, e.g. only filters or location changed,
+ * so a title the search page couldn't reproduce isn't replaced by the raw
+ * query, such as a taxonomy code.
+ */
+export function updatedSourceTitle(
+  source: { query?: { title?: string | null; params?: object } | null },
+  nextQuery: { title?: string; params: object },
+): string | undefined {
+  const previousParams = (source.query?.params ?? {}) as QuerySourceParams;
+  const nextParams = nextQuery.params as QuerySourceParams;
+  const keepsTitle =
+    Boolean(source.query?.title) &&
+    previousParams.query === nextParams.query &&
+    previousParams.organization_id === nextParams.organization_id &&
+    previousParams.needs === nextParams.needs;
+
+  return keepsTitle ? (source.query?.title ?? undefined) : nextQuery.title;
 }
 
 function first(value: unknown): unknown {

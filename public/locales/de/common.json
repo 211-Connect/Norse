@@ -323,7 +323,8 @@
         "distance": "Entfernung (Meilen)",
         "location": "Standort",
         "town": "Ortsabgleich",
-        "topic": "Thema"
+        "topic": "Thema",
+        "needs": "Bedarf"
       }
     },
     "save_list": {

@@ -150,6 +150,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-need-title',
+      testMatch: ['**/search-v2-need-title.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-shared-pin-counts',
       testMatch: ['**/search-v2-shared-pin-counts.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },

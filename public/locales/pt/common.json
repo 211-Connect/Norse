@@ -323,7 +323,8 @@
         "distance": "Distância (milhas)",
         "location": "Localização",
         "town": "Correspondência de cidade",
-        "topic": "Tema"
+        "topic": "Tema",
+        "needs": "Necessidades"
       }
     },
     "save_list": {

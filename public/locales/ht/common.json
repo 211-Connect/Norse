@@ -323,7 +323,8 @@
         "distance": "Distans (mil)",
         "location": "Kote",
         "town": "Korespondans vil",
-        "topic": "Sijè"
+        "topic": "Sijè",
+        "needs": "Bezwen"
       }
     },
     "save_list": {

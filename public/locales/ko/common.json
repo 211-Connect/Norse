@@ -323,7 +323,8 @@
         "distance": "거리(마일)",
         "location": "위치",
         "town": "도시 일치",
-        "topic": "주제"
+        "topic": "주제",
+        "needs": "필요한 도움"
       }
     },
     "save_list": {

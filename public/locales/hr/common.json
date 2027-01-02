@@ -326,7 +326,8 @@
         "distance": "Udaljenost (milje)",
         "location": "Lokacija",
         "town": "Podudaranje grada",
-        "topic": "Tema"
+        "topic": "Tema",
+        "needs": "Potrebe"
       }
     },
     "save_list": {
