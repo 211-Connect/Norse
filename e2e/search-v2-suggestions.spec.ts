@@ -78,9 +78,8 @@ async function expectHelpAtHand(page: Page) {
     await expect(visibleCallLinks(page).first()).toBeVisible();
     return;
   }
-  await expect(
-    page.getByTestId('emergency-phone').filter({ visible: true }),
-  ).toBeVisible();
+  const icons = page.getByTestId('emergency-phone').filter({ visible: true });
+  await expect(icons.first()).toBeInViewport();
   await expect(visibleCallLinks(page)).toHaveCount(0);
 }
 const isGray = ([red, green, blue]: number[]) =>
