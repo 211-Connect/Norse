@@ -210,16 +210,18 @@ for (const [screen, viewport] of SCREENS) {
       const context = await browser.newContext({ viewport });
       const fresh = await context.newPage();
       await fresh.goto(placed);
-      await showPlaceLine(fresh);
+      await expect(
+        fresh.getByTestId('typed-town-back').filter({ visible: true }),
+      ).toBeVisible(WAIT);
+      if (viewport.width < 768) {
+        await fresh.getByRole('button', { name: 'Map', exact: true }).click();
+      }
       await expect(
         fresh
           .getByTestId('search-serving-sentence')
           .filter({ visible: true })
           .first(),
       ).toContainText('17th', WAIT);
-      await expect(
-        fresh.getByTestId('typed-town-back').filter({ visible: true }),
-      ).toBeVisible(WAIT);
       await context.close();
 
       await page.goto(withTown);
