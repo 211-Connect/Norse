@@ -34,7 +34,7 @@ import { PhoneMapBar } from './phone-map-bar';
 import { ResultsSection } from './results-section';
 import { ResultsViewToggle } from './results-view-toggle';
 
-function useShellTop(ref: RefObject<HTMLDivElement | null>) {
+function useShellOffsetVars(ref: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const measure = () => {
       const shell = ref.current;
@@ -110,7 +110,7 @@ export function SearchPageShellV2({
   if (mapChosen && !mapOpened) setMapOpened(true);
 
   const shellRef = useRef<HTMLDivElement>(null);
-  useShellTop(shellRef);
+  useShellOffsetVars(shellRef);
   const rowRef = useRef<HTMLDivElement>(null);
   const fullRowHeight = useCompactToolbar(shellRef, rowRef);
   const compact = fullRowHeight !== undefined;

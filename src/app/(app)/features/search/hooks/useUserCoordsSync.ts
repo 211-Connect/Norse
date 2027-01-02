@@ -10,7 +10,7 @@ type Args = {
   isDialogOpen: boolean;
 };
 
-export const useUserLocationNavigator = ({ isDialogOpen }: Args) => {
+export const useUserCoordsSync = ({ isDialogOpen }: Args) => {
   const setUserCoordinates = useSetAtom(userCoordinatesAtom);
 
   // On page load: renew or clear the `user-coords` cookie for Norse-API (ISS-2945).

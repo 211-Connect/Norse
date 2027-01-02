@@ -27,7 +27,7 @@ import {
 } from '@/app/(app)/features/search/v2/desktop-slots';
 import {
   canSubmitSearch,
-  runsEmptySearch,
+  emptySubmitNavigates,
   resultsBlockedWithoutPlace,
 } from '@/app/(app)/features/search/v2/guide-rules';
 import { v2QueryText } from '@/app/(app)/features/search/utils/v2-query-text';
@@ -85,11 +85,11 @@ import { needBoxTexts } from './need-texts';
 import { QueryLengthNote } from './query-length-note';
 import { StuckSearchBar } from './stuck-search-bar';
 import { useCollapseOnOutsideInteraction } from './use-collapse-on-outside-interaction';
-import { useEarlySearch } from './use-early-search';
+import { useReplayPreHydrationInput } from './use-replay-pre-hydration-input';
 import { useExitTransition } from './use-exit-transition';
 import { useMainSearchLayoutContext } from './main-search-layout/main-search-layout-context';
 import { useNeedSuggestions } from './use-need-suggestions';
-import { useHeldHeight } from './use-held-height';
+import { useHoldHeightDuringOutsideClick } from './use-hold-height-during-outside-click';
 import { useStuckHeader } from './use-stuck-header';
 
 const COLLAPSE_SCROLL_PX = 40;
@@ -170,7 +170,7 @@ export function SearchInlineBox({
   const formRef = useRef<HTMLFormElement>(null);
   const store = useStore();
   const searchBeforeEdit = useRef(store.get(searchAtom));
-  useHeldHeight(formRef);
+  useHoldHeightDuringOutsideClick(formRef);
   const [searchOpened, setSearchOpened] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const closeSearch = useCallback(() => setSearchOpened(false), []);
@@ -215,7 +215,7 @@ export function SearchInlineBox({
   };
   const dropClearedLocation = () => {
     if (!searchLocation && params?.get('location')) {
-      write(CLEAR_LOCATION_CHANGES, 'replace');
+      write(CLEAR_LOCATION_CHANGES, { history: 'replace' });
     }
   };
   const restorePickedPlace = () => {
@@ -261,7 +261,7 @@ export function SearchInlineBox({
     event.stopPropagation();
     if (action === 'ask') return setLocationError(true);
     if (params?.get('location') || params?.get('coords')) {
-      write(CLEAR_LOCATION_CHANGES, 'replace');
+      write(CLEAR_LOCATION_CHANGES, { history: 'replace' });
     }
     closeLocation();
   };
@@ -323,7 +323,7 @@ export function SearchInlineBox({
     },
   });
 
-  useEarlySearch({
+  useReplayPreHydrationInput({
     value: searchTerm,
     restore: (typed) => {
       onChange(typed);
@@ -341,7 +341,7 @@ export function SearchInlineBox({
   const submit = async (typed = false) => {
     const query = searchTerm.trim();
     const pageHasQuery = Boolean(v2QueryText(effectiveParams));
-    if (!query && !runsEmptySearch({ typed, pageHasQuery })) {
+    if (!query && !emptySubmitNavigates({ typed, pageHasQuery })) {
       return;
     }
     const search = JSON.stringify([query, searchLocation]);

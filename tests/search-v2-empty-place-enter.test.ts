@@ -25,5 +25,5 @@ test('wiring: the results place box handles Enter with it', () => {
     'utf8',
   );
   assert.match(box, /emptyPlaceEnter\(/);
-  assert.match(box, /write\(CLEAR_LOCATION_CHANGES, 'replace'\)/);
+  assert.match(box, /write\(CLEAR_LOCATION_CHANGES, \{ history: 'replace' \}\)/);
 });

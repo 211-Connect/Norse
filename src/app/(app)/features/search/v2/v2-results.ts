@@ -259,7 +259,7 @@ export type ResultsNoteState = {
   matchCount: number;
   page: number;
   contactNumber: string | undefined;
-  loading: boolean;
+  failed: boolean;
 };
 
 export function resultsNoteOf(
@@ -270,10 +270,10 @@ export function resultsNoteOf(
     matchCount,
     page,
     contactNumber,
-    loading,
+    failed,
   }: ResultsNoteState,
 ): ResultsNote | undefined {
-  if (!loading) {
+  if (!failed) {
     const weakText =
       page === 1
         ? weakNoteWithHits({ weak, resultCount: matchCount })

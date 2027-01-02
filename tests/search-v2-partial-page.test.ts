@@ -9,7 +9,7 @@ import {
   loadStateOf,
   nextPageOf,
 } from '../src/app/(app)/features/search/v2/loaded-pages';
-import { answerOfList } from '../src/app/(app)/features/search/v2/result-lists';
+import { completeAnswerForList } from '../src/app/(app)/features/search/v2/result-lists';
 import {
   v2PageLoadOptions,
   v2SearchQueryOptions,
@@ -126,8 +126,8 @@ test('the other list keeps no number from a partial answer', () => {
     ...best,
     notices: [{ code: 'partial_results', text: '' }],
   };
-  assert.equal(answerOfList(best, 'best'), best);
-  assert.equal(answerOfList(partial, 'best'), null);
+  assert.equal(completeAnswerForList(best, 'best'), best);
+  assert.equal(completeAnswerForList(partial, 'best'), null);
 });
 
 const loadSecondPage = (client: QueryClient) =>

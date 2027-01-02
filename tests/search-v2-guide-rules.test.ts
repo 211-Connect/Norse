@@ -12,7 +12,7 @@ import {
   keepsGuideOpen,
   KEEPS_GUIDE_OPEN_SELECTOR,
   placeWriteStillValid,
-  runsEmptySearch,
+  emptySubmitNavigates,
 } from '../src/app/(app)/features/search/v2/guide-rules';
 import { guideQuestionOf } from '../src/app/(app)/features/search/v2/v2-contract';
 import {
@@ -236,7 +236,13 @@ test('a response with only beside-results questions asks no location step on the
 });
 
 test('an empty box runs the search only when typed or the page has no query', () => {
-  assert.equal(runsEmptySearch({ typed: true, pageHasQuery: true }), true);
-  assert.equal(runsEmptySearch({ typed: false, pageHasQuery: false }), true);
-  assert.equal(runsEmptySearch({ typed: false, pageHasQuery: true }), false);
+  assert.equal(emptySubmitNavigates({ typed: true, pageHasQuery: true }), true);
+  assert.equal(
+    emptySubmitNavigates({ typed: false, pageHasQuery: false }),
+    true,
+  );
+  assert.equal(
+    emptySubmitNavigates({ typed: false, pageHasQuery: true }),
+    false,
+  );
 });

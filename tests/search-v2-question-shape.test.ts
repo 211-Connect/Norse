@@ -11,7 +11,7 @@ import {
   emergencyQuestionOf,
   goesAboveResults,
   guideQuestionOf,
-  otherChanges,
+  typedFollowUpChanges,
   refineQuestionOf,
   styleOf,
   v2BodyOf,
@@ -116,7 +116,7 @@ const screenOf = (body: V2Response) => {
     pick: answerChanges(q, [q.options[0].value], marks),
     skip: answerChanges(q, [], marks),
     none: answerChanges(q, [], marks, 'none'),
-    other: otherChanges(q, 'food', 'rent', marks),
+    other: typedFollowUpChanges(q, 'food', 'rent', marks),
   };
 };
 

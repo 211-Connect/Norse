@@ -50,7 +50,10 @@ import { OrganizationLineView } from './organization-line';
 import { ResultsNoteView } from './results-note';
 import { townCorrectionOf, typedTownLine } from '../v2/v2-typed-town';
 import { SpellingLine } from './spelling-line';
-import { ResultsPlaceStep, useAskedPlaceWrite } from './results-place-step';
+import {
+  ResultsPlaceStep,
+  useWritePlaceAfterAnswer,
+} from './results-place-step';
 import { ResultsSkeleton } from './results-skeleton';
 import { V2ErrorCard } from './v2-error-card';
 import { useV2Failure } from './v2-failure-context';
@@ -141,13 +144,13 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
   const pageSize = appConfig?.search?.resultsLimit ?? results.length;
   const { write } = useV2Navigate();
   const asksPlaceInCrisis = view === 'high' && !region && !params.get('coords');
-  const markQuestionUsed = useAskedPlaceWrite(
+  const markQuestionUsed = useWritePlaceAfterAnswer(
     placeBlocked || asksPlaceInCrisis,
   );
   const pastLastPage =
     totalResults > 0 && fetched.length === 0 && Boolean(params.get('page'));
   useEffect(() => {
-    if (pastLastPage) write({}, 'replace');
+    if (pastLastPage) write({}, { history: 'replace' });
   }, [pastLastPage]);
 
   const pending = v2ResultsPending({
@@ -220,20 +223,20 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
     matchCount: nonCrisisCount(results, data?.search.hits.hits ?? []),
     page: currentPage,
     contactNumber,
-    loading: failed,
+    failed,
   });
   const corrected = isPlaceholderData ? undefined : data?.corrected_query;
   const townLine = typedTownLine(data);
   const townCorrection = townLine && townCorrectionOf(townLine, corrected);
   const orgLine = organizationLine(isPlaceholderData ? null : data, params);
   const tenantHotlines = appConfig?.search?.hotlines;
-  const showsCrisisLines = emptyShowsCrisisLines(
+  const showsCrisisLines = emptyShowsCrisisLines({
     view,
-    results.length,
+    resultCount: results.length,
     failed,
     crisis,
     weak,
-  );
+  });
   const searchPoint = useSearchPoint();
 
   const crisisCard = (

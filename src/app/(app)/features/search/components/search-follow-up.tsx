@@ -48,7 +48,7 @@ import { useMeasuredBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 
 import { useCrisis } from '../v2/use-crisis';
 import {
-  answerName,
+  answerLabelWithOverrides,
   shortOptionName,
   shortTitleOf,
   withShortAreaName,
@@ -75,9 +75,9 @@ import {
   questionSlotOf,
   BLOCKING_OPTION_LIMIT,
   canonicalType,
-  followUpSafety,
+  crisisAnswersAfterFollowUp,
   optionDescription,
-  otherChanges,
+  typedFollowUpChanges,
   pinsToTop,
   answerChanges,
   nextV2Params,
@@ -242,7 +242,7 @@ export function AnswersInfo({
           {answers.map((answer) => (
             <div key={answer.label} className="py-1.5">
               <dt className="font-semibold">
-                {answerName(answer, i18n.language)}
+                {answerLabelWithOverrides(answer, i18n.language)}
               </dt>
               {answer.description && (
                 <dd className="text-muted-foreground">{answer.description}</dd>
@@ -533,7 +533,7 @@ function makeRoomForFirstAnswer(group: HTMLElement, first?: HTMLElement) {
       : '';
 }
 
-function useClippedInert() {
+function useOneLineAnswers() {
   const ref = useRef<HTMLDivElement>(null);
   const [clippedCount, setClippedCount] = useState(0);
   useLayoutEffect(() => {
@@ -559,20 +559,20 @@ function useClippedInert() {
   return [ref, clippedCount] as const;
 }
 
-export function useFollowUpSafety() {
+export function useCrisisAnswersToKeep() {
   const asksDanger = useDangerTextCheck();
   const urlQuery = useRef<string | null>(null);
   urlQuery.current = useSearchParams()?.get('query') ?? null;
   return async (
     text: string,
-    seen: Parameters<typeof followUpSafety>[0],
+    seen: Parameters<typeof crisisAnswersAfterFollowUp>[0],
   ): Promise<Pick<V2Changes, 'crisis' | 'urgency'> | null> => {
-    const mayKeep = followUpSafety(seen, false).crisis !== null;
-    if (!mayKeep) return followUpSafety(seen, true);
+    const mayKeep = crisisAnswersAfterFollowUp(seen, false).crisis !== null;
+    if (!mayKeep) return crisisAnswersAfterFollowUp(seen, true);
     const queryAtSubmit = urlQuery.current;
     const newTextAsksDanger = await asksDanger(text);
     if (urlQuery.current !== queryAtSubmit) return null;
-    return followUpSafety(seen, newTextAsksDanger);
+    return crisisAnswersAfterFollowUp(seen, newTextAsksDanger);
   };
 }
 
@@ -872,7 +872,7 @@ function AnswerButton({
               {shortOptionName(option, i18n.language)}
             </span>
           ) : (
-            answerName(option, i18n.language)
+            answerLabelWithOverrides(option, i18n.language)
           )}
         </span>
       </button>
@@ -894,7 +894,7 @@ function AnswerRow({
   children: ReactNode;
 }) {
   const { t } = useTranslation('common');
-  const [groupRef, clippedCount] = useClippedInert();
+  const [groupRef, clippedCount] = useOneLineAnswers();
   const closed = isClosedRow(shape);
   const line = shape === 'bar';
   return (
@@ -1167,7 +1167,7 @@ export function SearchRefineQuestion({
   } = useV2Url();
   const { t } = useTranslation('common');
   const { answer: answerWrite, write, isPending: isWriting } = useV2Navigate();
-  const followUp = useFollowUpSafety();
+  const followUp = useCrisisAnswersToKeep();
   const writeAnswer: typeof answerWrite = (q, picked, extra, how) => {
     trackQuestionAnswered(q, picked);
     answerWrite(q, picked, extra, how);
@@ -1311,7 +1311,7 @@ export function SearchRefineQuestion({
     clear();
     setFlagged((prev) => [...prev, text]);
     moveFocus.current = true;
-    const changes = otherChanges(
+    const changes = typedFollowUpChanges(
       isPlaceholderData ? undefined : v2,
       params.get('query'),
       text,
@@ -1326,9 +1326,10 @@ export function SearchRefineQuestion({
         setNoted('');
         return;
       }
-      write({ ...changes, ...safety }, undefined, undefined, [
-        { value: '', label: text },
-      ]);
+      write(
+        { ...changes, ...safety },
+        { answers: [{ value: '', label: text }] },
+      );
     });
   };
   const answer = (labels: string[] = [], how: AnswerHow = 'skip') => {
@@ -1353,7 +1354,10 @@ export function SearchRefineQuestion({
     if (!emergencyQ) return;
     moveFocus.current = true;
     trackQuestionAnswered(emergencyQ, []);
-    write(NO_DANGER, undefined, true, [{ value: '', label: noDangerLabel }]);
+    write(NO_DANGER, {
+      answered: true,
+      answers: [{ value: '', label: noDangerLabel }],
+    });
   };
   const yesNow = () => {
     if (!emergencyQ) return;

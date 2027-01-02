@@ -18,6 +18,6 @@ test('a list that cannot grow searches only the pages above it for a pin', () =>
 });
 
 test('a pin with no reachable page on an incomplete list shows Load more', () => {
-  assert.match(hook, /find\(pin, !partial\)/);
+  assert.match(hook, /find\(\{ pin, laterPages: !partial \}\)/);
   assert.match(hook, /if \(partial\) scrollToResult\(LOAD_MORE_ID/);
 });

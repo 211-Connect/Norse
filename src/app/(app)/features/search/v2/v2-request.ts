@@ -6,7 +6,7 @@ import {
   addDefaultDistance,
   type AreaSettingsSource,
 } from '../utils/area-settings';
-import { keepOneArea } from '../utils/radius';
+import { normalizeDistanceParam } from '../utils/radius';
 import { isV2Body, v2FilterPairs } from './v2-contract';
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
 import { V2_FORWARD } from './search-params-table';
@@ -196,7 +196,7 @@ export function buildV2Url(
       outgoing.append(key, value);
     }
   }
-  keepOneArea(outgoing);
+  normalizeDistanceParam(outgoing);
   addDefaultDistance(outgoing, areaSettings);
   addAddressDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);

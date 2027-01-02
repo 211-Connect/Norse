@@ -55,7 +55,7 @@ export const openList = ({
   return offeredList(data) ?? askedList(params);
 };
 
-export const answerOfList = <
+export const completeAnswerForList = <
   T extends Pick<V2Response, 'relevance_cutoff' | 'notices'>,
 >(
   data: T | null | undefined,
@@ -95,7 +95,7 @@ const searchOfCall = (callString: string) => {
   return call.toString();
 };
 
-export const keptAnswerKey = (
+export const cachedAnswerKey = (
   client: QueryClient,
   tenantId: string | undefined,
   locale: string | undefined,

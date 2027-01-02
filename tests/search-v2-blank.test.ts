@@ -4,14 +4,16 @@ import { test } from 'node:test';
 import {
   shownSort,
   sortOptionValues,
-  textlessSort,
+  serverSortInsteadOfRelevance,
 } from '../src/app/(app)/features/search/utils/sort-options';
 import { v2SearchActive } from '../src/app/(app)/features/search/v2/use-v2-search';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
 import { v2PinsPageQuery } from '../src/app/(app)/features/search/v2/v2-pins';
 
 const textless = (url: string) =>
-  textlessSort(new URLSearchParams(v2CallString(new URLSearchParams(url))));
+  serverSortInsteadOfRelevance(
+    new URLSearchParams(v2CallString(new URLSearchParams(url))),
+  );
 
 test('a blank search is v2 on the results page only', () => {
   assert.equal(v2SearchActive(true, '', '/en/search'), true);
@@ -75,20 +77,26 @@ const answered = (sort: (number | string)[]) => [{ _id: 'a', sort }];
 test('a town-only search is shown A-Z, so the menu does not say Most Relevant', () => {
   const call = new URLSearchParams('query=Yakima');
   const hits = answered([1, 'Acme Food Bank', 'Pantry', 'sal-1']);
-  assert.equal(textlessSort(call, hits), 'organization');
+  assert.equal(serverSortInsteadOfRelevance(call, hits), 'organization');
   assert.equal(
-    shownSort('relevance', textlessSort(call, hits)),
+    shownSort('relevance', serverSortInsteadOfRelevance(call, hits)),
     'organization',
   );
 });
 
 test('a search with a need still shows Most Relevant', () => {
   const call = new URLSearchParams('query=food+Yakima');
-  assert.equal(textlessSort(call, [{}]), null);
-  assert.equal(textlessSort(call, answered([12.5, 'sal-1'])), null);
+  assert.equal(serverSortInsteadOfRelevance(call, [{}]), null);
+  assert.equal(
+    serverSortInsteadOfRelevance(call, answered([12.5, 'sal-1'])),
+    null,
+  );
 });
 
 test('a picked order is not read back as the default order', () => {
   const call = new URLSearchParams('query=food&sort=name');
-  assert.equal(textlessSort(call, answered(['Pantry', 'sal-1'])), null);
+  assert.equal(
+    serverSortInsteadOfRelevance(call, answered(['Pantry', 'sal-1'])),
+    null,
+  );
 });

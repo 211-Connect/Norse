@@ -60,7 +60,7 @@ export function usePinPageRequest() {
       return;
     }
 
-    void find(pin, !partial).then((found) => {
+    void find({ pin, laterPages: !partial }).then((found) => {
       if (!found) {
         if (partial) scrollToResult(LOAD_MORE_ID, () => undefined);
         return;

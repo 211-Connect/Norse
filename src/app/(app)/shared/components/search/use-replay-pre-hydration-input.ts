@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { type EarlySearch, takeEarlySearch } from '../../lib/early-search';
 
-export function useEarlySearch({
+export function useReplayPreHydrationInput({
   value,
   restore,
   submit,

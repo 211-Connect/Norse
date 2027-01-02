@@ -8,9 +8,9 @@ import { QueryClient } from '@tanstack/react-query';
 import { watchEmergency } from '../src/app/(app)/features/search/v2/emergency-watch';
 import { trackV2Search } from '../src/app/(app)/features/search/v2/track-v2-search';
 import {
-  forgetUrgencyMarks,
-  isForeignUrgency,
-  markUrgency,
+  clearUrgencyMemory,
+  isUrgencyFromSomeoneElsesLink,
+  rememberUrgencyAnsweredHere,
 } from '../src/app/(app)/features/search/v2/urgency-marks';
 import { fetchV2Server } from '../src/app/(app)/features/search/v2/v2-server';
 import { buildV2Url } from '../src/app/(app)/features/search/v2/v2-request';
@@ -45,7 +45,7 @@ const globals = globalThis as { window?: unknown };
 let storage: Map<string, string>;
 beforeEach(() => {
   storage = new Map();
-  forgetUrgencyMarks();
+  clearUrgencyMemory();
   globals.window = {
     sessionStorage: {
       getItem: (k: string) => storage.get(k) ?? null,
@@ -84,34 +84,37 @@ test('F1: a v1 or unknown tenant keeps the busy page without call links', () => 
 });
 
 test('F3: an urgency answer is foreign until this tab writes it', () => {
-  assert.equal(isForeignUrgency('i want to die', 'U-1'), true);
-  markUrgency('i want to die', 'U-1');
-  assert.equal(isForeignUrgency('i want to die', 'U-1'), false);
-  assert.equal(isForeignUrgency('i want to die', 'U-2'), true);
-  assert.equal(isForeignUrgency('another search', 'U-1'), true);
-  forgetUrgencyMarks();
-  assert.equal(isForeignUrgency('i want to die', 'U-1'), false);
+  assert.equal(isUrgencyFromSomeoneElsesLink('i want to die', 'U-1'), true);
+  rememberUrgencyAnsweredHere('i want to die', 'U-1');
+  assert.equal(isUrgencyFromSomeoneElsesLink('i want to die', 'U-1'), false);
+  assert.equal(isUrgencyFromSomeoneElsesLink('i want to die', 'U-2'), true);
+  assert.equal(isUrgencyFromSomeoneElsesLink('another search', 'U-1'), true);
+  clearUrgencyMemory();
+  assert.equal(isUrgencyFromSomeoneElsesLink('i want to die', 'U-1'), false);
   for (const value of [null, 'U-0', 'U-X']) {
-    assert.equal(isForeignUrgency('q', value), false);
+    assert.equal(isUrgencyFromSomeoneElsesLink('q', value), false);
   }
 });
 
 test('F3: the stored mark holds no query text, and blocked storage still works', () => {
-  markUrgency('i want to die', 'U-1');
+  rememberUrgencyAnsweredHere('i want to die', 'U-1');
   assert.ok(![...storage.values()].join().includes('die'));
   globals.window = {
     get sessionStorage(): never {
       throw new Error('blocked');
     },
   };
-  assert.equal(isForeignUrgency('q', 'U-2'), true);
-  markUrgency('q', 'U-2');
-  assert.equal(isForeignUrgency('q', 'U-2'), false);
+  assert.equal(isUrgencyFromSomeoneElsesLink('q', 'U-2'), true);
+  rememberUrgencyAnsweredHere('q', 'U-2');
+  assert.equal(isUrgencyFromSomeoneElsesLink('q', 'U-2'), false);
 });
 
 test('F3: the app marks its own answers and the crisis view ignores a foreign one', () => {
   const hook = read('features/search/v2/use-v2-search.ts');
-  assert.equal(hook.match(/rememberAnswer\(changes, next\)/g)?.length, 2);
+  assert.equal(
+    hook.match(/rememberUrgencyAnswer\(changes, next\)/g)?.length,
+    2,
+  );
   assert.match(hook, /own\.delete\('urgency'\)/);
   assert.match(hook, /own\.delete\('crisis'\)/);
 });

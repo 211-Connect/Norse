@@ -146,7 +146,7 @@ export function canSubmitSearch({
   return !alreadySubmitted && !isBusy;
 }
 
-export function runsEmptySearch({
+export function emptySubmitNavigates({
   typed,
   pageHasQuery,
 }: {

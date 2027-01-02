@@ -308,13 +308,19 @@ export function crisisViewOf(
   return stale ? 'none' : 'medium';
 }
 
-export const emptyShowsCrisisLines = (
-  view: CrisisView,
-  resultCount: number,
-  failed: boolean,
-  crisis: CrisisAnswer | null = null,
+export const emptyShowsCrisisLines = ({
+  view,
+  resultCount,
+  failed,
+  crisis = null,
   weak = false,
-): boolean => {
+}: {
+  view: CrisisView;
+  resultCount: number;
+  failed: boolean;
+  crisis?: CrisisAnswer | null;
+  weak?: boolean;
+}): boolean => {
   const leftWithNoMatch = weak && (crisis === 'no' || crisis === 'unanswered');
   return (view === 'medium' || leftWithNoMatch) && resultCount === 0 && !failed;
 };
@@ -338,7 +344,7 @@ export const crisisWasLeft = (
   crisis: CrisisAnswer | null,
 ) => Boolean(q) && (crisis === 'no' || crisis === 'unanswered');
 
-export const isUrgencyAnswered = (urgency?: string | null) =>
+export const isNonEmergencyUrgency = (urgency?: string | null) =>
   Boolean(urgency) && urgency !== 'U-0' && urgency !== 'U-X';
 
 const FOLLOW_UP_JOIN = '. ';
@@ -352,7 +358,7 @@ export const isV2Body = (body: unknown): body is V2Response => {
   );
 };
 
-export const v2ViewOf = (body: V2Response): V2Response =>
+export const toPageResponse = (body: V2Response): V2Response =>
   isFlatAnswer(body) ? legacyBodyOf(body) : body;
 
 export const questionKey = (q: {
@@ -360,7 +366,7 @@ export const questionKey = (q: {
   about?: string | null;
 }): string => (q.about ? `${q.kind}:${q.about}` : q.kind);
 
-const withQuestionKeys = (body: V2Response): V2Response => {
+const withStableQuestionIds = (body: V2Response): V2Response => {
   const questions = body.clarification.questions;
   if (!questions.some((q) => q.kind)) return body;
   return {
@@ -377,7 +383,9 @@ const withQuestionKeys = (body: V2Response): V2Response => {
 };
 
 export const v2BodyOf = (body: unknown): V2Response | null =>
-  isV2Body(body) ? withQuestionKeys(readNeedTabs(v2ViewOf(body))) : null;
+  isV2Body(body)
+    ? withStableQuestionIds(resolveNeedTabHits(toPageResponse(body)))
+    : null;
 
 export const emergencyQuestionOf = (response?: V2Response) =>
   response?.clarification.questions.find(
@@ -547,7 +555,7 @@ function hitsByIds(
 export const facetsOfTab = (data: V2Response, tab: string | null) =>
   data.need_tabs?.find((entry) => entry.key === tab)?.facets ?? data.facets;
 
-export function readNeedTabs(body: V2Response): V2Response {
+export function resolveNeedTabHits(body: V2Response): V2Response {
   if (!body.need_tabs) return body;
   const byId = new Map(body.search.hits.hits.map((hit) => [hit._id, hit]));
   const needTabs = body.need_tabs.map((tab) => ({
@@ -939,7 +947,7 @@ export const answeredNeedQuestionOf = (
     q.options.some((o) => o.parameter === 'needs' && picked.includes(o.value)),
   );
 
-export function otherChanges(
+export function typedFollowUpChanges(
   question: V2Question | undefined,
   currentQuery: string | null,
   text: string,
@@ -972,7 +980,7 @@ export function otherChanges(
 
 export const EMERGENCY_QUESTION_ID = 'emergency';
 
-export function followUpSafety(
+export function crisisAnswersAfterFollowUp(
   seen: {
     crisis: string | null;
     urgency: string | null;
@@ -1012,7 +1020,7 @@ export const refineQuestionOf = (
   skippedId?: string,
 ): V2Question | undefined =>
   skippedQuestionOf(response, skippedId) ??
-  unansweredHighNeedOf(response) ??
+  beforeResultsNeedQuestionOf(response) ??
   response?.clarification.questions.find(
     (q) =>
       !isEmergencyQuestion(q) && REFINE_PLACEMENTS.includes(placementOf(q)),
@@ -1026,7 +1034,7 @@ const skippedQuestionOf = (
     (q) => q.id === id && !isEmergencyQuestion(q),
   );
 
-const unansweredHighNeedOf = (response: V2Response | undefined) =>
+const beforeResultsNeedQuestionOf = (response: V2Response | undefined) =>
   response?.clarification.questions.find(
     (q) =>
       canonicalType(q.type) === 'need' && placementOf(q) === 'before_results',

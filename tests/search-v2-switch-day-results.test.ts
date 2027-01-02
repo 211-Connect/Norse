@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { textlessSort } from '../src/app/(app)/features/search/utils/sort-options';
+import { serverSortInsteadOfRelevance } from '../src/app/(app)/features/search/utils/sort-options';
 import {
   isV2Body,
   shownTotalOf,
@@ -232,7 +232,7 @@ test('switch-day answer: hits keep their sort value, so a town-only list is show
     .hits;
   assert.deepEqual(hits[0].sort, sort);
   assert.equal(
-    textlessSort(new URLSearchParams('query=Yakima'), hits),
+    serverSortInsteadOfRelevance(new URLSearchParams('query=Yakima'), hits),
     'organization',
   );
 });

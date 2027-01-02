@@ -121,7 +121,7 @@ Every option in the dropdown (`AutocompleteOption`, in
   `showOrganizationLocationBadge` is on).
 
 Selecting an option copies `query`/`queryType`/`value` into the shared
-`searchAtom` (via `setSearchTerm` in `search-bar.tsx`). **Clicking** an
+`searchAtom` (via `commitSearchSelection` in `search-bar.tsx`). **Clicking** an
 option only populates the search bar — the user must still click the
 "Search" button. **Pressing Enter** on a highlighted option commits the
 selection *and* auto-submits the form (see `Autocomplete`'s keyboard
@@ -130,7 +130,7 @@ handling) — this asymmetry is intentional, not a bug.
 **Typing before the page is ready** (v2 only): a script in `<head>`
 (`shared/lib/early-search.ts`) holds Enter and a press on the submit button of
 a box marked `data-early-search`. The box takes them over with
-`useEarlySearch` and sends its own form. A box that no person changed keeps
+`useReplayPreHydrationInput` and sends its own form. A box that no person changed keeps
 its search as it is.
 
 ## `QueryType` and `deriveQueryType()`

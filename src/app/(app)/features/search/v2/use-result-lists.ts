@@ -15,10 +15,10 @@ import {
   useSelectNeedTab,
 } from './need-tab-state';
 import {
-  answerOfList,
+  completeAnswerForList,
   grownListParams,
   listChanges,
-  keptAnswerKey,
+  cachedAnswerKey,
   listCallString,
   listEntries,
   offeredList,
@@ -58,13 +58,15 @@ export function useResultLists() {
   const kept = useQuery({
     ...options,
     queryKey:
-      keptAnswerKey(queryClient, tenantId, locale, callString) ??
+      cachedAnswerKey(queryClient, tenantId, locale, callString) ??
       options.queryKey,
   });
 
   if (!open) return null;
   const openText = countText(data);
-  const otherText = countText(answerOfList(kept.data as V2Response, other));
+  const otherText = countText(
+    completeAnswerForList(kept.data as V2Response, other),
+  );
   return {
     open,
     entries: listEntries(params),

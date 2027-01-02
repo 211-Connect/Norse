@@ -5,11 +5,11 @@ import {
   answerChanges,
   crisisAnswerOf,
   crisisViewOf,
-  followUpSafety,
+  crisisAnswersAfterFollowUp,
   guideQuestionOf,
   nothingFitsOf,
   nextV2Params,
-  otherChanges,
+  typedFollowUpChanges,
   refineQuestionOf,
   withKeptAnswers,
   type NeedMarks,
@@ -120,7 +120,7 @@ test('the kind of a question sets its answer rules, whatever its id says', () =>
     needs: ['N-HOU'],
   });
   assert.deepStrictEqual(
-    otherChanges(renamed, 'zzqx', 'rent', none).unanswered,
+    typedFollowUpChanges(renamed, 'zzqx', 'rent', none).unanswered,
     [],
   );
   assert.equal(guideQuestionOf(responseOf(start, renamed), 3)?.id, 'q1');
@@ -370,8 +370,8 @@ test('refineQuestionOf: no asked list; the soft emergency is not an answer card'
   assert.equal(refineQuestionOf(responseOf(foodKinds))?.id, 'area:N-FOD');
 });
 
-test('otherChanges: the text joins the query; marks stay; Other leaves its options unanswered', () => {
-  const changes = otherChanges(foodKinds, 'food', 'for kids', {
+test('typedFollowUpChanges: the text joins the query; marks stay; Other leaves its options unanswered', () => {
+  const changes = typedFollowUpChanges(foodKinds, 'food', 'for kids', {
     needs: [],
     notNeeded: ['N-MON'],
     unanswered: [],
@@ -384,25 +384,25 @@ test('otherChanges: the text joins the query; marks stay; Other leaves its optio
   assert.equal(changes.urgency, null);
 });
 
-test('followUpSafety: keeps a seen crisis answer unless the new text is a crisis', () => {
+test('crisisAnswersAfterFollowUp: keeps a seen crisis answer unless the new text is a crisis', () => {
   const seen = { crisis: 'no', urgency: 'U-1' };
-  assert.deepStrictEqual(followUpSafety(seen, false), {
+  assert.deepStrictEqual(crisisAnswersAfterFollowUp(seen, false), {
     crisis: 'no',
     urgency: 'U-1',
   });
-  assert.deepStrictEqual(followUpSafety(seen, true), {
+  assert.deepStrictEqual(crisisAnswersAfterFollowUp(seen, true), {
     crisis: null,
     urgency: null,
   });
   assert.deepStrictEqual(
-    followUpSafety({ crisis: null, urgency: null }, false),
+    crisisAnswersAfterFollowUp({ crisis: null, urgency: null }, false),
     {
       crisis: null,
       urgency: null,
     },
   );
   assert.deepStrictEqual(
-    followUpSafety(
+    crisisAnswersAfterFollowUp(
       { crisis: 'no', urgency: 'U-1', foreignUrgency: true },
       false,
     ),

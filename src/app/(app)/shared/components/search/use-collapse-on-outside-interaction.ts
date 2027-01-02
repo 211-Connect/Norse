@@ -57,10 +57,10 @@ export function useCollapseOnOutsideInteraction({
       const position =
         scroller instanceof Element ? scroller.scrollTop : window.scrollY;
       if (fromInsideGesture || isInside(event.target)) {
-        tracker.passed(scroller ?? document, position);
+        tracker.movedPastLimit(scroller ?? document, position);
         return;
       }
-      if (tracker.passed(scroller ?? document, position)) {
+      if (tracker.movedPastLimit(scroller ?? document, position)) {
         latest.current.onCollapse();
       }
     };

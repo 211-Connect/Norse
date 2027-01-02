@@ -37,7 +37,7 @@ export function requestUserCoords({
 }
 
 /**
- * On page load (`useUserLocationNavigator`): location allowed → renew the position; otherwise → clear
+ * On page load (`useUserCoordsSync`): location allowed → renew the position; otherwise → clear
  * the cookie. Location turned off on an open page is noticed on the next load. Returns a cancel function.
  */
 export function syncUserCoordsCookie(): () => void {

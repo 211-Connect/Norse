@@ -262,7 +262,7 @@ const noteState = {
   matchCount: 3,
   page: 1,
   contactNumber: '555',
-  loading: false,
+  failed: false,
 };
 
 test('resultsNoteOf: one note, weak before nearby, and no area note', () => {
@@ -290,10 +290,10 @@ test('resultsNoteOf: the weak note carries the number to call', () => {
   );
 });
 
-test('resultsNoteOf: page 2 and loading show no note without a typed town', () => {
+test('resultsNoteOf: page 2 and a failed load show no note without a typed town', () => {
   for (const state of [
     { ...noteState, page: 2 },
-    { ...noteState, loading: true },
+    { ...noteState, failed: true },
   ]) {
     assert.equal(resultsNoteOf(noteData(), state), undefined);
   }
@@ -306,7 +306,7 @@ test('resultsNoteOf: an applied typed town leaves the slot to the other notes', 
   assert.equal(resultsNoteOf(data, noteState)?.kind, 'weak');
   for (const state of [
     { ...noteState, page: 2 },
-    { ...noteState, loading: true },
+    { ...noteState, failed: true },
   ]) {
     assert.equal(resultsNoteOf(data, state), undefined);
   }
@@ -321,7 +321,7 @@ test('resultsNoteOf: a typed-town offer belongs to the location box, not the lis
       options: [{ region, matched_text: 'spokane' }],
     },
   });
-  assert.equal(resultsNoteOf(data, { ...noteState, loading: true }), undefined);
+  assert.equal(resultsNoteOf(data, { ...noteState, failed: true }), undefined);
   assert.equal(resultsNoteOf(data, noteState)?.kind, 'weak');
 });
 

@@ -41,7 +41,7 @@ import {
   resultCount,
   toCardQuestion,
   useAnswerPicks,
-  useFollowUpSafety,
+  useCrisisAnswersToKeep,
   valueOfLabel,
 } from '@/app/(app)/features/search/components/search-follow-up';
 import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
@@ -95,7 +95,7 @@ import {
 import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 import {
   nothingFitsOf,
-  otherChanges,
+  typedFollowUpChanges,
   type V2Changes,
   type V2Question,
   visibleOptions,
@@ -537,7 +537,7 @@ export function SearchGuideFromUrl({
     write,
     isPending: isWriting,
   } = useV2Navigate('replace');
-  const followUp = useFollowUpSafety();
+  const followUp = useCrisisAnswersToKeep();
   const writeAnswer: typeof answerWrite = (q, picked, extra, how) => {
     trackQuestionAnswered(q, picked);
     answerWrite(q, picked, extra, how);
@@ -712,7 +712,7 @@ export function SearchGuideFromUrl({
   useEffect(() => {
     if (!finished || placeUnwritten.current) return;
     if (onPage) toResults({}, 'replace');
-    else write({ refine: null }, 'replace');
+    else write({ refine: null }, { history: 'replace' });
   }, [finished]);
 
   if (!query || finished) return null;
@@ -740,7 +740,7 @@ export function SearchGuideFromUrl({
     if (question) setSkipped({ query, id: question.id });
     return toResults();
   };
-  const backToSearch = () => {
+  const discardAnswersAndEditSearch = () => {
     write({
       refine: null,
       needs: null,
@@ -757,7 +757,7 @@ export function SearchGuideFromUrl({
     clear();
     setFlagged((prev) => [...prev, text]);
     const picked = question ? picks.map((l) => valueOfLabel(question, l)) : [];
-    const changes = otherChanges(question, params.get('query'), text, {
+    const changes = typedFollowUpChanges(question, params.get('query'), text, {
       needs,
       notNeeded,
       unanswered,
@@ -790,7 +790,7 @@ export function SearchGuideFromUrl({
                 type="button"
                 className="-ml-1 h-auto min-h-11 gap-1 px-1 text-sm font-semibold no-underline"
                 data-testid="guide-back-to-search"
-                onClick={backToSearch}
+                onClick={discardAnswersAndEditSearch}
               >
                 <ArrowLeft className="size-4" aria-hidden="true" />
                 Back to search

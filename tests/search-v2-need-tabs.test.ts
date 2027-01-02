@@ -8,7 +8,7 @@ import {
   needTabsFromApi,
   needTabsOf,
   nextV2Params,
-  readNeedTabs,
+  resolveNeedTabHits,
   v2BodyOf,
   resolveNeedTab,
   tabScopeOf,
@@ -440,8 +440,8 @@ const producerLabels = new Map([
 ]);
 const producerPicked = ['N-FOD', 'N-HOU-02'];
 
-test('readNeedTabs: hits.hits with the cards of 3 tabs shows only the open tab cards (copy of the Norse-API spec "every card of every tab once")', () => {
-  const read = readNeedTabs(producerBody as never);
+test('resolveNeedTabHits: hits.hits with the cards of 3 tabs shows only the open tab cards (copy of the Norse-API spec "every card of every tab once")', () => {
+  const read = resolveNeedTabHits(producerBody as never);
   assert.deepEqual(
     read.search.hits.hits.map((h) => h._id),
     ['both', 'main'],
@@ -469,22 +469,22 @@ test('readNeedTabs: hits.hits with the cards of 3 tabs shows only the open tab c
   );
 });
 
-test('readNeedTabs: the first card of a service in a tab leads and the next ones fold under it', () => {
+test('resolveNeedTabHits: the first card of a service in a tab leads and the next ones fold under it', () => {
   const card = (_id: string, folded?: true) => ({
     _id,
     group_key: 'g',
     ...(folded && { folded }),
   });
-  const read = readNeedTabs({
+  const read = resolveNeedTabHits({
     search: { hits: { hits: [card('a'), card('b', true)] } },
     need_tabs: [tab('N-FOD', 1, ['b', 'a'], ['N-FOD'])],
   } as never);
   assert.deepEqual(read.need_tabs?.[0].hits, [card('b'), card('a', true)]);
 });
 
-test('readNeedTabs: a reply with no need_tabs is left as it is', () => {
+test('resolveNeedTabHits: a reply with no need_tabs is left as it is', () => {
   const body = { search: { hits: { hits: [] } } } as never;
-  assert.equal(readNeedTabs(body), body);
+  assert.equal(resolveNeedTabHits(body), body);
 });
 
 test('needTabsFromApi with a tab the API could not read keeps the read tabs (output of its "drops a failed tab" spec)', () => {
@@ -529,10 +529,10 @@ test('need_tabs_failed: the reader keeps the flag and the notice shows only then
   const { readFileSync } = await import('node:fs');
   const { NeedTabsFailedNotice } =
     await import('../src/app/(app)/features/search/components/need-tabs-failed-notice');
-  const body = readNeedTabs({
+  const body = resolveNeedTabHits({
     search: { hits: { hits: [] } },
     need_tabs_failed: true,
-  } as unknown as Parameters<typeof readNeedTabs>[0]);
+  } as unknown as Parameters<typeof resolveNeedTabHits>[0]);
   assert.equal(body.need_tabs_failed, true);
   const html = (failed: boolean) =>
     renderToStaticMarkup(createElement(NeedTabsFailedNotice, { failed }));

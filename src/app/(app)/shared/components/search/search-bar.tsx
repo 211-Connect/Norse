@@ -253,7 +253,7 @@ export function SearchBar({
   });
   const isLoadingSuggestions = !hideOptions && isLoading;
 
-  const setSearchTerm = useCallback(
+  const commitSearchSelection = useCallback(
     (value: string, option?: AutocompleteOption) => {
       const query = option?.query ?? '';
       const queryType = option?.queryType ?? 'text';
@@ -315,7 +315,7 @@ export function SearchBar({
       Icon={SearchIcon}
       options={hideOptions ? [] : options}
       onInputChange={handleInputChange}
-      onCommit={setSearchTerm}
+      onCommit={commitSearchSelection}
       clearButtonLabel={t('call_to_action.remove')}
       value={searchTerm}
       loading={isLoadingSuggestions}

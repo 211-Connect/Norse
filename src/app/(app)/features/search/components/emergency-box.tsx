@@ -108,7 +108,7 @@ export function EmergencyBox({
   useEffect(() => {
     if (tracked.current) return;
     tracked.current = true;
-    trackEmergencyShown('prompt', soft);
+    trackEmergencyShown({ mode: 'prompt', soft });
   }, []);
   return (
     <section
@@ -197,7 +197,7 @@ export function CrisisCard({
   useEffect(() => {
     if (shownIds.current.has(questionId)) return;
     shownIds.current.add(questionId);
-    trackEmergencyShown('card', false);
+    trackEmergencyShown({ mode: 'card', soft: false });
   }, [questionId]);
   const { emergency, crisis } = ROLE_HOTLINES;
   return (

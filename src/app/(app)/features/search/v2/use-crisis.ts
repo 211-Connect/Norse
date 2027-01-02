@@ -25,6 +25,6 @@ export function useCrisis() {
   const { view, emergencyQ, urgency, crisis } = useCrisisView();
   const { write } = useV2Navigate();
   const left = crisisWasLeft(emergencyQ, crisis);
-  const leave = () => write(crisisDeclineChanges(urgency), undefined, true);
+  const leave = () => write(crisisDeclineChanges(urgency), { answered: true });
   return { view, left, emergencyQ, leave };
 }

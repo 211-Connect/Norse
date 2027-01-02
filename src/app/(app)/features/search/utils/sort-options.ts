@@ -15,7 +15,7 @@ const sortedByName = (hits: readonly SortedHit[]): boolean =>
     hit.sort?.slice(0, -1).some((value) => typeof value === 'string'),
   );
 
-export const textlessSort = (
+export const serverSortInsteadOfRelevance = (
   call: Pick<URLSearchParams, 'get' | 'has'>,
   hits: readonly SortedHit[] = [],
 ): SortOption | null => {

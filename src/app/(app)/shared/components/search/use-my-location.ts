@@ -23,7 +23,7 @@ export function useMyLocation() {
   const adapter = useGeocodingAdapter();
   const setSearch = useSetAtom(searchAtom);
 
-  const convertGeoLocation = useCallback(
+  const saveDeviceLocation = useCallback(
     async (position: GeolocationPosition) => {
       const lat = position.coords.latitude;
       const lng = position.coords.longitude;
@@ -70,13 +70,13 @@ export function useMyLocation() {
         description: t('search.geocoding_unsupported'),
       });
     } else {
-      navigator.geolocation.getCurrentPosition(convertGeoLocation, error, {
+      navigator.geolocation.getCurrentPosition(saveDeviceLocation, error, {
         enableHighAccuracy: true,
         timeout: 5000,
         maximumAge: 0,
       });
     }
-  }, [convertGeoLocation, t]);
+  }, [saveDeviceLocation, t]);
 
   return { getUserLocation, available: Boolean(adapter) };
 }

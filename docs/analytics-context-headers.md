@@ -111,7 +111,7 @@ point.
   search dialog gets a position (the visitor's consent) and cleared when the
   browser denies it; a timeout keeps the last one
   (`src/lib/analytics-context/user-coords-client.ts`).
-- **Page load.** The search dialog (`useUserLocationNavigator`) checks the
+- **Page load.** The search dialog (`useUserCoordsSync`) checks the
   geolocation permission: allowed renews the position without a prompt,
   anything else clears the cookie. Location turned off on an open page is
   noticed on the next load; browsers without the Permissions API are not

@@ -252,14 +252,14 @@ test('guide: no back arrow, no pick-all hint, no option counts (B7)', () => {
   assert.doesNotMatch(guide, /OptionCount/);
 });
 
-test('isUrgencyAnswered: only U-1 to U-4 count as answered', async () => {
-  const { isUrgencyAnswered } =
+test('isNonEmergencyUrgency: only U-1 to U-4 count as answered', async () => {
+  const { isNonEmergencyUrgency } =
     await import('../src/app/(app)/features/search/v2/v2-contract');
-  assert.equal(isUrgencyAnswered('U-1'), true);
-  assert.equal(isUrgencyAnswered('U-2'), true);
-  assert.equal(isUrgencyAnswered('U-0'), false);
-  assert.equal(isUrgencyAnswered('U-X'), false);
-  assert.equal(isUrgencyAnswered(null), false);
+  assert.equal(isNonEmergencyUrgency('U-1'), true);
+  assert.equal(isNonEmergencyUrgency('U-2'), true);
+  assert.equal(isNonEmergencyUrgency('U-0'), false);
+  assert.equal(isNonEmergencyUrgency('U-X'), false);
+  assert.equal(isNonEmergencyUrgency(null), false);
 });
 
 test('bottom bar: Continue replaces Show results now while options are picked; no Continue below the list', () => {

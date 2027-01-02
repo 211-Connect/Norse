@@ -29,7 +29,7 @@ const noteState = {
   matchCount: 2,
   page: 1,
   contactNumber: undefined,
-  loading: false,
+  failed: false,
 };
 
 test('API fixture typed-place: the intent is read as sent', () => {

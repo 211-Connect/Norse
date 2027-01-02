@@ -21,8 +21,8 @@ import {
   OPTION_LIMIT,
   visibleOptions,
   pinsToTop,
-  otherChanges,
-  followUpSafety,
+  typedFollowUpChanges,
+  crisisAnswersAfterFollowUp,
   newTextAsksDanger,
   optionDescription,
   nextV2Params,
@@ -444,23 +444,23 @@ test('weak match: a Tier 1 pick writes needs and does not pass the other options
 
 test('weak match: Other text joins the query and writes no needs and no `other`', () => {
   const state = { needs: [], notNeeded: [], unanswered: [] };
-  const first = otherChanges(noMatch, 'zzqx', 'rent help', state);
+  const first = typedFollowUpChanges(noMatch, 'zzqx', 'rent help', state);
   assert.equal(first.query, 'zzqx. rent help');
   assert.equal('other' in first, false);
   assert.deepStrictEqual(first.needs, []);
   assert.equal(
-    otherChanges(noMatch, null, 'a ride to dialysis', state).query,
+    typedFollowUpChanges(noMatch, null, 'a ride to dialysis', state).query,
     'a ride to dialysis',
   );
   assert.equal(
-    otherChanges(noMatch, 'first', 'second', state).query,
+    typedFollowUpChanges(noMatch, 'first', 'second', state).query,
     'first. second',
   );
 });
 
 test('Other text keeps the needs; the crisis answer and urgency go (safety)', () => {
   const state = { needs: ['N-FOD'], notNeeded: ['N-HOU'], unanswered: [] };
-  const changes = otherChanges(noMatch, 'zzqx', 'rent help', state);
+  const changes = typedFollowUpChanges(noMatch, 'zzqx', 'rent help', state);
   const next = nextV2Params(
     new URLSearchParams(
       'query=zzqx&needs=N-FOD&passed_needs=N-HOU&urgency=U-2&crisis=no',
@@ -479,7 +479,7 @@ test('Other text keeps the needs; the crisis answer and urgency go (safety)', ()
 
 test('follow-up text on a shared link (foreign urgency) clears the popup answer so the popup asks again', () => {
   assert.deepStrictEqual(
-    followUpSafety(
+    crisisAnswersAfterFollowUp(
       { crisis: 'no', urgency: null, foreignUrgency: true },
       false,
     ),
@@ -489,20 +489,20 @@ test('follow-up text on a shared link (foreign urgency) clears the popup answer 
 
 test('follow-up text after a seen popup keeps the popup answer unless the new text is a crisis', () => {
   const seen = { crisis: 'no', urgency: 'U-X' };
-  assert.deepStrictEqual(followUpSafety(seen, false), {
+  assert.deepStrictEqual(crisisAnswersAfterFollowUp(seen, false), {
     crisis: 'no',
     urgency: 'U-X',
   });
-  assert.deepStrictEqual(followUpSafety(seen, true), {
+  assert.deepStrictEqual(crisisAnswersAfterFollowUp(seen, true), {
     crisis: null,
     urgency: null,
   });
   assert.deepStrictEqual(
-    followUpSafety({ crisis: null, urgency: 'U-2' }, false),
+    crisisAnswersAfterFollowUp({ crisis: null, urgency: 'U-2' }, false),
     { crisis: null, urgency: 'U-2' },
   );
   assert.deepStrictEqual(
-    followUpSafety({ crisis: null, urgency: null }, false),
+    crisisAnswersAfterFollowUp({ crisis: null, urgency: null }, false),
     {
       crisis: null,
       urgency: null,
@@ -548,15 +548,15 @@ test('newTextAsksDanger: any danger question on the new text alone counts, stron
 
 test('follow-up text with a danger sign asks again after a No, and keeps a Yes', () => {
   assert.deepStrictEqual(
-    followUpSafety({ crisis: 'no', urgency: 'U-1' }, true),
+    crisisAnswersAfterFollowUp({ crisis: 'no', urgency: 'U-1' }, true),
     { crisis: null, urgency: null },
   );
   assert.deepStrictEqual(
-    followUpSafety({ crisis: 'yes', urgency: null }, true),
+    crisisAnswersAfterFollowUp({ crisis: 'yes', urgency: null }, true),
     { crisis: 'yes', urgency: null },
   );
   assert.deepStrictEqual(
-    followUpSafety(
+    crisisAnswersAfterFollowUp(
       { crisis: 'yes', urgency: null, foreignUrgency: true },
       true,
     ),
@@ -566,7 +566,7 @@ test('follow-up text with a danger sign asks again after a No, and keeps a Yes',
 
 test('a kept popup answer survives the query change in the URL', () => {
   const changes = {
-    ...otherChanges(
+    ...typedFollowUpChanges(
       undefined,
       'I dont want to be here anymore',
       'I also dont have a car',
@@ -576,7 +576,7 @@ test('a kept popup answer survives the query change in the URL', () => {
         unanswered: [],
       },
     ),
-    ...followUpSafety({ crisis: 'yes', urgency: null }, false),
+    ...crisisAnswersAfterFollowUp({ crisis: 'yes', urgency: null }, false),
   };
   const next = nextV2Params(
     new URLSearchParams('query=I+dont+want+to+be+here+anymore&crisis=yes'),
@@ -617,7 +617,7 @@ test('Other text "he is hitting me" after a skipped emergency: the popup asks ag
   const state = { needs: [], notNeeded: [], unanswered: [] };
   for (const q of [emergencyQ, noMatch, urgencyQ, undefined]) {
     const url = new URLSearchParams('query=rent&crisis=no&urgency=U-1');
-    const changes = otherChanges(q, 'rent', 'he is hitting me', state);
+    const changes = typedFollowUpChanges(q, 'rent', 'he is hitting me', state);
     const next = nextV2Params(url, changes);
     assert.equal(next.get('query'), 'rent. he is hitting me');
     assert.equal(next.has('crisis'), false, `crisis dropped for ${q?.id}`);
@@ -634,7 +634,7 @@ test('Other text in the guide order: the extra comes last and wins', () => {
   for (const q of [emergencyQ, urgencyQ, noMatch]) {
     const merged = {
       ...answerChanges(q, ['U-1'], state),
-      ...otherChanges(q, 'rent', 'he is hitting me', state),
+      ...typedFollowUpChanges(q, 'rent', 'he is hitting me', state),
     };
     const next = nextV2Params(
       new URLSearchParams('query=rent&crisis=no&urgency=U-1'),
@@ -648,7 +648,7 @@ test('Other text in the guide order: the extra comes last and wins', () => {
 
 test('Other text on another question marks its open options unanswered', () => {
   const rent: V2Question = { ...noMatch, id: 'area_hou', kind: 'area' };
-  const changes = otherChanges(rent, 'rent', 'x', {
+  const changes = typedFollowUpChanges(rent, 'rent', 'x', {
     needs: [],
     notNeeded: [],
     unanswered: [],
@@ -1043,21 +1043,90 @@ test('withKeptAnswers: new query text, or no current query, keeps nothing', () =
 });
 
 test('F2: an empty list under the crisis prompt shows the crisis lines, not "No results found"', () => {
-  assert.equal(emptyShowsCrisisLines('medium', 0, false), true);
-  assert.equal(emptyShowsCrisisLines('medium', 3, false), false);
-  assert.equal(emptyShowsCrisisLines('none', 0, false), false);
-  assert.equal(emptyShowsCrisisLines('high', 0, false), false);
-  assert.equal(emptyShowsCrisisLines('medium', 0, true), false);
+  assert.equal(
+    emptyShowsCrisisLines({ view: 'medium', resultCount: 0, failed: false }),
+    true,
+  );
+  assert.equal(
+    emptyShowsCrisisLines({ view: 'medium', resultCount: 3, failed: false }),
+    false,
+  );
+  assert.equal(
+    emptyShowsCrisisLines({ view: 'none', resultCount: 0, failed: false }),
+    false,
+  );
+  assert.equal(
+    emptyShowsCrisisLines({ view: 'high', resultCount: 0, failed: false }),
+    false,
+  );
+  assert.equal(
+    emptyShowsCrisisLines({ view: 'medium', resultCount: 0, failed: true }),
+    false,
+  );
 });
 
 test('after No, a text that finds nothing still shows the crisis lines, not "No results found"', () => {
   for (const crisis of ['no', 'unanswered'] as const)
-    assert.equal(emptyShowsCrisisLines('none', 0, false, crisis, true), true);
-  assert.equal(emptyShowsCrisisLines('none', 3, false, 'no', true), false);
-  assert.equal(emptyShowsCrisisLines('none', 0, true, 'no', true), false);
-  assert.equal(emptyShowsCrisisLines('none', 0, false, 'no', false), false);
-  assert.equal(emptyShowsCrisisLines('none', 0, false, null, true), false);
-  assert.equal(emptyShowsCrisisLines('high', 0, false, 'yes', true), false);
+    assert.equal(
+      emptyShowsCrisisLines({
+        view: 'none',
+        resultCount: 0,
+        failed: false,
+        crisis,
+        weak: true,
+      }),
+      true,
+    );
+  assert.equal(
+    emptyShowsCrisisLines({
+      view: 'none',
+      resultCount: 3,
+      failed: false,
+      crisis: 'no',
+      weak: true,
+    }),
+    false,
+  );
+  assert.equal(
+    emptyShowsCrisisLines({
+      view: 'none',
+      resultCount: 0,
+      failed: true,
+      crisis: 'no',
+      weak: true,
+    }),
+    false,
+  );
+  assert.equal(
+    emptyShowsCrisisLines({
+      view: 'none',
+      resultCount: 0,
+      failed: false,
+      crisis: 'no',
+      weak: false,
+    }),
+    false,
+  );
+  assert.equal(
+    emptyShowsCrisisLines({
+      view: 'none',
+      resultCount: 0,
+      failed: false,
+      crisis: null,
+      weak: true,
+    }),
+    false,
+  );
+  assert.equal(
+    emptyShowsCrisisLines({
+      view: 'high',
+      resultCount: 0,
+      failed: false,
+      crisis: 'yes',
+      weak: true,
+    }),
+    false,
+  );
 });
 
 const crisisReplies = JSON.parse(
