@@ -97,6 +97,8 @@ export function ResultsPlaceStep({
         anchorList="input"
         commitAfterLoad
         rankEverywhere
+        clearTo="empty"
+        myLocationInList
         excludeEverywhere={requireLocation}
         className="w-full"
       />

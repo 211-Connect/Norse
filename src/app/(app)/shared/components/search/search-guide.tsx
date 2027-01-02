@@ -719,6 +719,8 @@ export function SearchGuideFromUrl({
                     anchorList="input"
                     commitAfterLoad
                     rankEverywhere
+                    clearTo="empty"
+                    myLocationInList
                     large={onPage}
                     excludeEverywhere={requireLocation}
                     className="w-full"
