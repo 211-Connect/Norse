@@ -132,6 +132,8 @@ export function LandingLocation({
             anchorList="input"
             commitAfterLoad
             rankEverywhere
+            clearTo="empty"
+            myLocationInList
             excludeEverywhere={requireLocation}
           />
         </div>
