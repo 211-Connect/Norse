@@ -117,7 +117,7 @@ test('F15a: results need a location only when the tenant requires one', () => {
 test('F15a: the guide and the inline box both apply the location rule', () => {
   for (const file of ['search-guide.tsx', 'search-inline-box.tsx']) {
     const source = readFileSync(path.join(SHARED_SEARCH, file), 'utf8');
-    assert.match(source, /blocksResultsWithoutLocation\(/, file);
+    assert.match(source, /resultsBlockedWithoutPlace\(/, file);
   }
 });
 

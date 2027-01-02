@@ -26,10 +26,9 @@ import {
   locationCardHostAtom,
 } from '@/app/(app)/features/search/v2/desktop-slots';
 import {
-  blocksResultsWithoutLocation,
   canSubmitSearch,
-  hasSavedLocation,
   runsEmptySearch,
+  resultsBlockedWithoutPlace,
 } from '@/app/(app)/features/search/v2/guide-rules';
 import { v2QueryText } from '@/app/(app)/features/search/utils/v2-query-text';
 import {
@@ -362,7 +361,7 @@ export function SearchInlineBox({
   };
 
   const askForRequiredLocation = () => {
-    const hasLocation = hasSavedLocation({
+    const placeNeeded = resultsBlockedWithoutPlace({
       requireLocation,
       urlLocation: params?.get('location') ?? null,
       urlCoords: params?.get('coords') ?? null,
@@ -370,9 +369,7 @@ export function SearchInlineBox({
       searchCoordinates,
       searchRegion,
     });
-    if (!blocksResultsWithoutLocation({ requireLocation, hasLocation })) {
-      return false;
-    }
+    if (!placeNeeded) return false;
     setLocationError(true);
     openLocation();
     return true;
