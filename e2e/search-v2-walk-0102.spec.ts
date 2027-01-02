@@ -36,6 +36,10 @@ async function open(
 ) {
   await page.setViewportSize({ width, height: HEIGHTS[width] });
   await openTextSearch(page, query, params);
+  if (params?.view === 'map' && width < 1024) {
+    await expect(page.getByTestId('map-search-bar')).toBeVisible(WAIT);
+    return;
+  }
   await waitForSearchResultsSettled(page);
 }
 
@@ -57,9 +61,11 @@ for (const width of WIDTHS) {
       await expect(line).toHaveCount(1, WAIT);
       await expect(line).toContainText('Did you mean');
       await expect(
-        page.locator('[data-slot="place-controls"], [data-map-control]').filter({
-          has: page.getByTestId('typed-town-line'),
-        }),
+        page
+          .locator('[data-slot="place-controls"], [data-map-control]')
+          .filter({
+            has: page.getByTestId('typed-town-line'),
+          }),
       ).not.toHaveCount(0);
     });
 
@@ -160,7 +166,12 @@ for (const width of WIDTHS) {
   test(`at ${width} the location box leaves plus and minus free`, async ({
     page,
   }) => {
-    await open(page, width, 'food seattle', width < 1024 ? { view: 'map' } : {});
+    await open(
+      page,
+      width,
+      'food seattle',
+      width < 1024 ? { view: 'map' } : {},
+    );
     await expect(visible(page, 'typed-town-line')).toBeVisible(WAIT);
     const card = await page.locator('[data-map-control]').first().boundingBox();
     const zoom = await edges(page, 'map-zoom-controls');

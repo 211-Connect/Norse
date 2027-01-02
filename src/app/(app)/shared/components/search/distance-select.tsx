@@ -40,6 +40,7 @@ import {
 } from '../ui/select';
 
 const SMALL_TABLET_TEXT = 'md:max-lg:text-xs';
+const LEAD_TEXT = cn(SMALL_TABLET_TEXT, '@max-[27.5rem]:sr-only');
 
 export interface DistanceSelectProps {
   className?: string;
@@ -139,11 +140,11 @@ export function DistanceSelect({
       {compact && hasLocation && lead && (
         <>
           {!isPlaceComma(lead) && (
-            <span className={SMALL_TABLET_TEXT}>
+            <span className={LEAD_TEXT}>
               {t(lead.key, { defaultValue: lead.fallback })}
             </span>
           )}
-          <span className={SMALL_TABLET_TEXT}>
+          <span className={LEAD_TEXT}>
             {t('search.located', 'located')}
           </span>
         </>

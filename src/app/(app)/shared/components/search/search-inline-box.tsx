@@ -570,7 +570,7 @@ export function SearchInlineBox({
             <span className="flex max-w-full min-w-0 items-baseline" data-place>
               {placeButton(locationButtonRef, false)}
               {placeComma && (
-                <span className="@max-[27.5rem]:hidden">
+                <span className="@max-[27.5rem]:sr-only">
                   {t(placeComma.key, { defaultValue: placeComma.fallback })}
                 </span>
               )}
