@@ -363,7 +363,8 @@
         "distance": "Distancia (millas)",
         "location": "Ubicación",
         "town": "Coincidencia de ciudad",
-        "topic": "Tema"
+        "topic": "Tema",
+        "needs": "Necesidades"
       }
     },
     "save_list": {

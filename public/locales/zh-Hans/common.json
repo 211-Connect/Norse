@@ -323,7 +323,8 @@
         "distance": "距离（英里）",
         "location": "位置",
         "town": "城镇匹配",
-        "topic": "主题"
+        "topic": "主题",
+        "needs": "需求"
       }
     },
     "save_list": {

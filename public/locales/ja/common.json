@@ -323,7 +323,8 @@
         "distance": "距離（マイル）",
         "location": "場所",
         "town": "町名の照合",
-        "topic": "トピック"
+        "topic": "トピック",
+        "needs": "ニーズ"
       }
     },
     "save_list": {

@@ -150,6 +150,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-need-title',
+      testMatch: ['**/search-v2-need-title.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-shared-pin-counts',
       testMatch: ['**/search-v2-shared-pin-counts.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
@@ -218,8 +223,18 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
+      name: 'v2-emergency-reach',
+      testMatch: ['**/search-v2-emergency-reach.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
       name: 'v2-crisis-layout',
       testMatch: ['**/search-v2-crisis-layout.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-crisis-lines',
+      testMatch: ['**/search-v2-crisis-lines.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {
@@ -340,6 +355,11 @@ export default defineConfig({
     {
       name: 'v2-blank-search',
       testMatch: ['**/search-v2-blank-search.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL },
+    },
+    {
+      name: 'v2-pin-card-data',
+      testMatch: ['**/search-v2-pin-card-data.spec.ts'],
       use: { ...devices['Desktop Chrome'], baseURL },
     },
     {

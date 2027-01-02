@@ -1,49 +1,49 @@
 'use client';
 
-import { useAtomValue, useSetAtom } from 'jotai';
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
+import {
+  Fragment,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { LabeledLine } from '@/app/(app)/features/resource/components/resource-components/labeled-line';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+import { pickedCardIdAtom } from '@/app/(app)/shared/store/map-link';
+import type { ResultType } from '@/app/(app)/shared/store/results';
 
 import { useSearchResults } from '../context/search-results-context';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import {
   groupByMatchedNeeds,
-  defaultNeedTabOf,
-  inNeedTab,
   isWeakMatch,
-  needTabsFromApi,
-  needTabsOf,
-  resolveNeedTab,
-  tabScopeOf,
-  useNeedLabels,
   useV2Navigate,
   useV2Search,
   useV2Url,
 } from '../v2/use-v2-search';
 import { useDistanceOf } from '../hooks/useDistanceOf';
 import { useSearchPoint } from '../hooks/useSearchPoint';
+import {
+  cardMarksAtom,
+  useCrisisHighlight,
+  type CardMark,
+} from '../v2/card-marks';
 import { resultRank } from '../utils/result-rank';
 import { CardLayoutRenderer } from './card-layout-renderer';
 import { CrisisCard, HotlineNumbers } from './emergency-box';
 import { emergencyLineHotlines } from '@/utils/emergency-hotlines';
 import { SearchRefineQuestion } from './search-follow-up';
 import { FoldLocations } from './fold-locations';
-import { tabNamesOf } from '../v2/need-tier1-names';
+import { needTabSwitchingAtom } from '../v2/need-tab-state';
 import {
-  needTabPickAtom,
-  needTabsAtom,
-  needTabsLoadingAtom,
-  nextNeedTabs,
-  pickedNeedTab,
-  NO_NEED_TABS,
-  tabTotalAtom,
-  needTabSwitchingAtom,
-  searchWithoutTab,
-  visibleCardIdsAtom,
-} from '../v2/need-tab-state';
+  TabbedResultsContext,
+  useTabbedResults,
+  useTabbedResultsOf,
+} from '../v2/use-tabbed-results';
 import { ClearFiltersPrompt } from './clear-filters-prompt';
 import { NoResultsCard } from './no-results-card';
 import { OrganizationLineView } from './organization-line';
@@ -55,9 +55,7 @@ import { ResultsSkeleton } from './results-skeleton';
 import { V2ErrorCard } from './v2-error-card';
 import { useV2Failure } from './v2-failure-context';
 import {
-  crisisMoreResults,
   helpsWithItems,
-  v2Results,
   v2ResultsPending,
   nonCrisisCount,
   resultsNoteOf,
@@ -66,26 +64,47 @@ import { isV2QueryTooLong } from '../v2/query-length';
 import { resultsNavigationsAtom, useWaitSkeleton } from '../v2/results-loading';
 import { organizationLine } from '../v2/v2-organization-line';
 import { useCrisis } from '../v2/use-crisis';
-import { useLoadedPages } from '../v2/use-loaded-pages';
 import {
-  crisisPinsOf,
   EMERGENCY_QUESTION_ID,
   emptyShowsCrisisLines,
   hotlinesOf,
   needsNoMatchText,
-  orderCrisisResults,
   ALL_NEEDS_TAB,
-  ALL_RESULTS_TAB,
-  apiTabHitsOf,
 } from '../v2/v2-contract';
 import { isPartialAnswer } from '../v2/v2-answer-blocks';
+
+const holdsCard = ({ _id, followers }: ResultType, id: string | null) =>
+  _id === id || Boolean(followers?.some((follower) => follower._id === id));
 
 type RenderResultsV2Props = {
   cardLayout: SearchCardLayoutConfig;
 };
 
-export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
-  const { t, i18n } = useTranslation('common');
+export function RenderResultsV2(props: RenderResultsV2Props) {
+  return useContext(TabbedResultsContext) ? (
+    <ResultsList {...props} />
+  ) : (
+    <OwnTabbedResults>
+      <ResultsList {...props} />
+    </OwnTabbedResults>
+  );
+}
+
+function OwnTabbedResults({ children }: { children: ReactNode }) {
+  const tabbed = useTabbedResultsOf({
+    base: useSearchResults(),
+    v2: null,
+    failed: false,
+  });
+  return (
+    <TabbedResultsContext.Provider value={tabbed}>
+      {children}
+    </TabbedResultsContext.Provider>
+  );
+}
+
+function ResultsList({ cardLayout }: RenderResultsV2Props) {
+  const { t } = useTranslation('common');
   const { t: tSearch } = useTranslation('page-search');
   const distanceOf = useDistanceOf();
   const {
@@ -96,78 +115,26 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
   } = useSearchResults();
   const { data, placeBlocked, active, isPlaceholderData } = useV2Search();
   const { view, emergencyQ, leave } = useCrisis();
-  const crisisIds = useMemo(
-    () =>
-      view === 'high'
-        ? crisisPinsOf(currentPage === 1 ? (data?.search.hits.hits ?? []) : [])
-        : [],
-    [view, currentPage, data],
-  );
-  const highlighted = view === 'high' && crisisIds.length > 0;
-  const [moreOpen, setMoreOpen] = useState(false);
-  const crisisMore = useMemo(
-    () =>
-      highlighted && currentPage === 1
-        ? crisisMoreResults(data, i18n.language, crisisIds)
-        : [],
-    [highlighted, currentPage, data, i18n.language, crisisIds],
-  );
-  const { extraHits, extraResults } = useLoadedPages();
+  const {
+    results,
+    matchedById,
+    needLabels,
+    crisisLines,
+    highlighted,
+    activeTab,
+    showsTabs,
+    visibleIds,
+    tabScope,
+    scopedTotal,
+  } = useTabbedResults();
+  const [pickedId, setPickedId] = useAtom(pickedCardIdAtom);
+  const [moreAsked, setMoreAsked] = useState(false);
+  const extraLines = results.slice(crisisLines.pinned, crisisLines.all);
+  const moreOpen =
+    moreAsked || extraLines.some((line) => holdsCard(line, pickedId));
   const appConfig = useAppConfig();
   const v2 = appConfig?.featureFlags?.enableV2Api === true;
-  const needLabels = useNeedLabels(data);
   const { needs, params, crisis } = useV2Url();
-  const tabNames = useMemo(
-    () => tabNamesOf(needLabels, data?.need_names, i18n.language),
-    [needLabels, data, i18n.language],
-  );
-  const tabText = {
-    all: tSearch('need_tabs_all', { defaultValue: 'All results' }),
-    every: tSearch('need_tabs_every', { defaultValue: 'All needs' }),
-  };
-  const apiTabs = useMemo(
-    () =>
-      v2 && !highlighted
-        ? needTabsFromApi(data?.need_tabs, needs, tabNames, tabText)
-        : [],
-    [v2, highlighted, data, needs, tabNames, tSearch],
-  );
-  const tabsFailed = v2 && !highlighted && data?.need_tabs_failed === true;
-  const pick = useAtomValue(needTabPickAtom);
-  const atomSearch = searchWithoutTab(params.toString());
-  const pickedTab = pickedNeedTab(pick, atomSearch, params.get('need_tab'));
-  const defaultTab = useMemo(() => {
-    const firstPage = data?.search.hits.hits ?? [];
-    return defaultNeedTabOf(
-      firstPage.filter((hit) => !crisisIds.includes(hit._id)),
-      needs,
-      data?.need_tabs,
-    );
-  }, [data, crisisIds, needs]);
-  const apiActiveTab = resolveNeedTab(apiTabs, pickedTab, defaultTab);
-  const apiTabHits = useMemo(
-    () =>
-      apiTabs.length > 0 ? apiTabHitsOf(data?.need_tabs, apiActiveTab) : null,
-    [apiTabs, data, apiActiveTab],
-  );
-  const apiTabResults = useMemo(
-    () =>
-      data && apiTabHits
-        ? (v2Results(
-            { ...data, search: { hits: { hits: apiTabHits } } },
-            [],
-            i18n.language,
-          )?.results ?? null)
-        : null,
-    [data, apiTabHits, i18n.language],
-  );
-  const results = useMemo(
-    () =>
-      apiTabResults
-        ? [...apiTabResults, ...extraResults]
-        : orderCrisisResults(fetched, crisisIds, highlighted ? 'high' : 'none'),
-    [apiTabResults, extraResults, fetched, crisisIds, highlighted],
-  );
   const { failed, retry, retrying } = useV2Failure();
   const navigating = useAtomValue(resultsNavigationsAtom) > 0;
   const contactNumber = appConfig?.contact?.number;
@@ -193,17 +160,6 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     !failed && !pending && (isPlaceholderData || navigating),
   );
 
-  const matchedById = useMemo(
-    () =>
-      new Map(
-        [
-          ...(data?.search?.hits.hits ?? []),
-          ...extraHits,
-          ...(apiTabHits ?? []),
-        ].map((hit) => [hit._id, hit.matched_needs]),
-      ),
-    [data, extraHits, apiTabHits],
-  );
   const groups = groupByMatchedNeeds(
     results.map((result) => ({ matched_needs: matchedById.get(result._id) })),
     needs,
@@ -213,129 +169,43 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     Array.isArray(hit.matched_needs),
   );
 
-  const cardHits = useMemo(
-    () =>
-      results.map((result) => ({
-        matched_needs: matchedById.get(result._id),
-      })),
-    [results, matchedById],
-  );
-  const isCrisisAt = (i: number) => highlighted && i < crisisIds.length;
+  const isCrisisAt = (i: number) => i < crisisLines.all;
+  const isClosedAt = (i: number) =>
+    !moreOpen && i >= crisisLines.pinned && i < crisisLines.all;
 
-  const tabs = useMemo(
-    () =>
-      apiTabs.length > 0
-        ? apiTabs
-        : v2 && (highlighted || !data?.need_tabs)
-          ? needTabsOf(
-              cardHits.filter((_, i) => !(highlighted && i < crisisIds.length)),
-              needs,
-              tabNames,
-              tabText,
-              totalResults,
-            )
-          : [],
-    [
-      apiTabs,
-      v2,
-      data,
-      cardHits,
-      highlighted,
-      crisisIds,
-      needs,
-      tabNames,
-      tSearch,
-      totalResults,
-    ],
-  );
-  const activeTab = resolveNeedTab(tabs, pickedTab, defaultTab);
   const switching = useAtomValue(needTabSwitchingAtom);
-  const setNeedTabs = useSetAtom(needTabsAtom);
-  const setNeedTabsLoading = useSetAtom(needTabsLoadingAtom);
-  useEffect(() => {
-    setNeedTabsLoading(isPlaceholderData);
-    return () => setNeedTabsLoading(false);
-  }, [isPlaceholderData, setNeedTabsLoading]);
-  const setVisibleIds = useSetAtom(visibleCardIdsAtom);
-  const showsTabs = tabs.length > 0;
-
-  const visibleIds = useMemo(
+  const crisisHighlight = useCrisisHighlight();
+  const setCardMarks = useSetAtom(cardMarksAtom);
+  const cardMarks = useMemo(
     () =>
-      showsTabs && !apiTabResults
-        ? new Set(
-            results
-              .filter(
-                (_, i) =>
-                  (highlighted && i < crisisIds.length) ||
-                  inNeedTab(cardHits[i], needs, activeTab),
-              )
-              .map((result) => result._id),
-          )
-        : null,
+      new Map<string, CardMark>(
+        results.map((result, i) => [
+          result._id,
+          {
+            rank: v2
+              ? ((scopedTotal !== null
+                  ? tabScope.rankOf.get(result._id)
+                  : undefined) ?? resultRank(currentPage, pageSize, i))
+              : undefined,
+            highlight: i < crisisLines.all ? crisisHighlight : undefined,
+          },
+        ]),
+      ),
     [
-      showsTabs,
-      apiTabResults,
       results,
-      highlighted,
-      crisisIds,
-      cardHits,
-      needs,
-      activeTab,
+      v2,
+      scopedTotal,
+      tabScope,
+      currentPage,
+      pageSize,
+      crisisLines.all,
+      crisisHighlight.label,
     ],
   );
-
-  const setTabTotal = useSetAtom(tabTotalAtom);
-  const tabScope = useMemo(
-    () =>
-      tabScopeOf(
-        results.map((result) => result._id),
-        (id) => !visibleIds || visibleIds.has(id),
-      ),
-    [results, visibleIds],
-  );
-  const scopedTotal =
-    showsTabs && activeTab !== ALL_RESULTS_TAB
-      ? apiTabResults
-        ? (tabs.find((t) => t.key === activeTab)?.count ?? tabScope.count)
-        : tabScope.count
-      : null;
   useEffect(() => {
-    setTabTotal(scopedTotal);
-    return () => setTabTotal(null);
-  }, [scopedTotal, setTabTotal]);
-  useEffect(() => {
-    setNeedTabs((previous) =>
-      nextNeedTabs(
-        previous,
-        {
-          tabs,
-          active: activeTab,
-          holdsOwnHits: apiTabResults !== null,
-          failed: tabsFailed,
-          search: atomSearch,
-        },
-        isPlaceholderData,
-      ),
-    );
-  }, [
-    tabs,
-    activeTab,
-    apiTabResults,
-    tabsFailed,
-    setNeedTabs,
-    isPlaceholderData,
-    atomSearch,
-  ]);
-  useEffect(() => {
-    setVisibleIds(visibleIds);
-  }, [visibleIds, setVisibleIds]);
-  useEffect(
-    () => () => {
-      setNeedTabs(NO_NEED_TABS);
-      setVisibleIds(null);
-    },
-    [setNeedTabs, setVisibleIds],
-  );
+    setCardMarks(cardMarks);
+  }, [cardMarks, setCardMarks]);
+  useEffect(() => () => setCardMarks(new Map()), [setCardMarks]);
 
   const weak = isWeakMatch(data) && needs.length === 0;
   const noMatch =
@@ -402,7 +272,8 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     );
   }
 
-  const firstOther = highlighted ? crisisIds.length : -1;
+  const firstOther = highlighted ? crisisLines.all : -1;
+  const toggleAfter = (moreOpen ? crisisLines.all : crisisLines.pinned) - 1;
   return (
     <>
       {crisisCard}
@@ -474,7 +345,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
       {results.map((result, i) => {
         const group = groups[i];
         const isCrisis = isCrisisAt(i);
-        if (switching && showsTabs) return null;
+        if (isClosedAt(i) || (switching && showsTabs)) return null;
         if (!isCrisis && visibleIds && !visibleIds.has(result._id)) {
           return null;
         }
@@ -510,21 +381,7 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
                   layout={cardLayout}
                   distance={distanceOf(result)}
                   compact={v2}
-                  rank={
-                    v2
-                      ? scopedTotal !== null
-                        ? (tabScope.rankOf.get(result._id) ??
-                          resultRank(currentPage, pageSize, i))
-                        : resultRank(currentPage, pageSize, i)
-                      : undefined
-                  }
-                  highlight={
-                    isCrisis
-                      ? {
-                          label: t('v2_crisis_support_label', 'Crisis support'),
-                        }
-                      : undefined
-                  }
+                  {...cardMarks.get(result._id)}
                   footer={
                     <>
                       {foldToggle}
@@ -549,39 +406,18 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
             aria-expanded={moreOpen}
             data-testid="crisis-more-toggle"
             className="text-sm font-semibold text-red-700 underline"
-            onClick={() => setMoreOpen((open) => !open)}
+            onClick={() => {
+              setMoreAsked(!moreOpen);
+              if (moreOpen) setPickedId(null);
+            }}
           >
             {moreOpen
               ? t('v2_crisis_show_fewer', 'Show fewer')
               : t('v2_crisis_show_more', 'Show more crisis lines ({{count}})', {
-                  count: crisisMore.length,
+                  count: extraLines.length,
                 })}
           </button>
         );
-
-        const crisisMoreBlock = highlighted &&
-          i === crisisIds.length - 1 &&
-          crisisMore.length > 0 && (
-            <div
-              data-testid="crisis-more-lines"
-              className="flex flex-col gap-3"
-            >
-              {!moreOpen && crisisMoreToggle}
-              {moreOpen &&
-                crisisMore.map((line) => (
-                  <CardLayoutRenderer
-                    key={line._id}
-                    result={line}
-                    layout={cardLayout}
-                    distance={distanceOf(line)}
-                    highlight={{
-                      label: t('v2_crisis_support_label', 'Crisis support'),
-                    }}
-                  />
-                ))}
-              {moreOpen && crisisMoreToggle}
-            </div>
-          );
 
         return v2 ? (
           <div
@@ -591,12 +427,12 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
             data-needs-group={group ?? undefined}
           >
             {card}
-            {crisisMoreBlock}
+            {extraLines.length > 0 && i === toggleAfter && crisisMoreToggle}
           </div>
         ) : (
           <Fragment key={result._id}>
             {card}
-            {crisisMoreBlock}
+            {extraLines.length > 0 && i === toggleAfter && crisisMoreToggle}
           </Fragment>
         );
       })}

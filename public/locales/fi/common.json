@@ -323,7 +323,8 @@
         "distance": "Etäisyys (mailia)",
         "location": "Sijainti",
         "town": "Kaupunkihaku",
-        "topic": "Aihe"
+        "topic": "Aihe",
+        "needs": "Tarpeet"
       }
     },
     "save_list": {

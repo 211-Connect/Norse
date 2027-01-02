@@ -1,5 +1,6 @@
 import { searchDistance } from '@/types/areaSearch';
 
+import { locationChanges } from './landing';
 import type { V2Changes, V2LocationRegion, V2Response } from './v2-contract';
 
 export type TypedTownLine =
@@ -96,14 +97,18 @@ export function townCorrectionOf(
 
 export const undoTownChanges = (): V2Changes => ({ town: 'off' });
 
+const addressChanges = (place: V2LocationRegion): V2Changes => ({
+  ...locationChanges(placeName(place), pointOf(place), place.id),
+  distance: null,
+});
+
 export const pickTownChanges = (
   place: V2LocationRegion,
   correction?: string,
 ): V2Changes => ({
-  location: isAddress(place) ? placeName(place) : place.name,
-  coords: (isAddress(place) && pointOf(place)?.join(',')) || null,
-  region: place.id || null,
-  ...(isAddress(place) && { distance: null }),
+  ...(isAddress(place)
+    ? addressChanges(place)
+    : locationChanges(place.name, null, place.id)),
   ...(correction && { query: correction, query_label: correction }),
   town: 'off',
 });

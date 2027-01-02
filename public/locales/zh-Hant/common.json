@@ -323,7 +323,8 @@
         "distance": "距離（英里）",
         "location": "位置",
         "town": "城鎮比對",
-        "topic": "主題"
+        "topic": "主題",
+        "needs": "需求"
       }
     },
     "save_list": {

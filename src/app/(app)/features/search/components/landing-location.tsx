@@ -22,11 +22,10 @@ import {
 } from '@/app/(app)/shared/store/search';
 
 import {
-  isPickedPlace,
   landingLocationLabel,
-  locationChanges,
   PlaceBeforeChange,
   restorePlace,
+  placeChanges,
 } from '../v2/landing';
 import { useV2Navigate } from '../v2/use-v2-search';
 
@@ -90,10 +89,14 @@ export function LandingLocation({
       before.current = null;
       setChanging(false);
       onEverywhere?.();
-    } else if (isPickedPlace(searchCoordinates, searchRegion)) {
-      if (keepInUrl) {
-        write(locationChanges(searchLocation, searchCoordinates, searchRegion));
-      }
+    } else {
+      const changes = placeChanges(
+        searchLocation,
+        searchCoordinates,
+        searchRegion,
+      );
+      if (!changes) return;
+      if (keepInUrl) write(changes);
       before.current = null;
       setChanging(false);
     }
@@ -129,6 +132,8 @@ export function LandingLocation({
             anchorList="input"
             commitAfterLoad
             rankEverywhere
+            clearTo="empty"
+            myLocationInList
             excludeEverywhere={requireLocation}
           />
         </div>

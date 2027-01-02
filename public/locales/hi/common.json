@@ -323,7 +323,8 @@
         "distance": "दूरी (मील)",
         "location": "स्थान",
         "town": "शहर मिलान",
-        "topic": "विषय"
+        "topic": "विषय",
+        "needs": "ज़रूरतें"
       }
     },
     "save_list": {

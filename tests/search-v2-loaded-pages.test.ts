@@ -104,7 +104,6 @@ test('needTabsFor: tab state from another search is empty', () => {
   const state = {
     tabs: [{ key: 'N-FOD', label: 'Food', count: 3 }],
     active: 'N-FOD',
-    holdsOwnHits: true,
     search: 'q=food',
   };
   assert.equal(needTabsFor(state, 'q=food'), state);
@@ -194,8 +193,8 @@ test('tabPageOf: a tab page holds only the hits of that tab, and a missing tab i
 
 test('more pages are asked with the same search as the first page', () => {
   const source = readFileSync(
-    'src/app/(app)/features/search/components/v2-results-bridge.tsx',
+    'src/app/(app)/features/search/v2/use-tabbed-results.ts',
     'utf8',
   );
-  assert.match(source, /useLoadMorePages\(\{[^}]*params: v2Params,/);
+  assert.match(source, /useLoadMorePages\(\{[^}]*\bparams,/);
 });

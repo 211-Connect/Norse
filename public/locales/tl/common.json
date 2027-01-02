@@ -323,7 +323,8 @@
         "distance": "Distansya (milya)",
         "location": "Lokasyon",
         "town": "Pagtutugma ng bayan",
-        "topic": "Paksa"
+        "topic": "Paksa",
+        "needs": "Mga pangangailangan"
       }
     },
     "save_list": {

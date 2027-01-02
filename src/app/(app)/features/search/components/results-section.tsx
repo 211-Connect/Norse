@@ -1,7 +1,6 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import qs from 'qs';
 import {
   type ReactNode,
   useCallback,
@@ -29,6 +28,7 @@ import {
   queryAtom,
   queryLabelAtom,
   queryTypeAtom,
+  needLabelMemoryAtom,
 } from '@/app/(app)/shared/store/search';
 
 import { useEffectiveSearchParams } from '../context/fixed-search-context';
@@ -47,8 +47,11 @@ import {
   SEARCH_RESULTS_HEADING_ID,
 } from './filter/constants';
 import { SortSelect } from './sort-select';
+import { searchParamsToSave } from '@/app/(app)/shared/utils/printableDirectoryQueryParams';
 import { SaveQueryToDirectoryButton } from './save-query-to-directory-button';
+import { tabNamesOf } from '../v2/need-tier1-names';
 import { organizationFilterOf } from '../v2/v2-organization-line';
+import { pickedNeedNames } from '../v2/v2-contract';
 import { useV2Failure } from './v2-failure-context';
 import { SEARCH_CONTAINER_ID } from '@/app/(app)/shared/lib/constants';
 
@@ -84,32 +87,6 @@ const getAiAlertMessageKey = (aiSearchAlert?: string): string | undefined => {
   return undefined;
 };
 
-const toSingleString = (value: unknown): string | undefined => {
-  if (typeof value === 'string') {
-    return value;
-  }
-
-  if (Array.isArray(value) && typeof value[0] === 'string') {
-    return value[0];
-  }
-
-  return undefined;
-};
-
-const parseDistanceParam = (value?: string): number | undefined => {
-  if (!value) {
-    return undefined;
-  }
-
-  const parsed = Number(value);
-
-  if (!Number.isInteger(parsed) || parsed < 0) {
-    return undefined;
-  }
-
-  return parsed;
-};
-
 export function ResultsSection({
   cardLayout,
   aiSearchAlert,
@@ -117,7 +94,7 @@ export function ResultsSection({
   header,
   footer,
 }: ResultsSectionProps) {
-  const { t } = useTranslation('page-search');
+  const { t, i18n } = useTranslation('page-search');
   const appConfig = useAppConfig();
   const v2 = appConfig.featureFlags.enableV2Api;
   const wide = useBreakpoint(768);
@@ -138,7 +115,12 @@ export function ResultsSection({
   const query = useAtomValue(queryAtom);
   const queryLabel = useAtomValue(queryLabelAtom);
   const queryType = useAtomValue(queryTypeAtom);
-  const shareTitle = queryLabel || query || t('no_query');
+  const needLabels = useAtomValue(needLabelMemoryAtom);
+  const needTitle = pickedNeedNames(
+    searchParams?.get('needs') ?? null,
+    tabNamesOf(new Map(Object.entries(needLabels)), undefined, i18n.language),
+  );
+  const shareTitle = queryLabel || query || needTitle || t('no_query');
   const shareBody = t('share_body', { count: totalResults, title: shareTitle });
   const printableListName = shareTitle;
   const aiAlertMessageKey = getAiAlertMessageKey(aiSearchAlert);
@@ -147,40 +129,13 @@ export function ResultsSection({
     isLoading: isDirectoryContextLoading,
     dismiss: dismissDirectoryContext,
   } = usePrintableDirectorySearchContext();
-  const serializedQueryParams = useMemo(() => {
-    const parsedParams = qs.parse(searchParams?.toString() ?? '');
-    const parsedDistance = parseDistanceParam(
-      toSingleString(parsedParams.distance),
-    );
-    const parsedFilters =
-      parsedParams.filters &&
-      typeof parsedParams.filters === 'object' &&
-      !Array.isArray(parsedParams.filters)
-        ? (parsedParams.filters as Record<string, unknown>)
-        : undefined;
-
-    // The search's label is saved as the source's title, not as a param.
-    // The save dialog sanitizes these (`toQuerySourceParams()`).
-    const nextParams: Record<string, unknown> = {
-      query: toSingleString(parsedParams.query) || query,
-      query_type: toSingleString(parsedParams.query_type) || queryType,
-      organization_id: toSingleString(parsedParams.organization_id),
-      coords: toSingleString(parsedParams.coords),
-      location: toSingleString(parsedParams.location),
-      region: toSingleString(parsedParams.region),
-      town: toSingleString(parsedParams.town),
-    };
-
-    if (parsedDistance !== undefined) {
-      nextParams.distance = parsedDistance;
-    }
-
-    if (parsedFilters) {
-      nextParams.filters = parsedFilters;
-    }
-
-    return nextParams;
-  }, [searchParams, query, queryType]);
+  // The search's label is saved as the source's title, not as a param.
+  // The save dialog sanitizes these (`toQuerySourceParams()`).
+  const serializedQueryParams = useMemo(
+    () =>
+      searchParamsToSave(searchParams?.toString() ?? '', { query, queryType }),
+    [searchParams, query, queryType],
+  );
 
   const showSort = queryType !== 'hybrid';
 

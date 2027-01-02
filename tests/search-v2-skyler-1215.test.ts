@@ -67,12 +67,6 @@ test('a question shows at most 3 options, also when the API marks some secondary
   assert.equal(visibleOptions({}, options, true, 3).shown.length, 5);
 });
 
-test('crisis results: Show fewer sits after the extra lines', () => {
-  const src = read('render-results-v2.tsx');
-  assert.match(src, /\{!moreOpen && crisisMoreToggle\}/);
-  assert.match(src, /\{moreOpen && crisisMoreToggle\}/);
-});
-
 test('the Matches select shares its row with Sort and filter on a phone', () => {
   const src = read('results-toolbar-v2.tsx');
   assert.match(src, /\{matches\}<\/div>\s*<ToolbarFilterButton labelled \/>/);
