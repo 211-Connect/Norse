@@ -20,6 +20,9 @@ const RESULTS = {
   distance: '10',
 };
 
+/** How long a person holds a mouse button during a click. */
+const PRESS_MS = 90;
+
 async function open(page: Page, path: string, params: Record<string, string>) {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
   const url = new URL(`${LOCALE}/${path}`, base);
@@ -279,6 +282,39 @@ for (const viewport of [DESKTOP, PHONE]) {
       await toggle.click();
       await expect(toggle).toHaveCount(0);
     });
+
+    // A person with a mouse presses a service or the danger card while the
+    // search box is still open, and wants that first press to count.
+    for (const [query, pressed] of [
+      ['food and rent', 'resource-link'],
+      ['suicide', 'crisis-card'],
+    ]) {
+      test(`the first press on ${pressed} counts while the search box is open`, async ({
+        page,
+      }) => {
+        await open(page, 'search', { ...RESULTS, query });
+        await skipUnlessV2(page);
+        const shown = page.getByTestId(pressed).filter({ visible: true });
+        const target = (
+          pressed === 'crisis-card' ? shown.getByRole('button') : shown
+        ).first();
+        await page.getByTestId('search-inline-input').click();
+        await page.waitForTimeout(600);
+        await target.scrollIntoViewIfNeeded();
+        await target.evaluate((element) => {
+          element.addEventListener('click', (event) => {
+            event.preventDefault();
+            element.setAttribute('data-clicked', 'true');
+          });
+        });
+        const box = (await target.boundingBox())!;
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.down();
+        await page.waitForTimeout(PRESS_MS);
+        await page.mouse.up();
+        await expect(target).toHaveAttribute('data-clicked', 'true');
+      });
+    }
 
     test('the search box contracts from its open height, never from zero', async ({
       page,

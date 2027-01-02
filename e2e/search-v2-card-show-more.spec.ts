@@ -187,7 +187,8 @@ for (const width of WIDTHS) {
       expect(await topOf(details)).toBeGreaterThan(pressedAt);
       const withPhone = isOnClosedV2Card('phone') ? second : details;
       await expect(withPhone.locator('a[href^="tel:"]')).toBeVisible();
-      await expect(details).toContainText("What's Here");
+      const withCategories = isOnClosedV2Card('categories') ? second : details;
+      await expect(withCategories).toContainText("What's Here");
 
       await moreInfo(second).click();
       await expect(second.getByTestId('card-details')).toHaveCount(0);

@@ -6,9 +6,8 @@ const GESTURE_EVENTS = ['wheel', 'pointerdown', 'click', 'touchmove'] as const;
 const GESTURE_SCROLL_WINDOW_MS = 1200;
 const isTouch = (event: Event) =>
   (event as PointerEvent).pointerType === 'touch';
-const collapsesOnClick = (target: EventTarget | null) =>
-  target instanceof Element &&
-  Boolean(target.closest('[data-collapse-on-click]'));
+const isPressable = (target: EventTarget | null) =>
+  target instanceof Element && Boolean(target.closest('a[href], button'));
 const CAPTURE = { capture: true, passive: true } as const;
 
 type Options = {
@@ -39,12 +38,18 @@ export function useCollapseOnOutsideInteraction({
       );
 
     const onGesture = (event: Event) => {
-      if (event.type === 'pointerdown' && isTouch(event)) return;
-      if (event.type === 'pointerdown' && collapsesOnClick(event.target))
-        return;
+      const waitsForClick = isTouch(event) || isPressable(event.target);
+      if (event.type === 'pointerdown' && waitsForClick) return;
       const inside = isInside(event.target);
       if (inside) insideGestureAt = event.timeStamp;
       else if (latest.current.isExpanded()) latest.current.onCollapse();
+    };
+    const keepFocusUntilClick = (event: MouseEvent) => {
+      const collapsesOnClick =
+        latest.current.isExpanded() &&
+        isPressable(event.target) &&
+        !isInside(event.target);
+      if (collapsesOnClick) event.preventDefault();
     };
     const onScroll = (event: Event) => {
       if (!latest.current.isExpanded()) {
@@ -68,11 +73,13 @@ export function useCollapseOnOutsideInteraction({
     for (const name of GESTURE_EVENTS) {
       document.addEventListener(name, onGesture, CAPTURE);
     }
+    document.addEventListener('mousedown', keepFocusUntilClick, true);
     document.addEventListener('scroll', onScroll, CAPTURE);
     return () => {
       for (const name of GESTURE_EVENTS) {
         document.removeEventListener(name, onGesture, CAPTURE);
       }
+      document.removeEventListener('mousedown', keepFocusUntilClick, true);
       document.removeEventListener('scroll', onScroll, CAPTURE);
     };
   }, [insideRef, keepSelector, scrollLimitPx]);
