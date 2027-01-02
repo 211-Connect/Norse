@@ -91,6 +91,28 @@ async function makeEveryCardLong(page: Page) {
   });
 }
 
+const OPEN_CARD_REALIGN_MS = 1500;
+
+async function openAndLetTheListRest(page: Page, card: Locator) {
+  await moreInfo(card).click();
+  await expect(card.getByTestId('card-details')).toBeVisible();
+  await page.waitForTimeout(OPEN_CARD_REALIGN_MS);
+}
+
+async function pressAndReadWhereItWas(button: Locator) {
+  await button.evaluate((node) =>
+    node.addEventListener(
+      'pointerdown',
+      () => {
+        node.dataset.pressedAt = String(node.getBoundingClientRect().top);
+      },
+      { once: true },
+    ),
+  );
+  await button.click();
+  return Number(await button.getAttribute('data-pressed-at'));
+}
+
 const topOf = async (locator: Locator) => (await locator.boundingBox())!.y;
 
 const linesOf = (card: Locator, testId: string) =>
@@ -153,8 +175,7 @@ for (const width of WIDTHS) {
       await openSearch(page, width);
       const first = cardAt(page, 0);
       const second = cardAt(page, 1);
-      await moreInfo(first).click();
-      await expect(first.getByTestId('card-details')).toBeVisible();
+      await openAndLetTheListRest(page, first);
 
       await second
         .getByTestId('resource-link')
@@ -162,23 +183,9 @@ for (const width of WIDTHS) {
         .evaluate((title) =>
           title.scrollIntoView({ block: 'center', behavior: 'instant' }),
         );
-      await moreInfo(second).evaluate((button) =>
-        button.addEventListener(
-          'pointerdown',
-          () => {
-            button.dataset.pressedAt = String(
-              button.getBoundingClientRect().top,
-            );
-          },
-          { once: true },
-        ),
-      );
-      await moreInfo(second).click();
+      const pressedAt = await pressAndReadWhereItWas(moreInfo(second));
       await expect(second.getByTestId('card-details')).toBeVisible();
       await expect(first.getByTestId('card-details')).toHaveCount(0);
-      const pressedAt = Number(
-        await moreInfo(second).getAttribute('data-pressed-at'),
-      );
       expect(
         Math.abs((await topOf(moreInfo(second))) - pressedAt),
       ).toBeLessThan(2);
@@ -338,6 +345,26 @@ for (const width of WITH_BAR_WIDTHS) {
       expect(await coveredPartOfTitle(card)).toBe(0);
     });
   }
+}
+
+// A person who opens a long text with the title at the top of the list still
+// reads which service it is: the title wins, and the button moves down.
+for (const width of WIDTHS) {
+  test(`at ${width} More info on a title at the top moves the button, not the title out of view`, async ({
+    page,
+  }) => {
+    await makeEveryCardLong(page);
+    await openSearch(page, width);
+    await openAndLetTheListRest(page, cardAt(page, 0));
+    const card = cardAt(page, 1);
+    await moreInfo(card).scrollIntoViewIfNeeded();
+    await bringTitleToTheTop(page, card);
+    const pressedAt = await pressAndReadWhereItWas(moreInfo(card));
+    await expect(moreInfo(card)).toHaveAttribute('aria-expanded', 'true');
+    await page.waitForTimeout(OPEN_CARD_REALIGN_MS);
+    expect(await coveredPartOfTitle(card)).toBe(0);
+    expect((await topOf(moreInfo(card))) - pressedAt).toBeGreaterThan(2);
+  });
 }
 
 const LONG_CONTACT =
