@@ -1,7 +1,7 @@
 'use client';
 
 import { Globe, Mail, MapPin, Phone } from 'lucide-react';
-import { type ReactNode, useRef } from 'react';
+import { type ComponentType, type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { GetDirectionsButton } from '@/app/(app)/shared/components/get-directions-button';
