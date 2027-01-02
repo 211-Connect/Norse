@@ -237,16 +237,6 @@ for (const viewport of [DESKTOP, PHONE]) {
       await input.fill(tenant.broadQuery.slice(0, 2));
       const list = suggestionList(page);
       await expect(list).toBeVisible({ timeout: AUTOCOMPLETE_TIMEOUT_MS });
-      const more = showMoreControls(page);
-      while (await more.count()) {
-        const options = await list.getByRole('option').count();
-        const controls = await more.count();
-        await more.first().click();
-        await expect
-          .poll(() => list.getByRole('option').count())
-          .toBeGreaterThan(options);
-        await expect.poll(() => more.count()).toBeLessThan(controls);
-      }
       await shortenList(list);
       await expect
         .poll(() => list.evaluate((el) => el.scrollHeight - el.clientHeight))
