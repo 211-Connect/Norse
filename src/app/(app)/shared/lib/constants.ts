@@ -48,3 +48,5 @@ export const SEARCH_DEBOUNCE_DELAY = 500;
 export const FAVORITES_SEARCH_DEBOUNCE_DELAY = 500;
 
 export const FETCH_TIMEOUT = 33_000;
+
+export const UPRIGHT_TABLET_QUERY = '(48rem <= width < 64rem)';

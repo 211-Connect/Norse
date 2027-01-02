@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 
 import { buttonVariants } from '@/app/(app)/shared/components/ui/button';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
+import { UPRIGHT_TABLET_QUERY } from '@/app/(app)/shared/lib/constants';
 import { useBreakpoint } from '@/app/(app)/shared/hooks/use-breakpoint';
 import { cn } from '@/app/(app)/shared/lib/utils';
 
@@ -22,8 +23,6 @@ import { useLoadedPages } from '../v2/use-loaded-pages';
 import { DEFAULT_SEARCH_CARD_LAYOUT } from '../types/card-layout-config';
 import { CardLayoutRenderer } from './card-layout-renderer';
 import { DetailsLink } from './search-card-components/details-link';
-
-const UPRIGHT_TABLET_QUERY = '(48rem <= width < 64rem)';
 
 /**
  * What a phone map shows for a tapped pin: the result's number, name and
