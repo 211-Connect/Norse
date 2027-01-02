@@ -11,6 +11,7 @@
   "typed_town_yes_short": "Sí",
   "typed_town_use": "Usar {{place}}",
   "typed_town_undo": "No usar este lugar",
+  "typed_town_search_instead": "Buscar en {{place}}",
   "typed_town_offer": "¿Quiso decir <towns/>?",
   "spelling_corrected": "Mostrando resultados de {{query}}",
   "spelling_search_typed": "Buscar en su lugar {{query}}",

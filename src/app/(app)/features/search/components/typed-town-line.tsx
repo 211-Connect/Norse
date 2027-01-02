@@ -13,6 +13,7 @@ import type { V2Changes } from '../v2/v2-contract';
 import {
   pickTownChanges,
   placeName,
+  redoTownChanges,
   type TypedTownLine,
   undoTownChanges,
 } from '../v2/v2-typed-town';
@@ -33,6 +34,25 @@ export function TypedTownLineView({
   const { t } = useTranslation('page-search');
   const [confirmed, setConfirmed] = useState<string>();
   const values = { interpolation: { escapeValue: false } };
+  if (line.kind === 'replaced') {
+    return (
+      <div className="w-full min-w-0 text-sm" data-testid="typed-town-line">
+        <Button
+          type="button"
+          variant="link"
+          className="h-auto min-h-11 max-w-full justify-start p-0 text-left whitespace-normal md:min-h-9"
+          onClick={() => onChange(redoTownChanges())}
+          data-testid="typed-town-back"
+        >
+          {t('typed_town_search_instead', {
+            ...values,
+            place: line.place,
+            defaultValue: 'Search {{place}} instead',
+          })}
+        </Button>
+      </div>
+    );
+  }
   if (line.kind === 'applied') {
     if (confirmed === line.place) return null;
     const short = line.isAddress

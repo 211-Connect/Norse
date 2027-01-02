@@ -120,7 +120,7 @@ export type V2LocationUsed = {
 
 export type V2LocationNote = {
   type: 'offer';
-  reason?: 'weak_match' | 'several_places';
+  reason?: 'weak_match' | 'several_places' | 'replaced';
   options: { region: V2LocationRegion; matched_text?: string }[];
 };
 

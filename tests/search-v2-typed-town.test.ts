@@ -19,6 +19,27 @@ import {
 const get = (url: string, key: string) => new URL(url).searchParams.get(key);
 const spokane = { id: 'place:1', name: 'Spokane', state: 'WA' };
 
+test('a replaced town is a way back to it, not a question about it', () => {
+  const place = {
+    name: 'Spokane, WA',
+    id: 'place:1',
+    type: 'place',
+    lat: 47,
+    lng: -117,
+  };
+  const blocks = legacyBlocksOf({
+    location: {
+      typed: [],
+      selected: [{ ...place, used: true }],
+      replaced: { ...place, used: false },
+    },
+  });
+  assert.deepEqual(typedTownLine(blocks), {
+    kind: 'replaced',
+    place: 'Spokane',
+  });
+});
+
 test('typed town is always on: no town param, except the undo town=off from the URL; junk values are dropped', () => {
   for (const query of [
     'query=food',
