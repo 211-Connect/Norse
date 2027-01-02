@@ -141,7 +141,7 @@ test.describe('v2 crisis answers', () => {
       params: Record<string, string>,
     ) {
       const query = new URLSearchParams({
-        tenant_id: tenantId,
+        tenant_id: tenantId!,
         locale: LOCALE,
         lat: String(LAT),
         lng: (LON + Math.random() / 1000).toFixed(6),
