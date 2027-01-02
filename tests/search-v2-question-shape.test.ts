@@ -11,8 +11,7 @@ import {
   emergencyQuestionOf,
   goesAboveResults,
   guideQuestionOf,
-  isTier1ListQuestion,
-  otherChanges,
+  typedFollowUpChanges,
   refineQuestionOf,
   styleOf,
   v2BodyOf,
@@ -112,13 +111,12 @@ const screenOf = (body: V2Response) => {
     crisisOnly: Boolean(crisisOnlyOf(body)),
     guide: [0, 3].map((answered) => guideQuestionOf(body, answered)?.stem),
     refine: refined && [refined.stem, refined.options],
-    listsAreas: isTier1ListQuestion(q),
     options: visibleOptions(q, q.options, false),
     title: shortTitleOf(q, canonicalType(q.type) === 'urgency', 'en'),
     pick: answerChanges(q, [q.options[0].value], marks),
     skip: answerChanges(q, [], marks),
     none: answerChanges(q, [], marks, 'none'),
-    other: otherChanges(q, 'food', 'rent', marks),
+    other: typedFollowUpChanges(q, 'food', 'rent', marks),
   };
 };
 

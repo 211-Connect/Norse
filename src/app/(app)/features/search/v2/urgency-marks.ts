@@ -1,4 +1,4 @@
-import { isUrgencyAnswered } from './v2-contract';
+import { isNonEmergencyUrgency } from './v2-contract';
 
 export const URGENCY_MARKS_KEY = 'norse-v2-urgency';
 const MAX_MARKS = 50;
@@ -25,7 +25,10 @@ function stored(): string[] {
   }
 }
 
-export function markUrgency(query: string, urgency: string): void {
+export function rememberUrgencyAnsweredHere(
+  query: string,
+  urgency: string,
+): void {
   const mark = markOf(query, urgency);
   memory.add(mark);
   try {
@@ -39,11 +42,11 @@ export function markUrgency(query: string, urgency: string): void {
   listeners.forEach((listener) => listener());
 }
 
-export function isForeignUrgency(
+export function isUrgencyFromSomeoneElsesLink(
   query: string,
   urgency: string | null | undefined,
 ): boolean {
-  if (!isUrgencyAnswered(urgency)) return false;
+  if (!isNonEmergencyUrgency(urgency)) return false;
   const mark = markOf(query, urgency!);
   return !memory.has(mark) && !stored().includes(mark);
 }
@@ -53,6 +56,6 @@ export function subscribeUrgencyMarks(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-export function forgetUrgencyMarks(): void {
+export function clearUrgencyMemory(): void {
   memory.clear();
 }

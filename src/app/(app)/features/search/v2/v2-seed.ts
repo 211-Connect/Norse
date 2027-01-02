@@ -1,20 +1,8 @@
 import { CALL_KEYS, TEXT_KEYS } from './search-params-table';
 import type { V2Response } from './v2-contract';
-import { totalOf, v2FilterPairs, withoutNX } from './v2-contract';
+import { v2FilterPairs, withoutNX } from './v2-contract';
 import { v2ParamValue } from './v2-request';
 import { organizationFilterOf } from './v2-organization-line';
-
-export const SEED_LIMIT = 25;
-
-const SHORT_TEXT_MAX = 220;
-
-export type SeedHit = {
-  id: string;
-  name: string;
-  organization: string | null;
-  text: string | null;
-  href: string;
-};
 
 export type V2Seed = {
   tenantId: string;
@@ -24,57 +12,6 @@ export type V2Seed = {
 
   fetchedAt: number;
 };
-
-const str = (value: unknown): string | null =>
-  typeof value === 'string' && value.trim() ? value.trim() : null;
-
-const obj = (value: unknown): Record<string, unknown> =>
-  value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
-
-export function shortText(text: string, max = SHORT_TEXT_MAX): string {
-  const flat = text.replace(/\s+/g, ' ').trim();
-  if (flat.length <= max) return flat;
-  const cut = flat.slice(0, max);
-  const space = cut.lastIndexOf(' ');
-  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s.,;:]+$/, '')}…`;
-}
-
-export const hitHref = (id: string) => `/search/${encodeURIComponent(id)}`;
-
-export function seedHits(
-  response: V2Response | null | undefined,
-  limit = SEED_LIMIT,
-): SeedHit[] {
-  const hits = response?.search?.hits?.hits ?? [];
-  const out: SeedHit[] = [];
-  for (const hit of hits) {
-    const source = obj(hit._source);
-    const service = obj(source.service);
-    const organization = obj(source.organization);
-    const name = str(service.name) ?? str(source.name);
-    if (!hit._id || !name) continue;
-    const org =
-      str(organization.name) ??
-      str(organization.alternate_name) ??
-      str(source.name);
-    const text =
-      str(service.summary) ??
-      str(service.short_description) ??
-      str(service.description);
-    out.push({
-      id: String(hit._id),
-      name,
-      organization: org && org !== name ? org : null,
-      text: text ? shortText(text) : null,
-      href: hitHref(String(hit._id)),
-    });
-    if (out.length >= limit) break;
-  }
-  return out;
-}
-
-export const seedTotal = (response: V2Response | null | undefined) =>
-  response ? totalOf(response) : 0;
 
 export const seedMatches = (
   seed: Pick<V2Seed, 'tenantId' | 'callString'> | null | undefined,

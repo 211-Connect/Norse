@@ -11,9 +11,9 @@ import {
 import { buildV2Url } from '../src/app/(app)/features/search/v2/v2-request';
 import { v2CallString } from '../src/app/(app)/features/search/v2/v2-seed';
 import {
-  answerOfList,
+  completeAnswerForList,
   isEndOfBest,
-  keptAnswerKey,
+  cachedAnswerKey,
   listCallString,
   listChanges,
   menuValue,
@@ -120,7 +120,7 @@ const cached = (...calls: string[]) => {
   return client;
 };
 const kept = (client: QueryClient, at: string, list: 'best' | 'all') =>
-  keptAnswerKey(client, 't1', 'en', listCallString(params(at), list))?.[3];
+  cachedAnswerKey(client, 't1', 'en', listCallString(params(at), list))?.[3];
 
 test('a list that was not opened has no kept answer', () => {
   assert.equal(kept(cached('query=food'), 'query=food', 'all'), undefined);
@@ -197,15 +197,15 @@ test('End of Best shows only after the last card of Best', () => {
 
 test('a count never comes from the answer of the other list', () => {
   const loose = { relevance_cutoff: 'loose' as const };
-  assert.equal(answerOfList(loose, 'all'), loose);
-  assert.equal(answerOfList(loose, 'best'), null);
-  assert.equal(answerOfList(undefined, 'all'), null);
+  assert.equal(completeAnswerForList(loose, 'all'), loose);
+  assert.equal(completeAnswerForList(loose, 'best'), null);
+  assert.equal(completeAnswerForList(undefined, 'all'), null);
 });
 
 test('an answer that was not cut counts for the list that was asked', () => {
   const uncut = {};
-  assert.equal(answerOfList(uncut, 'best'), uncut);
-  assert.equal(answerOfList(uncut, 'all'), uncut);
+  assert.equal(completeAnswerForList(uncut, 'best'), uncut);
+  assert.equal(completeAnswerForList(uncut, 'all'), uncut);
 });
 
 const open = (at: string, data: object | null, placeBlocked = false) =>

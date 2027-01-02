@@ -51,7 +51,7 @@ export function PinCard({
   const listedId = cardShowing(results, wantedPin);
   const { data: found, isFetching } = useQuery({
     queryKey: ['pin-card', cardId, urlFor(1).toString()],
-    queryFn: () => find(wantedPin),
+    queryFn: () => find({ pin: wantedPin }),
     enabled: !listedId,
   });
 

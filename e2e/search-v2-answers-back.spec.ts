@@ -160,6 +160,33 @@ for (const viewport of [DESKTOP, PHONE]) {
   });
 }
 
+for (const viewport of [DESKTOP, PHONE]) {
+  test.describe(`v2 question title at ${viewport.width}px`, () => {
+    test.use({ viewport });
+    test.setTimeout(120_000);
+
+    // A person can close and reopen a question by its title, and the answers are there when it is open.
+    test('a tap on the title flips the question and a second tap flips it back', async ({
+      page,
+    }) => {
+      await open(page);
+      const box = question(page);
+      await expect(box).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+      const toggle = box.getByTestId('refine-toggle');
+      test.skip(await toggle.isDisabled(), 'this question cannot be closed');
+      const answer = box.locator('[role=group] button').first();
+      const start = (await toggle.getAttribute('aria-expanded'))!;
+      const other = start === 'true' ? 'false' : 'true';
+
+      for (const expanded of [other, start]) {
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', expanded);
+        if (expanded === 'true') await expect(answer).toBeVisible();
+      }
+    });
+  });
+}
+
 test.describe('v2 quiet question at 390px', () => {
   test.use({ viewport: PHONE });
 

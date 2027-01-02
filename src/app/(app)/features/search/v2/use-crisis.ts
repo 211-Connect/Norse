@@ -2,14 +2,15 @@
 
 import {
   crisisViewOf,
-  crisisWasLeft,
+  crisisDeclined,
   emergencyQuestionOf,
 } from './v2-contract';
 import { useV2Navigate, useV2Search, useV2Url } from './use-v2-search';
+import { URGENCY } from './v2-codes';
 
 export const crisisDeclineChanges = (urgency: string | null) => ({
   crisis: 'no',
-  ...(urgency === 'U-0' && { urgency: null }),
+  ...(urgency === URGENCY.dangerNow && { urgency: null }),
 });
 
 export function useCrisisView() {
@@ -24,7 +25,7 @@ export function useCrisisView() {
 export function useCrisis() {
   const { view, emergencyQ, urgency, crisis } = useCrisisView();
   const { write } = useV2Navigate();
-  const left = crisisWasLeft(emergencyQ, crisis);
-  const leave = () => write(crisisDeclineChanges(urgency), undefined, true);
-  return { view, left, emergencyQ, leave };
+  const declined = crisisDeclined(emergencyQ, crisis);
+  const leave = () => write(crisisDeclineChanges(urgency), { answered: true });
+  return { view, declined, emergencyQ, leave };
 }

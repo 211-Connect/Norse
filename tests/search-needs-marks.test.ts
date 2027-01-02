@@ -5,12 +5,11 @@ import {
   answerChanges,
   crisisAnswerOf,
   crisisViewOf,
-  followUpSafety,
+  crisisAnswersAfterFollowUp,
   guideQuestionOf,
-  isTier1ListQuestion,
   nothingFitsOf,
   nextV2Params,
-  otherChanges,
+  typedFollowUpChanges,
   refineQuestionOf,
   withKeptAnswers,
   type NeedMarks,
@@ -121,11 +120,10 @@ test('the kind of a question sets its answer rules, whatever its id says', () =>
     needs: ['N-HOU'],
   });
   assert.deepStrictEqual(
-    otherChanges(renamed, 'zzqx', 'rent', none).unanswered,
+    typedFollowUpChanges(renamed, 'zzqx', 'rent', none).unanswered,
     [],
   );
   assert.equal(guideQuestionOf(responseOf(start, renamed), 3)?.id, 'q1');
-  assert.equal(isTier1ListQuestion(renamed), true);
 
   const unnamed = { ...foodKinds, id: 'area:N-FOD', kind: undefined };
   assert.deepStrictEqual(answerChanges(unnamed, [], none, 'none').not_needed, [
@@ -312,17 +310,6 @@ test('an old passed_needs option from an older API still marks not_needed', () =
   });
 });
 
-test('isTier1ListQuestion: start, spread and no_match only', () => {
-  assert.equal(isTier1ListQuestion(start), true);
-  assert.equal(isTier1ListQuestion(needQuestion('spread', AREAS)), true);
-  assert.equal(isTier1ListQuestion(needQuestion('no_match', AREAS)), true);
-  assert.equal(isTier1ListQuestion(foodKinds), false);
-  assert.equal(
-    isTier1ListQuestion(needQuestion('broaden:N-HOU', AREAS)),
-    false,
-  );
-});
-
 test('crisisAnswerOf reads crisis, with old links mapped', () => {
   const p = (q: string) => new URLSearchParams(q);
   assert.equal(crisisAnswerOf(p('crisis=yes')), 'yes');
@@ -383,8 +370,8 @@ test('refineQuestionOf: no asked list; the soft emergency is not an answer card'
   assert.equal(refineQuestionOf(responseOf(foodKinds))?.id, 'area:N-FOD');
 });
 
-test('otherChanges: the text joins the query; marks stay; Other leaves its options unanswered', () => {
-  const changes = otherChanges(foodKinds, 'food', 'for kids', {
+test('typedFollowUpChanges: the text joins the query; marks stay; Other leaves its options unanswered', () => {
+  const changes = typedFollowUpChanges(foodKinds, 'food', 'for kids', {
     needs: [],
     notNeeded: ['N-MON'],
     unanswered: [],
@@ -397,25 +384,25 @@ test('otherChanges: the text joins the query; marks stay; Other leaves its optio
   assert.equal(changes.urgency, null);
 });
 
-test('followUpSafety: keeps a seen crisis answer unless the new text is a crisis', () => {
+test('crisisAnswersAfterFollowUp: keeps a seen crisis answer unless the new text is a crisis', () => {
   const seen = { crisis: 'no', urgency: 'U-1' };
-  assert.deepStrictEqual(followUpSafety(seen, false), {
+  assert.deepStrictEqual(crisisAnswersAfterFollowUp(seen, false), {
     crisis: 'no',
     urgency: 'U-1',
   });
-  assert.deepStrictEqual(followUpSafety(seen, true), {
+  assert.deepStrictEqual(crisisAnswersAfterFollowUp(seen, true), {
     crisis: null,
     urgency: null,
   });
   assert.deepStrictEqual(
-    followUpSafety({ crisis: null, urgency: null }, false),
+    crisisAnswersAfterFollowUp({ crisis: null, urgency: null }, false),
     {
       crisis: null,
       urgency: null,
     },
   );
   assert.deepStrictEqual(
-    followUpSafety(
+    crisisAnswersAfterFollowUp(
       { crisis: 'no', urgency: 'U-1', foreignUrgency: true },
       false,
     ),
@@ -489,18 +476,6 @@ test('nothingFitsOf: no question, no needs, some not_needed shows the type-your-
   assert.equal(
     nothingFitsOf(needQuestion('start', AREAS), [], ['N-HOU-01']),
     false,
-  );
-});
-
-test('guide: a crisis view finishes even when nothing fits', async () => {
-  const { readFileSync } = await import('node:fs');
-  const src = readFileSync(
-    'src/app/(app)/shared/components/search/search-guide.tsx',
-    'utf8',
-  );
-  assert.match(
-    src,
-    /\(view !== 'none' \|\| \(!nothingFits && !showLocation && !question\)\)/,
   );
 });
 

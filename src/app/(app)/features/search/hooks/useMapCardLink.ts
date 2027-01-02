@@ -1,3 +1,4 @@
+import { isV2Enabled } from '@/app/(app)/features/search/v2/enabled';
 import { atom, useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { useMemo, useState } from 'react';
 import type { CSSProperties, FocusEvent } from 'react';
@@ -17,11 +18,12 @@ const LINKED_OUTLINE: CSSProperties = {
 
 /**
  * Props that tie a result card to its map pin: hovering or focusing the card
- * shows the pin, and the card is outlined in the theme blue while it is the picked one.
+ * shows the pin, and the card is outlined in the theme blue while it is the picked one,
+ * until the pointer leaves it.
  * Only the v2 page links them.
  */
 export function useMapCardLink(cardId: string) {
-  const v2 = useAppConfig().featureFlags?.enableV2Api === true;
+  const v2 = isV2Enabled(useAppConfig());
   const [pickedId, setPickedId] = useAtom(pickedCardIdAtom);
   const setHoveredId = useSetAtom(hoveredCardIdAtom);
   const [pickOutlineOff, setPickOutlineOff] = useAtom(pickOutlineOffAtom);

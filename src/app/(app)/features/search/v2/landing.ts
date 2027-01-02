@@ -41,22 +41,6 @@ export function resultsUrlFor(
   return serializeSearchUrl(written.intent, written.envelope, basePath);
 }
 
-export type LandingStep =
-  'box' | 'loading' | 'question' | 'location' | 'results';
-
-export function landingStep(state: {
-  query: string;
-  hasData: boolean;
-  showLocation: boolean;
-  hasQuestion: boolean;
-}): LandingStep {
-  if (!state.query) return 'box';
-  if (!state.hasData) return 'loading';
-  if (state.showLocation) return 'location';
-  if (state.hasQuestion) return 'question';
-  return 'results';
-}
-
 export function isResultsPath(pathname: string | null | undefined): boolean {
   return /^(\/[a-z]{2}(-[A-Za-z]{2})?)?\/search\/?$/.test(pathname ?? '');
 }

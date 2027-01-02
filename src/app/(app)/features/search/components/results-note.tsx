@@ -7,12 +7,12 @@ import { DialButton } from './dial-button';
 
 export const RESULTS_NOTE_BOX = 'bg-muted rounded-lg border p-3 text-sm';
 
-const TEST_ID: Record<Exclude<ResultsNote['kind'], 'weak'>, string> = {
+const TEST_ID: Record<Exclude<ResultsNote['kind'], 'weakMatch'>, string> = {
   nearby: 'nearby-note',
 };
 
 export function ResultsNoteView({ note }: { note: ResultsNote }) {
-  if (note.kind === 'weak') {
+  if (note.kind === 'weakMatch') {
     return (
       <div
         role="status"

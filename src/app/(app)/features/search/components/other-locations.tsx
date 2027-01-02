@@ -14,7 +14,7 @@ import { FoldToggle } from './fold-toggle';
 import { AddressComponent } from './search-card-components/address';
 import { HoursComponent } from './search-card-components/hours';
 
-export function FoldLocations({
+export function OtherLocations({
   followers,
   address,
   searchPoint,

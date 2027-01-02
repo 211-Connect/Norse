@@ -197,7 +197,7 @@ test('crisis lines lead the list once and the total counts each service once', (
       },
     },
   });
-  assert.deepEqual(tabs.crisisLines, { pinned: 1, all: 3 });
+  assert.deepEqual(tabs.crisisResults, { alwaysShown: 1, total: 3 });
   assert.deepEqual(ids(tabs.results), ['pin', 'b', 'x', 'a']);
   assert.deepEqual(ids(list.results), ids(tabs.results));
   assert.equal(list.totalResults, 4);

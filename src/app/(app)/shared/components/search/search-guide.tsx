@@ -8,6 +8,7 @@ import {
   FormEvent,
   CSSProperties,
   ReactNode,
+  RefObject,
   useEffect,
   useRef,
   useState,
@@ -40,7 +41,7 @@ import {
   resultCount,
   toCardQuestion,
   useAnswerPicks,
-  useFollowUpSafety,
+  useCrisisAnswersToKeep,
   valueOfLabel,
 } from '@/app/(app)/features/search/components/search-follow-up';
 import { useNavigateAiSearch } from '@/app/(app)/features/search/hooks';
@@ -76,6 +77,7 @@ import {
 import { searchGuideOpenAtom } from '@/app/(app)/shared/store/dialogs';
 import { useLockPageScroll } from '@/app/(app)/shared/hooks/use-lock-page-scroll';
 import {
+  guideStepOf,
   hasSavedLocation,
   keepsGuideOpen,
   asksLocationStep,
@@ -93,8 +95,9 @@ import {
 import { isEverywhereLocation } from '@/app/(app)/shared/lib/search-utils';
 import {
   nothingFitsOf,
-  otherChanges,
+  typedFollowUpChanges,
   type V2Changes,
+  type V2Question,
   visibleOptions,
 } from '@/app/(app)/features/search/v2/v2-contract';
 
@@ -353,6 +356,161 @@ export function SearchGuide({
   );
 }
 
+function PlaceStepCard({
+  backButton,
+  headingRef,
+  onPage,
+  requireLocation,
+  locationError,
+}: {
+  backButton: ReactNode;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  onPage: boolean;
+  requireLocation: boolean;
+  locationError: boolean;
+}) {
+  return (
+    <div className={cn(CARD_SURFACE, 'flex flex-col gap-3 p-3', QUESTION_TINT)}>
+      <div className="flex items-start gap-2">
+        {backButton}
+        <div className="min-w-0 flex-1">
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-2xl font-semibold outline-none"
+          >
+            Where should we look?
+          </h2>
+        </div>
+      </div>
+      {requireLocation && (
+        <p>We need your location to show services you can use.</p>
+      )}
+      <LocationSearchBar
+        inputId={LOCATION_INPUT_ID}
+        listClassName="z-30 rounded-md border border-gray-300 shadow-lg"
+        anchorList="input"
+        commitAfterLoad
+        rankEverywhere
+        clearTo="empty"
+        myLocationInList
+        large={onPage}
+        excludeEverywhere={requireLocation}
+        className="w-full"
+      />
+      {locationError && (
+        <p
+          role="alert"
+          className="border-red-700 text-red-700 rounded-lg border bg-red-50 p-3 font-semibold"
+        >
+          Add your location to continue. We can only show services where you
+          are.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function GuideQuestionCard({
+  question,
+  card,
+  optionClassName,
+  backButton,
+  headingRef,
+  onPage,
+  isPending,
+  picks,
+  answers,
+  showMore,
+  asksOwnAnswer,
+  onToggle,
+  onAnswer,
+  onOther,
+}: {
+  question: V2Question;
+  card: ReturnType<typeof toCardQuestion>;
+  optionClassName: string;
+  backButton: ReactNode;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  onPage: boolean;
+  isPending: boolean;
+  picks: string[];
+  answers: { label: string }[];
+  showMore: ReactNode;
+  asksOwnAnswer: boolean;
+  onToggle: (label: string) => void;
+  onAnswer: (labels: string[]) => void;
+  onOther: (text: string) => void;
+}) {
+  const { t } = useTranslation('common');
+  return (
+    <div
+      className={cn(CARD_SURFACE, 'flex flex-col gap-3 p-3', QUESTION_TINT)}
+      aria-busy={isPending}
+      data-testid="guide-question-box"
+    >
+      <div className="flex items-start gap-2">
+        {backButton}
+        <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-2">
+          <div className="min-w-0 flex-1">
+            <h2
+              ref={headingRef}
+              id="guide-question"
+              tabIndex={-1}
+              className="text-2xl font-semibold outline-none"
+            >
+              {card.text}
+            </h2>
+          </div>
+          <AnswersInfo key={question.id} answers={card.answers} />
+        </div>
+      </div>
+      <div
+        role="group"
+        aria-labelledby="guide-question"
+        className={
+          onPage
+            ? 'grid grid-cols-2 gap-2 [&>:not([data-testid=option-card])]:col-span-2'
+            : 'flex flex-col gap-2'
+        }
+      >
+        {answers.map((option) => {
+          const on = picks.includes(option.label);
+          return (
+            <OptionCard key={option.label} className={optionClassName}>
+              <button
+                type="button"
+                disabled={isPending}
+                aria-pressed={card.multi ? on : undefined}
+                className={cn(
+                  'group flex min-h-12 w-full grow cursor-pointer items-start gap-3 rounded-lg bg-transparent px-3 py-3 text-left font-medium disabled:opacity-60',
+                )}
+                onClick={() =>
+                  card.multi ? onToggle(option.label) : onAnswer([option.label])
+                }
+              >
+                {card.multi && <PickMark on={on} />}
+                <span className="flex flex-1 flex-col">{option.label}</span>
+              </button>
+            </OptionCard>
+          );
+        })}
+        {showMore}
+        {asksOwnAnswer && (
+          <OtherBox
+            key={question.id}
+            placeholder={t('v2_other_own', 'Other: type your own')}
+            onSubmit={onOther}
+          />
+        )}
+        <p className="sr-only" role="status">
+          {picks.length > 0 ? `${picks.length} picked.` : ''}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function SearchGuideFromUrl({
   placement = 'dialog',
   replacedPlace,
@@ -379,7 +537,7 @@ export function SearchGuideFromUrl({
     write,
     isPending: isWriting,
   } = useV2Navigate('replace');
-  const followUp = useFollowUpSafety();
+  const followUp = useCrisisAnswersToKeep();
   const writeAnswer: typeof answerWrite = (q, picked, extra, how) => {
     trackQuestionAnswered(q, picked);
     answerWrite(q, picked, extra, how);
@@ -482,11 +640,16 @@ export function SearchGuideFromUrl({
     </Button>
   );
   const nothingFits = nothingFitsOf(v2, needs, notNeeded);
-  const finished =
-    Boolean(data) &&
-    !isPending &&
-    !awaitsNewPlace &&
-    (view !== 'none' || (!nothingFits && !showLocation && !question));
+  const step = guideStepOf({
+    loaded: Boolean(data),
+    isPending,
+    awaitsNewPlace,
+    crisisShown: view !== 'none',
+    showLocation,
+    hasQuestion: Boolean(question),
+    nothingFits,
+  });
+  const finished = step === 'finished';
   const waiting = (!data && !error) || finished;
 
   const shownIds = useRef(new Set<string>());
@@ -549,7 +712,7 @@ export function SearchGuideFromUrl({
   useEffect(() => {
     if (!finished || placeUnwritten.current) return;
     if (onPage) toResults({}, 'replace');
-    else write({ refine: null }, 'replace');
+    else write({ refine: null }, { history: 'replace' });
   }, [finished]);
 
   if (!query || finished) return null;
@@ -577,7 +740,7 @@ export function SearchGuideFromUrl({
     if (question) setSkipped({ query, id: question.id });
     return toResults();
   };
-  const backToSearch = () => {
+  const discardAnswersAndEditSearch = () => {
     write({
       refine: null,
       needs: null,
@@ -594,7 +757,7 @@ export function SearchGuideFromUrl({
     clear();
     setFlagged((prev) => [...prev, text]);
     const picked = question ? picks.map((l) => valueOfLabel(question, l)) : [];
-    const changes = otherChanges(question, params.get('query'), text, {
+    const changes = typedFollowUpChanges(question, params.get('query'), text, {
       needs,
       notNeeded,
       unanswered,
@@ -613,7 +776,7 @@ export function SearchGuideFromUrl({
   const Shell = onPage ? PageShell : GuideShell;
   return (
     <Shell
-      dataStep={showLocation ? 'location' : question ? 'question' : 'loading'}
+      dataStep={step === 'nothing-fits' ? 'loading' : step}
       onClose={closeGuide}
     >
       <GuideRegion onPage={onPage}>
@@ -627,7 +790,7 @@ export function SearchGuideFromUrl({
                 type="button"
                 className="-ml-1 h-auto min-h-11 gap-1 px-1 text-sm font-semibold no-underline"
                 data-testid="guide-back-to-search"
-                onClick={backToSearch}
+                onClick={discardAnswersAndEditSearch}
               >
                 <ArrowLeft className="size-4" aria-hidden="true" />
                 Back to search
@@ -679,7 +842,7 @@ export function SearchGuideFromUrl({
           )}
         </p>
 
-        {data && (showLocation || card) && (
+        {data && (step === 'location' || step === 'question') && (
           <div className="relative" data-testid="guide-step-body">
             {data && busy && (
               <div className="absolute inset-0 z-10 bg-white">
@@ -690,132 +853,39 @@ export function SearchGuideFromUrl({
               className={cn('flex flex-col gap-4', data && busy && 'invisible')}
               inert={data && busy ? true : undefined}
             >
-              {showLocation && (
-                <div
-                  className={cn(
-                    CARD_SURFACE,
-                    'flex flex-col gap-3 p-3',
-                    QUESTION_TINT,
-                  )}
-                >
-                  <div className="flex items-start gap-2">
-                    {backButton}
-                    <div className="min-w-0 flex-1">
-                      <h2
-                        ref={headingRef}
-                        tabIndex={-1}
-                        className="text-2xl font-semibold outline-none"
-                      >
-                        Where should we look?
-                      </h2>
-                    </div>
-                  </div>
-                  {requireLocation && (
-                    <p>We need your location to show services you can use.</p>
-                  )}
-                  <LocationSearchBar
-                    inputId={LOCATION_INPUT_ID}
-                    listClassName="z-30 rounded-md border border-gray-300 shadow-lg"
-                    anchorList="input"
-                    commitAfterLoad
-                    rankEverywhere
-                    clearTo="empty"
-                    myLocationInList
-                    large={onPage}
-                    excludeEverywhere={requireLocation}
-                    className="w-full"
-                  />
-                  {locationError && (
-                    <p
-                      role="alert"
-                      className="border-red-700 text-red-700 rounded-lg border bg-red-50 p-3 font-semibold"
-                    >
-                      Add your location to continue. We can only show services
-                      where you are.
-                    </p>
-                  )}
-                </div>
+              {step === 'location' && (
+                <PlaceStepCard
+                  backButton={backButton}
+                  headingRef={headingRef}
+                  onPage={onPage}
+                  requireLocation={requireLocation}
+                  locationError={locationError}
+                />
               )}
 
               {card && style && question && (
-                <div
-                  className={cn(
-                    CARD_SURFACE,
-                    'flex flex-col gap-3 p-3',
-                    QUESTION_TINT,
-                  )}
-                  aria-busy={isPending}
-                  data-testid="guide-question-box"
-                >
-                  <div className="flex items-start gap-2">
-                    {backButton}
-                    <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-2">
-                      <div className="min-w-0 flex-1">
-                        <h2
-                          ref={headingRef}
-                          id="guide-question"
-                          tabIndex={-1}
-                          className="text-2xl font-semibold outline-none"
-                        >
-                          {card.text}
-                        </h2>
-                      </div>
-                      <AnswersInfo key={question.id} answers={card.answers} />
-                    </div>
-                  </div>
-                  <div
-                    role="group"
-                    aria-labelledby="guide-question"
-                    className={
-                      onPage
-                        ? 'grid grid-cols-2 gap-2 [&>:not([data-testid=option-card])]:col-span-2'
-                        : 'flex flex-col gap-2'
-                    }
-                  >
-                    {shownAnswers.map((option) => {
-                      const on = picks.includes(option.label);
-                      return (
-                        <OptionCard key={option.label} className={style.button}>
-                          <button
-                            type="button"
-                            disabled={isPending}
-                            aria-pressed={card.multi ? on : undefined}
-                            className={cn(
-                              'group flex min-h-12 w-full grow cursor-pointer items-start gap-3 rounded-lg bg-transparent px-3 py-3 text-left font-medium disabled:opacity-60',
-                            )}
-                            onClick={() =>
-                              card.multi
-                                ? toggle(option.label)
-                                : answerQuestion([option.label])
-                            }
-                          >
-                            {card.multi && <PickMark on={on} />}
-                            <span className="flex flex-1 flex-col">
-                              {option.label}
-                            </span>
-                          </button>
-                        </OptionCard>
-                      );
-                    })}
-                    {showMore}
-                    {question.allow_other && !foldsOther && (
-                      <OtherBox
-                        key={question.id}
-                        placeholder={t('v2_other_own', 'Other: type your own')}
-                        onSubmit={submitOther}
-                      />
-                    )}
-                    <p className="sr-only" role="status">
-                      {picks.length > 0 ? `${picks.length} picked.` : ''}
-                    </p>
-                  </div>
-                </div>
+                <GuideQuestionCard
+                  question={question}
+                  card={card}
+                  optionClassName={style.button}
+                  backButton={backButton}
+                  headingRef={headingRef}
+                  onPage={onPage}
+                  isPending={isPending}
+                  picks={picks}
+                  answers={shownAnswers}
+                  showMore={showMore}
+                  asksOwnAnswer={question.allow_other && !foldsOther}
+                  onToggle={toggle}
+                  onAnswer={answerQuestion}
+                  onOther={submitOther}
+                />
               )}
             </div>
           </div>
         )}
 
-        {nothingFits && !showLocation && !busy && (
+        {step === 'nothing-fits' && !busy && (
           <NothingFitsCard onSubmit={submitOther} />
         )}
 

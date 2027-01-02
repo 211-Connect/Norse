@@ -51,7 +51,7 @@ test('F13: None of these sits on the action row from the none_of_these flag, not
   assert.doesNotMatch(refine, /isNoneOption|noneAnswer/);
   assert.match(
     refine,
-    /\{!closedForm && showMore\}[\s\S]*?canSayNone && \([\s\S]*?data-testid="refine-none"/,
+    /data-testid="show-more-options"[\s\S]*?canSayNone && \([\s\S]*?data-testid="refine-none"/,
   );
   assert.equal(refine.match(/data-testid="refine-none"/g)?.length, 1);
 });
@@ -77,17 +77,17 @@ test('F18: scrolling an inner results panel past the limit collapses the box', (
   const page = {};
   const panel = {};
   tracker.seed(page, 0);
-  assert.equal(tracker.passed(panel, 900), false);
-  assert.equal(tracker.passed(panel, 930), false);
-  assert.equal(tracker.passed(panel, 960), true);
+  assert.equal(tracker.movedPastLimit(panel, 900), false);
+  assert.equal(tracker.movedPastLimit(panel, 930), false);
+  assert.equal(tracker.movedPastLimit(panel, 960), true);
 });
 
 test('F18: page scroll counts from the focus position, as before', () => {
   const tracker = scrollDistanceTracker(40);
   const page = {};
   tracker.seed(page, 100);
-  assert.equal(tracker.passed(page, 130), false);
-  assert.equal(tracker.passed(page, 150), true);
+  assert.equal(tracker.movedPastLimit(page, 130), false);
+  assert.equal(tracker.movedPastLimit(page, 150), true);
 });
 
 test('F18: the box listens to scroll from any scroller, not only the window', () => {

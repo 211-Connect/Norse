@@ -44,7 +44,13 @@ export function useFindResultPage() {
   );
 
   const find = useCallback(
-    async (pin: WantedPin, laterPages = true) => {
+    async ({
+      pin,
+      laterPages = true,
+    }: {
+      pin: WantedPin;
+      laterPages?: boolean;
+    }) => {
       if (!limit) return null;
       const last = Math.ceil(totalResults / limit);
       return findResultPage({

@@ -7,7 +7,7 @@ export function scrollDistanceTracker(limitPx: number) {
       moved = 0;
       last.set(scroller, position);
     },
-    passed(scroller: object, position: number) {
+    movedPastLimit(scroller: object, position: number) {
       const before = last.get(scroller);
       last.set(scroller, position);
       if (before !== undefined) moved += Math.abs(position - before);

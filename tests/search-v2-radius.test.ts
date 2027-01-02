@@ -15,7 +15,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
 import { SearchResultsProvider } from '../src/app/(app)/features/search/context/search-results-context';
-import { areaHref } from '../src/app/(app)/features/search/utils/radius';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
 import { radiusLead } from '../src/app/(app)/shared/lib/radius-phrase';
 import { DISTANCE_SELECT_TRIGGER_ID } from '../src/app/(app)/shared/lib/aria-constants';
@@ -138,19 +137,6 @@ test('v2 search: the radius dropdown sits in the filter panel, as on v1, and not
     assert.deepEqual([out.beside, out.panel], [0, 1]);
   }
   assert.match((await render()).besideSort, /id="sort-select"/);
-});
-
-test('area choice: changes written to the URL, back on page 1', () => {
-  const href = areaHref(
-    '/search',
-    new URLSearchParams('query=food&page=3&distance=5&region=place:1772000'),
-    { distance: '10', town: 'off' },
-  );
-  const params = new URL(href, 'http://x').searchParams;
-  assert.deepEqual(
-    ['distance', 'town', 'page', 'query', 'region'].map((k) => params.get(k)),
-    ['10', 'off', null, 'food', 'place:1772000'],
-  );
 });
 
 test('wiring: the filter panel has no radius control of its own', () => {

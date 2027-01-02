@@ -784,6 +784,21 @@ for (const width of UPRIGHT) {
   });
 }
 
+for (const width of UPRIGHT) {
+  // A person who taps the same pin again wants its card out of the way.
+  test(`${width}: a second tap on a pin closes its card`, async ({ page }) => {
+    await openResults(page, width);
+    await openMap(page);
+    const pin = getSearchMap(page).locator('.custom-marker').first();
+    const card = page.getByTestId('pin-card');
+    await expect(pin).toBeVisible();
+    await pin.dispatchEvent('click');
+    await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
+    await pin.dispatchEvent('click');
+    await expect(card).toHaveCount(0);
+  });
+}
+
 // A person who scrolls a little on an upright tablet sees no gap with list text
 // showing above the toolbar.
 test('834: the toolbar follows a header that has scrolled away', async ({

@@ -2,7 +2,9 @@ import { type RefObject, useEffect } from 'react';
 
 const ROW_SELECTOR = '[data-held-with-search]';
 
-export function useHeldHeight(ref: RefObject<HTMLElement | null>) {
+export function useHoldHeightDuringOutsideClick(
+  ref: RefObject<HTMLElement | null>,
+) {
   useEffect(() => {
     const form = ref.current;
     if (!form) return;

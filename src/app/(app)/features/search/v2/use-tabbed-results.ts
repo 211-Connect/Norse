@@ -37,8 +37,8 @@ import {
 } from './v2-contract';
 import {
   crisisFirst,
-  crisisLinesOf,
-  NO_CRISIS_LINES,
+  crisisResultsOf,
+  NO_CRISIS_RESULTS,
   v2Results,
 } from './v2-results';
 
@@ -63,12 +63,15 @@ export function useTabbedResultsOf({
   const crisis = useMemo(
     () =>
       v2 && !failed && view === 'high' && currentPage === 1
-        ? crisisLinesOf(data, v2.results, i18n.language)
-        : NO_CRISIS_LINES,
+        ? crisisResultsOf(data, v2.results, i18n.language)
+        : NO_CRISIS_RESULTS,
     [v2, failed, view, currentPage, data, i18n.language],
   );
-  const crisisLines = { pinned: crisis.pinned, all: crisis.lines.length };
-  const highlighted = crisisLines.all > 0;
+  const crisisResults = {
+    alwaysShown: crisis.alwaysShown,
+    total: crisis.cards.length,
+  };
+  const highlighted = crisisResults.total > 0;
 
   const needLabels = useNeedLabels(data);
   const tabNames = useMemo(
@@ -91,7 +94,7 @@ export function useTabbedResultsOf({
   const pickedTab = pickedNeedTab(pick, rawSearch, params.get('need_tab'));
   const defaultTab = useMemo(() => {
     const firstPage = data?.search.hits.hits ?? [];
-    const crisisIds = crisis.lines.map(({ _id }) => _id);
+    const crisisIds = crisis.cards.map(({ _id }) => _id);
     return defaultNeedTabOf(
       firstPage.filter((hit) => !crisisIds.includes(hit._id)),
       needs,
@@ -177,12 +180,12 @@ export function useTabbedResultsOf({
         ? apiTabs
         : v2On && (highlighted || !data?.need_tabs)
           ? needTabsOf(
-              cardHits.slice(crisisLines.all),
+              cardHits.slice(crisisResults.total),
               needs,
               tabNames,
               tabText,
               totalResults,
-              crisisLines.all,
+              crisisResults.total,
             )
           : [],
     [
@@ -191,7 +194,7 @@ export function useTabbedResultsOf({
       data,
       cardHits,
       highlighted,
-      crisisLines.all,
+      crisisResults.total,
       needs,
       tabNames,
       t,
@@ -207,7 +210,7 @@ export function useTabbedResultsOf({
             results
               .filter(
                 (_, i) =>
-                  i < crisisLines.all ||
+                  i < crisisResults.total ||
                   inNeedTab(cardHits[i], needs, activeTab),
               )
               .map((result) => result._id),
@@ -217,7 +220,7 @@ export function useTabbedResultsOf({
       showsTabs,
       tabResults,
       results,
-      crisisLines.all,
+      crisisResults.total,
       cardHits,
       needs,
       activeTab,
@@ -284,7 +287,7 @@ export function useTabbedResultsOf({
     matchedById,
     cardHits,
     needLabels,
-    crisisLines,
+    crisisResults,
     totalResults,
     highlighted,
     tabs,

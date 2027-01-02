@@ -25,7 +25,8 @@ test('the first question has no Back button, in the guide and beside the results
   assert.match(guideSrc(), /const backButton = canGoBack \? \(/);
   assert.doesNotMatch(guideSrc(), /onBackToSearch/);
   const followUp = read('search-follow-up.tsx');
-  assert.match(followUp, /\{canGoBack && \(\s*<BackButton/);
+  assert.match(followUp, /\{onBack && \(\s*<BackButton/);
+  assert.match(followUp, /onBack=\{canGoBack \? goBack : undefined\}/);
   assert.doesNotMatch(followUp, /SEARCH_INPUT_ID/);
 });
 

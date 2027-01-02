@@ -1,4 +1,3 @@
-import { urgencyTagOf } from '../src/app/(app)/features/search/v2/v2-contract';
 import { isSamePlace } from '../src/app/(app)/features/search/utils/fold-miles';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
@@ -206,13 +205,6 @@ test('folded rows are at the same place only when every address matches', () => 
   assert.equal(isSamePlace(undefined, [{ address: undefined }]), false);
 });
 
-test('only an answered urgency level gets a tag', () => {
-  assert.equal(urgencyTagOf('U-1'), 'Needed today');
-  for (const none of ['U-0', 'U-X', null, undefined, 'junk']) {
-    assert.equal(urgencyTagOf(none), undefined, String(none));
-  }
-});
-
 test('a cut leader with no followers on the page adds no locations note', async () => {
   registerHooks({
     resolve: (specifier, context, nextResolve) =>
@@ -223,11 +215,11 @@ test('a cut leader with no followers on the page adds no locations note', async 
           }
         : nextResolve(specifier, context),
   });
-  const { FoldLocations } =
-    await import('../src/app/(app)/features/search/components/fold-locations');
+  const { OtherLocations } =
+    await import('../src/app/(app)/features/search/components/other-locations');
   assert.equal(
     renderToStaticMarkup(
-      createElement(FoldLocations, {
+      createElement(OtherLocations, {
         followers: [],
         children: () => null,
       }),

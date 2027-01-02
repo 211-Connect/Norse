@@ -24,12 +24,12 @@ const fixture = (name: string) =>
 const view = (name: string) => v2BodyOf(fixture(name))!;
 
 const noteState = {
-  weak: false,
+  weakMatch: false,
   resultCount: 2,
   matchCount: 2,
   page: 1,
   contactNumber: undefined,
-  loading: false,
+  failed: false,
 };
 
 test('API fixture typed-place: the intent is read as sent', () => {

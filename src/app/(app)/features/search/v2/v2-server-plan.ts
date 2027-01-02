@@ -1,3 +1,4 @@
+import { isV2Enabled } from '@/app/(app)/features/search/v2/enabled';
 import { resultsBlockedWithoutPlace } from './guide-rules';
 import { v2CallString } from './v2-seed';
 
@@ -17,7 +18,7 @@ export function rawToSearchParams(raw: RawParams): URLSearchParams {
 export function serverSearchPlan(
   appConfig: { featureFlags?: { enableV2Api?: boolean } } | null | undefined,
 ): 'v1' | 'v2' {
-  return appConfig?.featureFlags?.enableV2Api === true ? 'v2' : 'v1';
+  return isV2Enabled(appConfig) ? 'v2' : 'v1';
 }
 
 export function v2ServerCall(raw: RawParams, limit?: number) {

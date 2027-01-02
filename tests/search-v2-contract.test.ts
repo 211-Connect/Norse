@@ -5,27 +5,24 @@ import { test } from 'node:test';
 import {
   answerChanges,
   pickedNeedChips,
-  withoutNeed,
   pushTrail,
   cardWording,
   emergencyQuestionOf,
   groupByMatchedNeeds,
   isSoftEmergency,
   isWeakMatch,
-  crisisPinsOf,
+  leadingCrisisResultIds,
   crisisViewOf,
   emptyShowsCrisisLines,
   crisisAnswerOf,
-  crisisWasLeft,
+  crisisDeclined,
   EMERGENCY_QUESTION_ID,
   isV2Body,
-  noMatchQuestionOf,
-  countTone,
   OPTION_LIMIT,
   visibleOptions,
-  pinsToTop,
-  otherChanges,
-  followUpSafety,
+  shouldStickToTop,
+  typedFollowUpChanges,
+  crisisAnswersAfterFollowUp,
   newTextAsksDanger,
   optionDescription,
   nextV2Params,
@@ -447,23 +444,23 @@ test('weak match: a Tier 1 pick writes needs and does not pass the other options
 
 test('weak match: Other text joins the query and writes no needs and no `other`', () => {
   const state = { needs: [], notNeeded: [], unanswered: [] };
-  const first = otherChanges(noMatch, 'zzqx', 'rent help', state);
+  const first = typedFollowUpChanges(noMatch, 'zzqx', 'rent help', state);
   assert.equal(first.query, 'zzqx. rent help');
   assert.equal('other' in first, false);
   assert.deepStrictEqual(first.needs, []);
   assert.equal(
-    otherChanges(noMatch, null, 'a ride to dialysis', state).query,
+    typedFollowUpChanges(noMatch, null, 'a ride to dialysis', state).query,
     'a ride to dialysis',
   );
   assert.equal(
-    otherChanges(noMatch, 'first', 'second', state).query,
+    typedFollowUpChanges(noMatch, 'first', 'second', state).query,
     'first. second',
   );
 });
 
 test('Other text keeps the needs; the crisis answer and urgency go (safety)', () => {
   const state = { needs: ['N-FOD'], notNeeded: ['N-HOU'], unanswered: [] };
-  const changes = otherChanges(noMatch, 'zzqx', 'rent help', state);
+  const changes = typedFollowUpChanges(noMatch, 'zzqx', 'rent help', state);
   const next = nextV2Params(
     new URLSearchParams(
       'query=zzqx&needs=N-FOD&passed_needs=N-HOU&urgency=U-2&crisis=no',
@@ -482,7 +479,7 @@ test('Other text keeps the needs; the crisis answer and urgency go (safety)', ()
 
 test('follow-up text on a shared link (foreign urgency) clears the popup answer so the popup asks again', () => {
   assert.deepStrictEqual(
-    followUpSafety(
+    crisisAnswersAfterFollowUp(
       { crisis: 'no', urgency: null, foreignUrgency: true },
       false,
     ),
@@ -492,20 +489,20 @@ test('follow-up text on a shared link (foreign urgency) clears the popup answer 
 
 test('follow-up text after a seen popup keeps the popup answer unless the new text is a crisis', () => {
   const seen = { crisis: 'no', urgency: 'U-X' };
-  assert.deepStrictEqual(followUpSafety(seen, false), {
+  assert.deepStrictEqual(crisisAnswersAfterFollowUp(seen, false), {
     crisis: 'no',
     urgency: 'U-X',
   });
-  assert.deepStrictEqual(followUpSafety(seen, true), {
+  assert.deepStrictEqual(crisisAnswersAfterFollowUp(seen, true), {
     crisis: null,
     urgency: null,
   });
   assert.deepStrictEqual(
-    followUpSafety({ crisis: null, urgency: 'U-2' }, false),
+    crisisAnswersAfterFollowUp({ crisis: null, urgency: 'U-2' }, false),
     { crisis: null, urgency: 'U-2' },
   );
   assert.deepStrictEqual(
-    followUpSafety({ crisis: null, urgency: null }, false),
+    crisisAnswersAfterFollowUp({ crisis: null, urgency: null }, false),
     {
       crisis: null,
       urgency: null,
@@ -551,15 +548,15 @@ test('newTextAsksDanger: any danger question on the new text alone counts, stron
 
 test('follow-up text with a danger sign asks again after a No, and keeps a Yes', () => {
   assert.deepStrictEqual(
-    followUpSafety({ crisis: 'no', urgency: 'U-1' }, true),
+    crisisAnswersAfterFollowUp({ crisis: 'no', urgency: 'U-1' }, true),
     { crisis: null, urgency: null },
   );
   assert.deepStrictEqual(
-    followUpSafety({ crisis: 'yes', urgency: null }, true),
+    crisisAnswersAfterFollowUp({ crisis: 'yes', urgency: null }, true),
     { crisis: 'yes', urgency: null },
   );
   assert.deepStrictEqual(
-    followUpSafety(
+    crisisAnswersAfterFollowUp(
       { crisis: 'yes', urgency: null, foreignUrgency: true },
       true,
     ),
@@ -569,7 +566,7 @@ test('follow-up text with a danger sign asks again after a No, and keeps a Yes',
 
 test('a kept popup answer survives the query change in the URL', () => {
   const changes = {
-    ...otherChanges(
+    ...typedFollowUpChanges(
       undefined,
       'I dont want to be here anymore',
       'I also dont have a car',
@@ -579,7 +576,7 @@ test('a kept popup answer survives the query change in the URL', () => {
         unanswered: [],
       },
     ),
-    ...followUpSafety({ crisis: 'yes', urgency: null }, false),
+    ...crisisAnswersAfterFollowUp({ crisis: 'yes', urgency: null }, false),
   };
   const next = nextV2Params(
     new URLSearchParams('query=I+dont+want+to+be+here+anymore&crisis=yes'),
@@ -620,7 +617,7 @@ test('Other text "he is hitting me" after a skipped emergency: the popup asks ag
   const state = { needs: [], notNeeded: [], unanswered: [] };
   for (const q of [emergencyQ, noMatch, urgencyQ, undefined]) {
     const url = new URLSearchParams('query=rent&crisis=no&urgency=U-1');
-    const changes = otherChanges(q, 'rent', 'he is hitting me', state);
+    const changes = typedFollowUpChanges(q, 'rent', 'he is hitting me', state);
     const next = nextV2Params(url, changes);
     assert.equal(next.get('query'), 'rent. he is hitting me');
     assert.equal(next.has('crisis'), false, `crisis dropped for ${q?.id}`);
@@ -637,7 +634,7 @@ test('Other text in the guide order: the extra comes last and wins', () => {
   for (const q of [emergencyQ, urgencyQ, noMatch]) {
     const merged = {
       ...answerChanges(q, ['U-1'], state),
-      ...otherChanges(q, 'rent', 'he is hitting me', state),
+      ...typedFollowUpChanges(q, 'rent', 'he is hitting me', state),
     };
     const next = nextV2Params(
       new URLSearchParams('query=rent&crisis=no&urgency=U-1'),
@@ -651,7 +648,7 @@ test('Other text in the guide order: the extra comes last and wins', () => {
 
 test('Other text on another question marks its open options unanswered', () => {
   const rent: V2Question = { ...noMatch, id: 'area_hou', kind: 'area' };
-  const changes = otherChanges(rent, 'rent', 'x', {
+  const changes = typedFollowUpChanges(rent, 'rent', 'x', {
     needs: [],
     notNeeded: [],
     unanswered: [],
@@ -660,13 +657,12 @@ test('Other text on another question marks its open options unanswered', () => {
   assert.deepStrictEqual(changes.unanswered, ['N-FOD', 'N-HOU', 'N-MON']);
 });
 
-test('isWeakMatch and noMatchQuestionOf read the response', () => {
+test('isWeakMatch reads the response', () => {
   const base = {
     clarification: { rules_version: 'r', questions: [noMatch] },
   } as unknown as V2Response;
   assert.equal(isWeakMatch(base), false);
   assert.equal(isWeakMatch({ ...base, weak_match: true }), true);
-  assert.equal(noMatchQuestionOf(base)?.id, 'no_match');
 });
 
 test('nextV2Params: a new query text also drops asked (Question 22.3)', () => {
@@ -678,13 +674,6 @@ test('nextV2Params: a new query text also drops asked (Question 22.3)', () => {
   assert.equal(next.get('location'), 'Sampleton');
   const same = nextV2Params(current, { query: ' rent ' });
   assert.equal(same.get('asked'), 'U-1,start');
-});
-
-test('countTone: null and absent draw nothing, 0 is red', () => {
-  assert.equal(countTone(null), 'none');
-  assert.equal(countTone(undefined), 'none');
-  assert.equal(countTone(0), 'zero');
-  assert.equal(countTone(12), 'some');
 });
 
 test('visibleOptions: no option is dropped for its words', () => {
@@ -713,10 +702,10 @@ test('visibleOptions: the no-match question shows 3 need areas, the rest behind 
 });
 
 test('pinsToTop: a question box pins when about 85% of it has left the view', () => {
-  assert.equal(pinsToTop({ top: 200, bottom: 400 }, 48), false);
-  assert.equal(pinsToTop({ top: -100, bottom: 100 }, 48), false);
-  assert.equal(pinsToTop({ top: -130, bottom: 70 }, 48), true);
-  assert.equal(pinsToTop({ top: -300, bottom: -100 }, 48), true);
+  assert.equal(shouldStickToTop({ top: 200, bottom: 400 }, 48), false);
+  assert.equal(shouldStickToTop({ top: -100, bottom: 100 }, 48), false);
+  assert.equal(shouldStickToTop({ top: -130, bottom: 70 }, 48), true);
+  assert.equal(shouldStickToTop({ top: -300, bottom: -100 }, 48), true);
 });
 
 test('optionDescription gives the server text, and nothing for a missing or blank one', () => {
@@ -953,7 +942,7 @@ test('crisisPinsOf: reads crisis_pin from the Norse-API #408 hits', () => {
     { _id: 'p1', crisis_pin: true as const, _source: { name: 'Lifeline' } },
     { _id: 'n1', _source: { name: 'Pantry' } },
   ];
-  assert.deepEqual(crisisPinsOf(hits), ['p1']);
+  assert.deepEqual(leadingCrisisResultIds(hits), ['p1']);
 });
 
 test('crisisPinsOf: a folded follower does not end the leading crisis_pin run', () => {
@@ -963,12 +952,12 @@ test('crisisPinsOf: a folded follower does not end the leading crisis_pin run', 
     { _id: 'b', crisis_pin: true as const },
     { _id: 'c' },
   ];
-  assert.deepEqual(crisisPinsOf(hits), ['a', 'b']);
+  assert.deepEqual(leadingCrisisResultIds(hits), ['a', 'b']);
 });
 
 test('crisisPinsOf: a tenant-pinned service is not a crisis pin', () => {
   assert.deepEqual(
-    crisisPinsOf([{ _id: 't1', _source: { pinned: true } }]),
+    leadingCrisisResultIds([{ _id: 't1', _source: { pinned: true } }]),
     [],
   );
 });
@@ -976,12 +965,12 @@ test('crisisPinsOf: a tenant-pinned service is not a crisis pin', () => {
 test('crisisPinsOf: the leading crisis_pin run, at most 3', () => {
   const hit = (id: string, pin?: boolean) =>
     pin ? { _id: id, crisis_pin: true as const } : { _id: id };
-  assert.deepEqual(crisisPinsOf([hit('a', true), hit('b', true), hit('c')]), [
-    'a',
-    'b',
-  ]);
   assert.deepEqual(
-    crisisPinsOf([
+    leadingCrisisResultIds([hit('a', true), hit('b', true), hit('c')]),
+    ['a', 'b'],
+  );
+  assert.deepEqual(
+    leadingCrisisResultIds([
       hit('a', true),
       hit('b', true),
       hit('c', true),
@@ -989,21 +978,22 @@ test('crisisPinsOf: the leading crisis_pin run, at most 3', () => {
     ]),
     ['a', 'b', 'c'],
   );
-  assert.deepEqual(crisisPinsOf([hit('a'), hit('b', true)]), []);
-  assert.deepEqual(crisisPinsOf([hit('a', true), hit('b'), hit('c', true)]), [
-    'a',
-  ]);
-  assert.deepEqual(crisisPinsOf([]), []);
+  assert.deepEqual(leadingCrisisResultIds([hit('a'), hit('b', true)]), []);
+  assert.deepEqual(
+    leadingCrisisResultIds([hit('a', true), hit('b'), hit('c', true)]),
+    ['a'],
+  );
+  assert.deepEqual(leadingCrisisResultIds([]), []);
 });
 
-test('crisisWasLeft: after "Not in a crisis" on any emergency question', () => {
-  assert.equal(crisisWasLeft(crisisQ('popup'), 'no'), true);
-  assert.equal(crisisWasLeft(crisisQ('popup'), 'unanswered'), true);
-  assert.equal(crisisWasLeft(crisisQ('popup'), 'yes'), false);
-  assert.equal(crisisWasLeft(crisisQ('popup'), null), false);
-  assert.equal(crisisWasLeft(crisisQ('before_results'), 'no'), true);
-  assert.equal(crisisWasLeft(crisisQ('before_results'), null), false);
-  assert.equal(crisisWasLeft(undefined, 'no'), false);
+test('crisisDeclined: after "Not in a crisis" on any emergency question', () => {
+  assert.equal(crisisDeclined(crisisQ('popup'), 'no'), true);
+  assert.equal(crisisDeclined(crisisQ('popup'), 'unanswered'), true);
+  assert.equal(crisisDeclined(crisisQ('popup'), 'yes'), false);
+  assert.equal(crisisDeclined(crisisQ('popup'), null), false);
+  assert.equal(crisisDeclined(crisisQ('before_results'), 'no'), true);
+  assert.equal(crisisDeclined(crisisQ('before_results'), null), false);
+  assert.equal(crisisDeclined(undefined, 'no'), false);
 });
 
 test('the not-in-a-crisis id is the emergency question id', () => {
@@ -1020,11 +1010,6 @@ test('pickedNeedChips: keeps need order and drops codes without a label', () => 
     { code: 'b', label: 'Food' },
   ]);
   assert.deepEqual(pickedNeedChips([], labels), []);
-});
-
-test('withoutNeed: removes one code and keeps the rest', () => {
-  assert.deepEqual(withoutNeed(['a', 'b', 'c'], 'b'), { needs: ['a', 'c'] });
-  assert.deepEqual(withoutNeed(['a'], 'a'), { needs: [] });
 });
 
 test('pushTrail: appends an entry', () => {
@@ -1059,21 +1044,90 @@ test('withKeptAnswers: new query text, or no current query, keeps nothing', () =
 });
 
 test('F2: an empty list under the crisis prompt shows the crisis lines, not "No results found"', () => {
-  assert.equal(emptyShowsCrisisLines('medium', 0, false), true);
-  assert.equal(emptyShowsCrisisLines('medium', 3, false), false);
-  assert.equal(emptyShowsCrisisLines('none', 0, false), false);
-  assert.equal(emptyShowsCrisisLines('high', 0, false), false);
-  assert.equal(emptyShowsCrisisLines('medium', 0, true), false);
+  assert.equal(
+    emptyShowsCrisisLines({ view: 'medium', resultCount: 0, failed: false }),
+    true,
+  );
+  assert.equal(
+    emptyShowsCrisisLines({ view: 'medium', resultCount: 3, failed: false }),
+    false,
+  );
+  assert.equal(
+    emptyShowsCrisisLines({ view: 'none', resultCount: 0, failed: false }),
+    false,
+  );
+  assert.equal(
+    emptyShowsCrisisLines({ view: 'high', resultCount: 0, failed: false }),
+    false,
+  );
+  assert.equal(
+    emptyShowsCrisisLines({ view: 'medium', resultCount: 0, failed: true }),
+    false,
+  );
 });
 
 test('after No, a text that finds nothing still shows the crisis lines, not "No results found"', () => {
   for (const crisis of ['no', 'unanswered'] as const)
-    assert.equal(emptyShowsCrisisLines('none', 0, false, crisis, true), true);
-  assert.equal(emptyShowsCrisisLines('none', 3, false, 'no', true), false);
-  assert.equal(emptyShowsCrisisLines('none', 0, true, 'no', true), false);
-  assert.equal(emptyShowsCrisisLines('none', 0, false, 'no', false), false);
-  assert.equal(emptyShowsCrisisLines('none', 0, false, null, true), false);
-  assert.equal(emptyShowsCrisisLines('high', 0, false, 'yes', true), false);
+    assert.equal(
+      emptyShowsCrisisLines({
+        view: 'none',
+        resultCount: 0,
+        failed: false,
+        crisis,
+        weakMatch: true,
+      }),
+      true,
+    );
+  assert.equal(
+    emptyShowsCrisisLines({
+      view: 'none',
+      resultCount: 3,
+      failed: false,
+      crisis: 'no',
+      weakMatch: true,
+    }),
+    false,
+  );
+  assert.equal(
+    emptyShowsCrisisLines({
+      view: 'none',
+      resultCount: 0,
+      failed: true,
+      crisis: 'no',
+      weakMatch: true,
+    }),
+    false,
+  );
+  assert.equal(
+    emptyShowsCrisisLines({
+      view: 'none',
+      resultCount: 0,
+      failed: false,
+      crisis: 'no',
+      weakMatch: false,
+    }),
+    false,
+  );
+  assert.equal(
+    emptyShowsCrisisLines({
+      view: 'none',
+      resultCount: 0,
+      failed: false,
+      crisis: null,
+      weakMatch: true,
+    }),
+    false,
+  );
+  assert.equal(
+    emptyShowsCrisisLines({
+      view: 'high',
+      resultCount: 0,
+      failed: false,
+      crisis: 'yes',
+      weakMatch: true,
+    }),
+    false,
+  );
 });
 
 const crisisReplies = JSON.parse(

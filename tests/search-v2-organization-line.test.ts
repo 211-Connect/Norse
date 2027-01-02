@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { OrganizationLineView } from '../src/app/(app)/features/search/components/organization-line';
-import { textlessSort } from '../src/app/(app)/features/search/utils/sort-options';
+import { serverSortInsteadOfRelevance } from '../src/app/(app)/features/search/utils/sort-options';
 import { nextV2Params } from '../src/app/(app)/features/search/v2/v2-contract';
 import {
   organizationChanges,
@@ -181,8 +181,11 @@ test('one organization pages past row 10,000 and is shown in the order the API u
       ),
     );
   assert.equal(call('page=900').get('page'), '900');
-  assert.equal(textlessSort(call('')), 'organization');
-  assert.equal(textlessSort(call('coords=-120,46')), 'distance');
+  assert.equal(serverSortInsteadOfRelevance(call('')), 'organization');
+  assert.equal(
+    serverSortInsteadOfRelevance(call('coords=-120,46')),
+    'distance',
+  );
 });
 
 test('the choice keeps the place that the typed text named', () => {

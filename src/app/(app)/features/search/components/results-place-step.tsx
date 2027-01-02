@@ -31,11 +31,11 @@ function usePlaceWriter() {
       searchCoordinates,
       searchRegion,
     );
-    if (changes) write(changes, 'replace');
+    if (changes) write(changes, { history: 'replace' });
   };
 }
 
-export function useAskedPlaceWrite(asking: boolean) {
+export function useWritePlaceAfterAnswer(asking: boolean) {
   const searchLocation = useAtomValue(searchLocationAtom);
   const writePlace = usePlaceWriter();
   const lastLocation = useRef(searchLocation);

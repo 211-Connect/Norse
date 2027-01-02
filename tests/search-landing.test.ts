@@ -4,7 +4,6 @@ import { test } from 'node:test';
 
 import {
   isDirectResultsLink,
-  landingStep,
   resultsUrlFor,
   toLandingUrl,
   isResultsPath,
@@ -65,20 +64,6 @@ test('direct link without a query: a taxonomy or needs alone goes straight to th
     true,
   );
   assert.equal(isDirectResultsLink(asParams('needs=%20')), false);
-});
-
-test('landing step: box, loading, location, question, then results', () => {
-  const base = {
-    query: 'rent',
-    hasData: true,
-    showLocation: false,
-    hasQuestion: true,
-  };
-  assert.equal(landingStep({ ...base, query: '' }), 'box');
-  assert.equal(landingStep({ ...base, hasData: false }), 'loading');
-  assert.equal(landingStep({ ...base, showLocation: true }), 'location');
-  assert.equal(landingStep(base), 'question');
-  assert.equal(landingStep({ ...base, hasQuestion: false }), 'results');
 });
 
 const none = { needs: [], notNeeded: [], unanswered: [] };

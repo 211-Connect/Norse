@@ -6,6 +6,7 @@ import {
 } from './search-params-table';
 import type { ViewMode } from '@/app/(app)/shared/utils/view-mode';
 import { isFlatAnswer, legacyBodyOf } from './v2-flat-answer';
+import { NO_NEED_CODE, URGENCY } from './v2-codes';
 
 export type V2Parameter = 'needs' | 'not_needed' | 'passed_needs' | 'urgency';
 
@@ -22,7 +23,7 @@ export type V2Option = {
 
   secondary?: boolean;
 
-  urgency?: 'U-1';
+  urgency?: typeof URGENCY.today;
 };
 
 export type V2Hotline = { label: string; number: string };
@@ -230,9 +231,6 @@ export type QuestionStyle = 'emergency' | V2Style;
 export const styleOf = (q: PlacementInput): QuestionStyle =>
   canonicalType(q.type) === 'emergency' ? 'emergency' : styleOfQuestion(q);
 
-export const isUrgentQuestion = (q: Pick<V2Question, 'type'>) =>
-  canonicalType(q.type) !== 'need';
-
 export const goesAboveResults = (q: PlacementInput, inCrisis: boolean) =>
   canonicalType(q.type) === 'emergency' ||
   (!inCrisis && placementOf(q) === 'before_results');
@@ -253,6 +251,26 @@ export const questionSlotOf = (
   return wide === false ? 'side' : undefined;
 };
 
+export type QuestionShape = 'open' | 'strip' | 'bar' | 'folded';
+
+export const questionShapeOf = ({
+  stuck,
+  collapsed,
+  beside,
+  opened,
+  wide,
+}: {
+  stuck: boolean;
+  collapsed: boolean;
+  beside: boolean;
+  opened: boolean;
+  wide: boolean | undefined;
+}): QuestionShape => {
+  if (stuck) return collapsed ? 'bar' : 'open';
+  if (beside && !opened) return 'strip';
+  return collapsed && !wide ? 'folded' : 'open';
+};
+
 export const isSoftEmergency = (q?: PlacementInput) =>
   Boolean(q) && placementOf(q!) !== 'popup';
 
@@ -261,9 +279,6 @@ export const isNoMatchQuestion = (q: Pick<V2Question, 'kind'>) =>
 
 export const isWeakMatch = (response?: V2Response) =>
   response?.weak_match === true;
-
-export const noMatchQuestionOf = (response?: V2Response) =>
-  response?.clarification.questions.find(isNoMatchQuestion);
 
 export type CrisisView = 'high' | 'medium' | 'none';
 
@@ -277,7 +292,7 @@ export function crisisAnswerOf(
   const raw = params.get('crisis');
   if (raw === 'declined') return 'no';
   if (raw && CRISIS_ANSWERS.has(raw)) return raw as CrisisAnswer;
-  return params.get('urgency') === 'U-0' ? 'yes' : null;
+  return params.get('urgency') === URGENCY.dangerNow ? 'yes' : null;
 }
 
 export function crisisViewOf(
@@ -289,43 +304,55 @@ export function crisisViewOf(
   if (crisis === 'yes') return 'high';
   if (crisis) return 'none';
   if (!q) return 'none';
-  if (urgency && urgency !== 'U-X') return 'none';
+  if (urgency && urgency !== URGENCY.notSaid) return 'none';
   if (!isSoftEmergency(q)) return 'high';
   return stale ? 'none' : 'medium';
 }
 
-export const emptyShowsCrisisLines = (
-  view: CrisisView,
-  resultCount: number,
-  failed: boolean,
-  crisis: CrisisAnswer | null = null,
-  weak = false,
-): boolean => {
-  const leftWithNoMatch = weak && (crisis === 'no' || crisis === 'unanswered');
-  return (view === 'medium' || leftWithNoMatch) && resultCount === 0 && !failed;
+export const emptyShowsCrisisLines = ({
+  view,
+  resultCount,
+  failed,
+  crisis = null,
+  weakMatch = false,
+}: {
+  view: CrisisView;
+  resultCount: number;
+  failed: boolean;
+  crisis?: CrisisAnswer | null;
+  weakMatch?: boolean;
+}): boolean => {
+  const declinedWithWeakMatch =
+    weakMatch && (crisis === 'no' || crisis === 'unanswered');
+  return (
+    (view === 'medium' || declinedWithWeakMatch) && resultCount === 0 && !failed
+  );
 };
 
-export const MAX_CRISIS_PINS = 3;
+export const MAX_LEADING_CRISIS_RESULTS = 3;
 
-export function crisisPinsOf(
+export function leadingCrisisResultIds(
   hits: readonly Pick<V2Hit, '_id' | '_source' | 'crisis_pin' | 'folded'>[],
 ): string[] {
   const ids: string[] = [];
   for (const hit of hits) {
     if (hit.folded) continue;
-    if (hit.crisis_pin !== true || ids.length >= MAX_CRISIS_PINS) break;
+    if (hit.crisis_pin !== true || ids.length >= MAX_LEADING_CRISIS_RESULTS)
+      break;
     ids.push(hit._id);
   }
   return ids;
 }
 
-export const crisisWasLeft = (
+export const crisisDeclined = (
   q: Pick<V2Question, 'id'> | undefined,
   crisis: CrisisAnswer | null,
 ) => Boolean(q) && (crisis === 'no' || crisis === 'unanswered');
 
-export const isUrgencyAnswered = (urgency?: string | null) =>
-  Boolean(urgency) && urgency !== 'U-0' && urgency !== 'U-X';
+export const isNonEmergencyUrgency = (urgency?: string | null) =>
+  Boolean(urgency) &&
+  urgency !== URGENCY.dangerNow &&
+  urgency !== URGENCY.notSaid;
 
 const FOLLOW_UP_JOIN = '. ';
 
@@ -338,7 +365,7 @@ export const isV2Body = (body: unknown): body is V2Response => {
   );
 };
 
-export const v2ViewOf = (body: V2Response): V2Response =>
+export const toPageResponse = (body: V2Response): V2Response =>
   isFlatAnswer(body) ? legacyBodyOf(body) : body;
 
 export const questionKey = (q: {
@@ -346,7 +373,7 @@ export const questionKey = (q: {
   about?: string | null;
 }): string => (q.about ? `${q.kind}:${q.about}` : q.kind);
 
-const withQuestionKeys = (body: V2Response): V2Response => {
+const withStableQuestionIds = (body: V2Response): V2Response => {
   const questions = body.clarification.questions;
   if (!questions.some((q) => q.kind)) return body;
   return {
@@ -363,7 +390,9 @@ const withQuestionKeys = (body: V2Response): V2Response => {
 };
 
 export const v2BodyOf = (body: unknown): V2Response | null =>
-  isV2Body(body) ? withQuestionKeys(readNeedTabs(v2ViewOf(body))) : null;
+  isV2Body(body)
+    ? withStableQuestionIds(resolveNeedTabHits(toPageResponse(body)))
+    : null;
 
 export const emergencyQuestionOf = (response?: V2Response) =>
   response?.clarification.questions.find(
@@ -533,7 +562,7 @@ function hitsByIds(
 export const facetsOfTab = (data: V2Response, tab: string | null) =>
   data.need_tabs?.find((entry) => entry.key === tab)?.facets ?? data.facets;
 
-export function readNeedTabs(body: V2Response): V2Response {
+export function resolveNeedTabHits(body: V2Response): V2Response {
   if (!body.need_tabs) return body;
   const byId = new Map(body.search.hits.hits.map((hit) => [hit._id, hit]));
   const needTabs = body.need_tabs.map((tab) => ({
@@ -697,11 +726,6 @@ export const needsNoMatchText = (
   return names.length > 0 ? `for ${names.join(' or ')}` : 'for your answers';
 };
 
-export const withoutNeed = (
-  needs: readonly string[],
-  code: string,
-): V2Changes => ({ needs: needs.filter((n) => n !== code) });
-
 export type TrailAnswer = { value: string; label: string };
 
 export type TrailEntry = {
@@ -791,15 +815,6 @@ export type NeedMarks = {
 
 export type AnswerHow = 'skip' | 'none';
 
-const TIER1_LIST_KINDS = new Set<V2Question['kind']>([
-  'start',
-  'spread',
-  'no_match',
-]);
-
-export const isTier1ListQuestion = (q: Pick<V2Question, 'kind'>) =>
-  TIER1_LIST_KINDS.has(q.kind);
-
 export const guessedAreaOf = (
   q: Pick<V2Question, 'kind' | 'about'>,
 ): string | undefined =>
@@ -821,13 +836,13 @@ function markChanges(before: NeedMarks, after: NeedMarks): V2Changes {
   return changes;
 }
 
-const EMERGENCY_URGENCY = new Set(['U-1', 'U-2']);
+const EMERGENCY_URGENCY = new Set<string>([URGENCY.today, URGENCY.thisWeek]);
 
 function emergencyChanges(
   picked: readonly string[],
   options: readonly V2Option[],
 ): V2Changes {
-  if (picked.includes('U-0')) return { crisis: 'yes' };
+  if (picked.includes(URGENCY.dangerNow)) return { crisis: 'yes' };
   const urgency = options.find(
     (o) => o.parameter === 'urgency' && picked.includes(o.value),
   )?.value;
@@ -914,8 +929,6 @@ function withMark(
   return { ...cleared, [mark]: [...cleared[mark], code] };
 }
 
-const SKIPPED_URGENCY = 'U-X';
-
 function urgencyChanges(
   options: readonly V2Option[],
   picked: readonly string[],
@@ -928,7 +941,7 @@ function urgencyChanges(
   if (urgency) return { urgency };
   const isSkipped =
     chosen.length === 0 && options.some((o) => o.parameter === 'urgency');
-  return isSkipped ? { urgency: SKIPPED_URGENCY } : {};
+  return isSkipped ? { urgency: URGENCY.notSaid } : {};
 }
 
 export const answeredNeedQuestionOf = (
@@ -939,7 +952,7 @@ export const answeredNeedQuestionOf = (
     q.options.some((o) => o.parameter === 'needs' && picked.includes(o.value)),
   );
 
-export function otherChanges(
+export function typedFollowUpChanges(
   question: V2Question | undefined,
   currentQuery: string | null,
   text: string,
@@ -972,7 +985,7 @@ export function otherChanges(
 
 export const EMERGENCY_QUESTION_ID = 'emergency';
 
-export function followUpSafety(
+export function crisisAnswersAfterFollowUp(
   seen: {
     crisis: string | null;
     urgency: string | null;
@@ -1012,7 +1025,7 @@ export const refineQuestionOf = (
   skippedId?: string,
 ): V2Question | undefined =>
   skippedQuestionOf(response, skippedId) ??
-  unansweredHighNeedOf(response) ??
+  beforeResultsNeedQuestionOf(response) ??
   response?.clarification.questions.find(
     (q) =>
       !isEmergencyQuestion(q) && REFINE_PLACEMENTS.includes(placementOf(q)),
@@ -1026,7 +1039,7 @@ const skippedQuestionOf = (
     (q) => q.id === id && !isEmergencyQuestion(q),
   );
 
-const unansweredHighNeedOf = (response: V2Response | undefined) =>
+const beforeResultsNeedQuestionOf = (response: V2Response | undefined) =>
   response?.clarification.questions.find(
     (q) =>
       canonicalType(q.type) === 'need' && placementOf(q) === 'before_results',
@@ -1062,7 +1075,7 @@ export const withoutNX = (needs: string | null) => {
   const kept = (needs ?? '')
     .split(',')
     .map((v) => v.trim())
-    .filter((v) => v && v !== 'N-X');
+    .filter((v) => v && v !== NO_NEED_CODE);
   return kept.length ? kept.join(',') : null;
 };
 
@@ -1163,7 +1176,7 @@ export function v2FilterPairs(
 
 const PIN_VISIBLE_SHARE = 0.15;
 
-export const pinsToTop = (
+export const shouldStickToTop = (
   box: { top: number; bottom: number },
   pinTop: number,
 ) => box.bottom - pinTop < (box.bottom - box.top) * PIN_VISIBLE_SHARE;
@@ -1175,10 +1188,8 @@ export const BLOCKING_OPTION_LIMIT = 3;
 type FoldableOption = Pick<V2Option, 'label' | 'value'> &
   Partial<Pick<V2Option, 'secondary' | 'preselected'>>;
 
-const FOLDED_URGENCY_VALUE = 'U-3';
-
 const isFolded = (o: FoldableOption) =>
-  Boolean(o.secondary) || o.value === FOLDED_URGENCY_VALUE;
+  Boolean(o.secondary) || o.value === URGENCY.later;
 
 export function visibleOptions<T extends FoldableOption>(
   q: Partial<Pick<V2Question, 'kind'>>,
@@ -1201,26 +1212,6 @@ export function visibleOptions<T extends FoldableOption>(
   return { shown, hidden: options.length - shown.length };
 }
 
-export const countTone = (
-  count: number | null | undefined,
-): 'none' | 'zero' | 'some' =>
-  typeof count !== 'number' || !Number.isFinite(count)
-    ? 'none'
-    : count === 0
-      ? 'zero'
-      : 'some';
-
 export const optionDescription = (
   option: Pick<V2Option, 'description'>,
 ): string | undefined => option.description?.trim() || undefined;
-
-const URGENCY_TAGS: Record<string, string> = {
-  'U-1': 'Needed today',
-  'U-2': 'Deadline coming',
-  'U-3': 'Not urgent',
-  'U-4': 'Planning ahead',
-};
-
-export const urgencyTagOf = (
-  urgency: string | null | undefined,
-): string | undefined => URGENCY_TAGS[urgency ?? ''];

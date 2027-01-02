@@ -61,7 +61,7 @@ test('the radius circle is yellow on v1 and v2', () => {
   assert.match(legend(false), /border-color:#eab308/);
   assert.match(legend(true), /border-color:#eab308/);
   assert.match(
-    read(`${MAP}maplibre/map.tsx`),
+    read(`${MAP}maplibre/search-outlines.ts`),
     /isRadius \? SEARCH_RADIUS_COLOR : SEARCH_AREA_COLOR/,
   );
 });

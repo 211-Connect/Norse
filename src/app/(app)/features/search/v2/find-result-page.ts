@@ -13,7 +13,7 @@ export const showsPin = (result: ResultType, pin: WantedPin): boolean =>
   result._id === pin.id ||
   Boolean(pin.resourceId && result.id === pin.resourceId);
 
-/** The id of the card that shows `pin`, as a leader, a folded follower or, by group key, the leader of a follower the page cut. */
+/** The id of the card that shows `pin`, as the shown location, another location or, by group key, the shown location of another location the page cut. */
 export const cardShowing = (
   results: readonly ResultType[],
   pin: WantedPin,

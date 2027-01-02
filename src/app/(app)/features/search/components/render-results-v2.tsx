@@ -1,5 +1,6 @@
 'use client';
 
+import { isV2Enabled } from '@/app/(app)/features/search/v2/enabled';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import {
   Fragment,
@@ -37,7 +38,7 @@ import { CardLayoutRenderer } from './card-layout-renderer';
 import { CrisisCard, HotlineNumbers } from './emergency-box';
 import { emergencyLineHotlines } from '@/utils/emergency-hotlines';
 import { SearchRefineQuestion } from './search-follow-up';
-import { FoldLocations } from './fold-locations';
+import { OtherLocations } from './other-locations';
 import { needTabSwitchingAtom } from '../v2/need-tab-state';
 import {
   TabbedResultsContext,
@@ -50,7 +51,10 @@ import { OrganizationLineView } from './organization-line';
 import { ResultsNoteView } from './results-note';
 import { townCorrectionOf, typedTownLine } from '../v2/v2-typed-town';
 import { SpellingLine } from './spelling-line';
-import { ResultsPlaceStep, useAskedPlaceWrite } from './results-place-step';
+import {
+  ResultsPlaceStep,
+  useWritePlaceAfterAnswer,
+} from './results-place-step';
 import { ResultsSkeleton } from './results-skeleton';
 import { V2ErrorCard } from './v2-error-card';
 import { useV2Failure } from './v2-failure-context';
@@ -119,7 +123,7 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
     results,
     matchedById,
     needLabels,
-    crisisLines,
+    crisisResults,
     highlighted,
     activeTab,
     showsTabs,
@@ -129,11 +133,14 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
   } = useTabbedResults();
   const [pickedId, setPickedId] = useAtom(pickedCardIdAtom);
   const [moreAsked, setMoreAsked] = useState(false);
-  const extraLines = results.slice(crisisLines.pinned, crisisLines.all);
+  const extraLines = results.slice(
+    crisisResults.alwaysShown,
+    crisisResults.total,
+  );
   const moreOpen =
     moreAsked || extraLines.some((line) => holdsCard(line, pickedId));
   const appConfig = useAppConfig();
-  const v2 = appConfig?.featureFlags?.enableV2Api === true;
+  const v2 = isV2Enabled(appConfig);
   const { needs, params, crisis } = useV2Url();
   const { failed, retry, retrying } = useV2Failure();
   const navigating = useAtomValue(resultsNavigationsAtom) > 0;
@@ -141,13 +148,13 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
   const pageSize = appConfig?.search?.resultsLimit ?? results.length;
   const { write } = useV2Navigate();
   const asksPlaceInCrisis = view === 'high' && !region && !params.get('coords');
-  const markQuestionUsed = useAskedPlaceWrite(
+  const markQuestionUsed = useWritePlaceAfterAnswer(
     placeBlocked || asksPlaceInCrisis,
   );
   const pastLastPage =
     totalResults > 0 && fetched.length === 0 && Boolean(params.get('page'));
   useEffect(() => {
-    if (pastLastPage) write({}, 'replace');
+    if (pastLastPage) write({}, { history: 'replace' });
   }, [pastLastPage]);
 
   const pending = v2ResultsPending({
@@ -169,9 +176,9 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
     Array.isArray(hit.matched_needs),
   );
 
-  const isCrisisAt = (i: number) => i < crisisLines.all;
+  const isCrisisAt = (i: number) => i < crisisResults.total;
   const isClosedAt = (i: number) =>
-    !moreOpen && i >= crisisLines.pinned && i < crisisLines.all;
+    !moreOpen && i >= crisisResults.alwaysShown && i < crisisResults.total;
 
   const switching = useAtomValue(needTabSwitchingAtom);
   const crisisHighlight = useCrisisHighlight();
@@ -187,7 +194,7 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
                   ? tabScope.rankOf.get(result._id)
                   : undefined) ?? resultRank(currentPage, pageSize, i))
               : undefined,
-            highlight: i < crisisLines.all ? crisisHighlight : undefined,
+            highlight: i < crisisResults.total ? crisisHighlight : undefined,
           },
         ]),
       ),
@@ -198,7 +205,7 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
       tabScope,
       currentPage,
       pageSize,
-      crisisLines.all,
+      crisisResults.total,
       crisisHighlight.label,
     ],
   );
@@ -207,7 +214,7 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
   }, [cardMarks, setCardMarks]);
   useEffect(() => () => setCardMarks(new Map()), [setCardMarks]);
 
-  const weak = isWeakMatch(data) && needs.length === 0;
+  const weakMatch = isWeakMatch(data) && needs.length === 0;
   const noMatch =
     needsChecked &&
     currentPage === 1 &&
@@ -215,25 +222,25 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
     groups.every((g) => g === 'none');
 
   const note = resultsNoteOf(data, {
-    weak,
+    weakMatch,
     resultCount: results.length,
     matchCount: nonCrisisCount(results, data?.search.hits.hits ?? []),
     page: currentPage,
     contactNumber,
-    loading: failed,
+    failed,
   });
   const corrected = isPlaceholderData ? undefined : data?.corrected_query;
   const townLine = typedTownLine(data);
   const townCorrection = townLine && townCorrectionOf(townLine, corrected);
   const orgLine = organizationLine(isPlaceholderData ? null : data, params);
   const tenantHotlines = appConfig?.search?.hotlines;
-  const showsCrisisLines = emptyShowsCrisisLines(
+  const showsCrisisLines = emptyShowsCrisisLines({
     view,
-    results.length,
+    resultCount: results.length,
     failed,
     crisis,
-    weak,
-  );
+    weakMatch,
+  });
   const searchPoint = useSearchPoint();
 
   const crisisCard = (
@@ -271,8 +278,9 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
     );
   }
 
-  const firstOther = highlighted ? crisisLines.all : -1;
-  const toggleAfter = (moreOpen ? crisisLines.all : crisisLines.pinned) - 1;
+  const firstOther = highlighted ? crisisResults.total : -1;
+  const toggleAfter =
+    (moreOpen ? crisisResults.total : crisisResults.alwaysShown) - 1;
   return (
     <>
       {crisisCard}
@@ -362,7 +370,7 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
                 {t('v2_crisis_more_results', 'More results')}
               </h3>
             )}
-            <FoldLocations
+            <OtherLocations
               followers={result.followers}
               address={result.address}
               searchPoint={searchPoint}
@@ -388,7 +396,7 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
                   }
                 />
               )}
-            </FoldLocations>
+            </OtherLocations>
           </>
         );
 

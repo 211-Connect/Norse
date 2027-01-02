@@ -5,7 +5,7 @@ import {
 } from '@/lib/telemetry/search';
 import type { SearchEngine } from '@/types/appConfig';
 
-import { isV2Body, totalOf, v2ViewOf } from './v2-contract';
+import { isV2Body, totalOf, toPageResponse } from './v2-contract';
 
 export type V2SearchSettings = {
   searchEngine?: SearchEngine;
@@ -22,7 +22,7 @@ export function v2SearchObservation(
   params: Pick<URLSearchParams, 'get'>,
   settings?: V2SearchSettings | null,
 ): SearchObservation {
-  const view = isV2Body(body) ? v2ViewOf(body) : null;
+  const view = isV2Body(body) ? toPageResponse(body) : null;
   return {
     api: 'v2',
     engine: settings?.searchEngine ?? 'classic',

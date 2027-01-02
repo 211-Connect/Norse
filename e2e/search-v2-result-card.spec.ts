@@ -11,7 +11,7 @@ import {
   SEATTLE,
   test,
 } from './helpers';
-import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
+import { ASYNC_UI_TIMEOUT_MS, SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /** The v2 result card: title, rank box, favorite button and detail button. */
 
@@ -76,12 +76,14 @@ for (const width of [390, 1280]) {
       const heart = title
         .locator('..')
         .getByRole('button', { name: /^Favorite/ });
-      const titleBox = (await title.boundingBox())!;
-      const heartBox = (await heart.boundingBox())!;
-      expect(heartBox.x - (titleBox.x + titleBox.width)).toBeGreaterThanOrEqual(
-        9.5,
-      );
-      expect(Math.abs(heartBox.y - titleBox.y)).toBeLessThanOrEqual(8);
+      await expect(async () => {
+        const titleBox = (await title.boundingBox())!;
+        const heartBox = (await heart.boundingBox())!;
+        expect(
+          heartBox.x - (titleBox.x + titleBox.width),
+        ).toBeGreaterThanOrEqual(9.5);
+        expect(Math.abs(heartBox.y - titleBox.y)).toBeLessThanOrEqual(8);
+      }).toPass({ timeout: ASYNC_UI_TIMEOUT_MS });
     });
 
     test('Print and Share keep the standard outline button, not the pill', async ({

@@ -132,7 +132,7 @@ test('question box: a large title in the page, smaller once pinned', () => {
   const card = read(`${APP}features/search/components/search-follow-up.tsx`);
   assert.match(
     card,
-    /pin\.pinned\s*\? 'text-lg max-md:text-base'\s*: 'text-\[1\.375rem\] leading-snug'/,
+    /stuck\s*\? 'text-lg max-md:text-base'\s*: 'text-\[1\.375rem\] leading-snug'/,
   );
 });
 
@@ -201,7 +201,10 @@ test('landing wait: one status line, no skeleton and no buttons before the first
   assert.match(guide, /const waiting = \(!data && !error\) \|\| finished;/);
   assert.doesNotMatch(guide, /\{!data && !error && <GuideSkeleton \/>\}/);
   assert.match(guide, /showBottomBar\(\{\s*waiting,\s*showBar,/);
-  assert.match(guide, /\{data && \(showLocation \|\| card\) && \(/);
+  assert.match(
+    guide,
+    /\{data && \(step === 'location' \|\| step === 'question'\) && \(/,
+  );
 });
 
 test('guide actions: the dialog row sticks to the bottom and stays one row on a phone', () => {
@@ -225,7 +228,7 @@ test('landing close: focus goes to the home search box, after the path is home',
 
 test('refine card: a beside-results question is a short strip with Expand', () => {
   const src = read(`${APP}features/search/components/search-follow-up.tsx`);
-  assert.match(src, /const strip = beside && !pin\.pinned/);
+  assert.match(src, /const strip = shape === 'strip'/);
   assert.match(src, /data-testid="refine-expand"/);
 });
 
@@ -249,14 +252,14 @@ test('guide: no back arrow, no pick-all hint, no option counts (B7)', () => {
   assert.doesNotMatch(guide, /OptionCount/);
 });
 
-test('isUrgencyAnswered: only U-1 to U-4 count as answered', async () => {
-  const { isUrgencyAnswered } =
+test('isNonEmergencyUrgency: only U-1 to U-4 count as answered', async () => {
+  const { isNonEmergencyUrgency } =
     await import('../src/app/(app)/features/search/v2/v2-contract');
-  assert.equal(isUrgencyAnswered('U-1'), true);
-  assert.equal(isUrgencyAnswered('U-2'), true);
-  assert.equal(isUrgencyAnswered('U-0'), false);
-  assert.equal(isUrgencyAnswered('U-X'), false);
-  assert.equal(isUrgencyAnswered(null), false);
+  assert.equal(isNonEmergencyUrgency('U-1'), true);
+  assert.equal(isNonEmergencyUrgency('U-2'), true);
+  assert.equal(isNonEmergencyUrgency('U-0'), false);
+  assert.equal(isNonEmergencyUrgency('U-X'), false);
+  assert.equal(isNonEmergencyUrgency(null), false);
 });
 
 test('bottom bar: Continue replaces Show results now while options are picked; no Continue below the list', () => {

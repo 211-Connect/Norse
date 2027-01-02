@@ -39,8 +39,8 @@ import { v2QueryText } from '../utils/v2-query-text';
 import { resultsBlockedWithoutPlace } from './guide-rules';
 import { resultsUrlFor } from './landing';
 import {
-  isForeignUrgency,
-  markUrgency,
+  isUrgencyFromSomeoneElsesLink,
+  rememberUrgencyAnsweredHere,
   subscribeUrgencyMarks,
 } from './urgency-marks';
 import { V2_PAGE_FRESH_MS } from './loaded-pages';
@@ -85,7 +85,7 @@ export function useV2Url() {
   const query = v2QueryText(raw);
   const foreignUrgency = useSyncExternalStore(
     subscribeUrgencyMarks,
-    () => isForeignUrgency(query, raw.get('urgency')),
+    () => isUrgencyFromSomeoneElsesLink(query, raw.get('urgency')),
     () => false,
   );
   const chosenDistance = useAtomValue(searchDistanceAtom);
@@ -332,9 +332,9 @@ export function useV2Prefetch() {
   );
 }
 
-function rememberAnswer(changes: V2Changes, next: URLSearchParams) {
+function rememberUrgencyAnswer(changes: V2Changes, next: URLSearchParams) {
   if (typeof changes.urgency === 'string') {
-    markUrgency(v2QueryText(next), changes.urgency);
+    rememberUrgencyAnsweredHere(v2QueryText(next), changes.urgency);
   }
 }
 
@@ -451,12 +451,18 @@ export function useV2Navigate(defaultHistory: 'push' | 'replace' = 'push') {
   const write = useCallback(
     (
       changes: V2Changes,
-      history = defaultHistory,
-      answered = 'asked' in changes,
-      answers?: TrailAnswer[],
+      {
+        history = defaultHistory,
+        answered = 'asked' in changes,
+        answers,
+      }: {
+        history?: typeof defaultHistory;
+        answered?: boolean;
+        answers?: TrailAnswer[];
+      } = {},
     ) => {
       const next = nextV2Params(params, changes);
-      rememberAnswer(changes, next);
+      rememberUrgencyAnswer(changes, next);
       if (answered) {
         const entry = { query, params: params.toString(), answers };
         setTrail((trail) =>
@@ -497,9 +503,7 @@ export function useV2Navigate(defaultHistory: 'push' | 'replace' = 'push') {
           ...answerChanges(question, picked, marks, how),
           ...extra,
         },
-        defaultHistory,
-        true,
-        answersOf(question, picked, how),
+        { answered: true, answers: answersOf(question, picked, how) },
       );
     },
     [marks, write, defaultHistory],
@@ -508,7 +512,7 @@ export function useV2Navigate(defaultHistory: 'push' | 'replace' = 'push') {
   const toResults = useCallback(
     (changes: V2Changes = {}, history = defaultHistory) => {
       const next = nextV2Params(params, changes);
-      rememberAnswer(changes, next);
+      rememberUrgencyAnswer(changes, next);
       startTransition(() => {
         router[historyFromOverlay(history)](
           resultsUrlFor(next.toString(), appConfig.search.searchEngine),

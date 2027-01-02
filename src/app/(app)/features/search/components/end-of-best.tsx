@@ -22,7 +22,7 @@ export function EndOfBest({ hasMore }: { hasMore: boolean }) {
     hasMore,
     stale: lists?.stale ?? false,
   });
-  if (!ends || !lists?.cut || !lists.counts.best) return null;
+  if (!ends || !lists?.hasRelevanceCutoff || !lists.counts.best) return null;
   const { best, all } = lists.counts;
   const showAll = all
     ? t('show_all_count', {

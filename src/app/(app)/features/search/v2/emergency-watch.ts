@@ -3,7 +3,7 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import {
   emergencyQuestionOf,
   isSoftEmergency,
-  isUrgencyAnswered,
+  isNonEmergencyUrgency,
   isV2Body,
 } from './v2-contract';
 
@@ -19,7 +19,7 @@ function answersQuery(
   const [name, tenant, , callString] = key;
   if (name !== 'v2-search' || tenant !== tenantId) return false;
   const call = new URLSearchParams(String(callString));
-  if (isUrgencyAnswered(call.get('urgency'))) return false;
+  if (isNonEmergencyUrgency(call.get('urgency'))) return false;
   return (call.get('query') ?? call.get('taxonomy'))?.trim() === query;
 }
 

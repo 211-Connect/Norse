@@ -6,7 +6,7 @@ import {
   addDefaultDistance,
   type AreaSettingsSource,
 } from '../utils/area-settings';
-import { keepOneArea } from '../utils/radius';
+import { normalizeDistanceParam } from '../utils/radius';
 
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
 import { addGrouping, type GroupingSource } from './v2-grouping';
@@ -62,7 +62,7 @@ export function buildPinsUrl(
 ): string {
   const outgoing = new URLSearchParams(pinsCallString(incoming));
   dropInvalid(outgoing);
-  keepOneArea(outgoing);
+  normalizeDistanceParam(outgoing);
   addDefaultDistance(outgoing, areaSettings);
   addAddressDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);

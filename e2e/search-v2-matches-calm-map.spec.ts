@@ -43,10 +43,11 @@ async function matchesNumber(page: Page) {
 }
 
 async function watchMapMoves(page: Page) {
-  await getSearchMap(page).evaluate((root) => {
-    const map = root.matches('[data-map-center]')
-      ? root
-      : root.querySelector('[data-map-center]')!;
+  const searchMap = getSearchMap(page);
+  const drawnMap = searchMap
+    .and(page.locator('[data-map-center]'))
+    .or(searchMap.locator('[data-map-center]'));
+  await drawnMap.evaluate((map) => {
     (window as any).__moves = 0;
     new MutationObserver((records) => {
       for (const record of records) {

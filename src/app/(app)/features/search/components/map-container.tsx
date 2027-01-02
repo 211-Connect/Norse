@@ -32,6 +32,7 @@ import {
   groupPinsBySite,
   omitPagePins,
 } from '../utils/map-pins';
+import { searchedPlaceOf } from '../utils/searched-place';
 import { useGrantedDeviceLocation } from '../hooks/useGrantedDeviceLocation';
 import { useRegionArea } from '../hooks/useRegionArea';
 import {
@@ -145,10 +146,20 @@ export function MapContainer({
   const onAddLocation = useAddLocationAt();
   const v2 = appConfig.featureFlags.enableV2Api;
   const urlParams = useSearchParams();
-  const pickedArea = v2 && !typedAddress && urlParams?.get('region');
-  const townSearch = Boolean(region || pickedArea);
   const v2Point = useSearchPoint();
-  const framePerson = v2 && !townSearch ? (v2Point ?? userCoords) : null;
+  const {
+    point: searchPoint,
+    person: framePerson,
+    isArea: townSearch,
+  } = searchedPlaceOf({
+    v2,
+    region,
+    urlRegion: urlParams?.get('region'),
+    typedAddress,
+    v2Point,
+    v1Point: searchCoordinates,
+    userCoords,
+  });
   const frameKey = useMemo(() => {
     const params = new URLSearchParams(urlParams?.toString());
     // How the search is looked at does not make it another search.
@@ -175,7 +186,6 @@ export function MapContainer({
 
   // An area search shows its outline, and neither point.
   const userLocation = townSearch ? null : deviceLocation;
-  const searchPoint = v2 ? v2Point : searchCoordinates;
   const searchLat = searchPoint?.[1];
   const searchLng = searchPoint?.[0];
   const searchLocation = useMemo((): [number, number] | null => {

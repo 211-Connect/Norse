@@ -75,10 +75,13 @@ export const trackQuestionAnswered = (
     questionAnsweredPayload(q, answers),
   );
 
-export const trackEmergencyShown = (
-  mode: 'box' | 'card' | 'prompt',
-  soft: boolean,
-) =>
+export const trackEmergencyShown = ({
+  mode,
+  soft,
+}: {
+  mode: 'box' | 'card' | 'prompt';
+  soft: boolean;
+}) =>
   trackEvent(
     AnalyticsEvent.V2EmergencyShown,
     AnalyticsTools.Umami,

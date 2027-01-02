@@ -6,11 +6,12 @@ import {
   addDefaultDistance,
   type AreaSettingsSource,
 } from '../utils/area-settings';
-import { keepOneArea } from '../utils/radius';
+import { normalizeDistanceParam } from '../utils/radius';
 import { isV2Body, v2FilterPairs } from './v2-contract';
 import { DEFAULT_V2_LOCALE } from './v2-host-tenant';
 import { V2_FORWARD } from './search-params-table';
 import { addGrouping, type GroupingSource } from './v2-grouping';
+import { URGENCY } from './v2-codes';
 
 export { V2_FORWARD };
 
@@ -54,7 +55,7 @@ export function v2ApiPath(
   return path;
 }
 
-const URGENCY = ['U-0', 'U-1', 'U-2', 'U-3', 'U-4', 'U-X'];
+const URGENCY_VALUES = Object.values(URGENCY);
 const CRISIS = ['yes', 'no', 'unanswered', 'declined'];
 const CLARIFY = ['auto', 'never'];
 const RELEVANCE_CUTOFF = ['on', 'loose', 'off'];
@@ -106,7 +107,7 @@ export function validV2Value(
     case 'unanswered':
       return validNeedCodes(key, raw);
     case 'urgency':
-      return oneOf(URGENCY, raw);
+      return oneOf(URGENCY_VALUES, raw);
     case 'crisis':
       return oneOf(CRISIS, raw);
     case 'clarify':
@@ -196,7 +197,7 @@ export function buildV2Url(
       outgoing.append(key, value);
     }
   }
-  keepOneArea(outgoing);
+  normalizeDistanceParam(outgoing);
   addDefaultDistance(outgoing, areaSettings);
   addAddressDistance(outgoing, areaSettings);
   addAreaSettings(outgoing, areaSettings);

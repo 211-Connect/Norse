@@ -10,7 +10,7 @@ import {
 } from '../src/app/(app)/features/search/v2/v2-contract';
 import {
   crisisFirst,
-  crisisLinesOf,
+  crisisResultsOf,
   v2Results,
 } from '../src/app/(app)/features/search/v2/v2-results';
 
@@ -25,7 +25,7 @@ const answer = (hits: V2Hit[], more: unknown, total = hits.length) =>
 const pageOf = (data: V2Response, loaded: V2Hit[] = []) => {
   const { results } = v2Results(data, [])!;
   const later = v2Results(answer(loaded, undefined), [])!.results;
-  const crisis = crisisLinesOf(data, results);
+  const crisis = crisisResultsOf(data, results);
   return { crisis, shown: crisisFirst([...results, ...later], crisis) };
 };
 const ids = (cards: { _id: string }[]) => cards.map(({ _id }) => _id);
@@ -38,7 +38,7 @@ test('a picked topic whose lines are all in the list shows 6 services, not 9', (
   );
   const { crisis, shown } = pageOf(data);
   assert.deepEqual(ids(shown), ['a', 'b', 'c', 'f', 'd', 'e']);
-  assert.equal(crisis.pinned, 3);
+  assert.equal(crisis.alwaysShown, 3);
   assert.equal(shownTotalOf(data), 6);
 });
 
@@ -70,7 +70,7 @@ test('no crisis pins, no crisis_more or no answer: the list stays as it is', () 
   assert.deepEqual(ids(pageOf(answer(list, [hit('x')])).shown), ['a', 'b']);
   assert.deepEqual(ids(pageOf(answer(list, undefined)).shown), ['a', 'b']);
   assert.deepEqual(ids(pageOf(answer([pin('a')], 'x')).shown), ['a']);
-  assert.deepEqual(crisisLinesOf(undefined, []).lines, []);
+  assert.deepEqual(crisisResultsOf(undefined, []).cards, []);
 });
 
 test('an API that does not send in_results yet: the total stays as it is today', () => {

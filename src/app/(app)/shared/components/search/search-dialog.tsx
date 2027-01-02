@@ -48,7 +48,7 @@ import { SearchDialogHeaderActions } from './search-dialog-header-actions';
 import { SearchBar } from './search-bar';
 import {
   useNavigateAiSearch,
-  useUserLocationNavigator,
+  useUserCoordsSync,
 } from '@/app/(app)/features/search/hooks';
 import { useOnSearchSubmit } from '@/app/(app)/features/search/hooks/useOnSearchSubmit';
 import {
@@ -301,7 +301,7 @@ export function SearchDialog({
     [send],
   );
 
-  useUserLocationNavigator({ isDialogOpen: open });
+  useUserCoordsSync({ isDialogOpen: open });
 
   // On a results page the place is the one the results are for: leaving the
   // dialog without a search puts it back. Elsewhere (home) a picked place

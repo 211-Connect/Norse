@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { textlessSort } from '../src/app/(app)/features/search/utils/sort-options';
+import { serverSortInsteadOfRelevance } from '../src/app/(app)/features/search/utils/sort-options';
 import {
   isV2Body,
   shownTotalOf,
@@ -10,7 +10,7 @@ import {
   v2BodyOf,
 } from '../src/app/(app)/features/search/v2/v2-contract';
 import {
-  crisisLinesOf,
+  crisisResultsOf,
   hitToResult,
   v2Results,
 } from '../src/app/(app)/features/search/v2/v2-results';
@@ -211,7 +211,7 @@ test('new answer: flat crisis_more lines become the hits the page reads', () => 
     ],
   })!;
   assert.deepEqual(
-    crisisLinesOf(view, v2Results(view, [])!.results).lines.map((r) => [
+    crisisResultsOf(view, v2Results(view, [])!.results).cards.map((r) => [
       r._id,
       r.serviceName,
       r.phone,
@@ -232,7 +232,7 @@ test('switch-day answer: hits keep their sort value, so a town-only list is show
     .hits;
   assert.deepEqual(hits[0].sort, sort);
   assert.equal(
-    textlessSort(new URLSearchParams('query=Yakima'), hits),
+    serverSortInsteadOfRelevance(new URLSearchParams('query=Yakima'), hits),
     'organization',
   );
 });

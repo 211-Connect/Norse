@@ -9,6 +9,7 @@ import {
   EmergencyLine,
   emergencyLineHotlines,
 } from '../src/app/(app)/features/search/components/emergency-line';
+import { hotlinesOf } from '../src/app/(app)/features/search/v2/v2-contract';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
 import { hotlineHelp } from '../src/utils/emergency-hotlines';
 import { searchHotlinesFor } from '../src/utils/hotlines';
@@ -180,31 +181,32 @@ test('buildAppConfig sets search.hotlines through searchHotlinesFor with the v2 
 });
 
 test('S-13 the danger popup: tenant numbers first, then 911 and 988, no duplicates', async () => {
-  const { popupHotlines } =
-    await import('../src/app/(app)/features/search/components/emergency-line');
   const n = (rows: { number: string }[]) => rows.map((r) => r.number);
   const tenant = [{ label: 'County Crisis', number: '555-123-4567' }];
-  assert.deepEqual(n(popupHotlines([])), ['911', '988']);
-  assert.deepEqual(n(popupHotlines(tenant, tenant)), [
+  assert.deepEqual(n(emergencyLineHotlines(undefined, [])), ['911', '988']);
+  assert.deepEqual(n(emergencyLineHotlines(tenant, tenant)), [
     '555-123-4567',
     '911',
     '988',
   ]);
-  assert.deepEqual(n(popupHotlines(tenant)), ['555-123-4567', '911', '988']);
-  assert.deepEqual(n(popupHotlines([], tenant)), [
+  assert.deepEqual(n(emergencyLineHotlines(undefined, tenant)), [
+    '555-123-4567',
+    '911',
+    '988',
+  ]);
+  assert.deepEqual(n(emergencyLineHotlines(tenant, [])), [
     '555-123-4567',
     '911',
     '988',
   ]);
   const spaced = [{ label: 'Our lifeline', number: '9-8-8' }];
-  const out = popupHotlines(spaced, spaced);
+  const out = emergencyLineHotlines(spaced, spaced);
   assert.deepEqual(n(out), ['9-8-8', '911']);
   assert.equal(out[0].label, 'Our lifeline');
-  assert.deepEqual(n(popupHotlines([{ label: 'A', number: '555' }])), [
-    '555',
-    '911',
-    '988',
-  ]);
+  assert.deepEqual(
+    n(emergencyLineHotlines(undefined, [{ label: 'A', number: '555' }])),
+    ['555', '911', '988'],
+  );
 });
 
 test('S-13 a tenant without the v2 flag: no tenant hotlines reach the list, the card draws only what it is given', async () => {
@@ -227,8 +229,6 @@ test('S-13 a tenant without the v2 flag: no tenant hotlines reach the list, the 
 });
 
 test('F-1 the /find guide card: tenant, API, 911 and 988 merge like the results page', async () => {
-  const { guideHotlines } =
-    await import('../src/app/(app)/features/search/components/emergency-line');
   const tenant = [{ label: 'County Crisis', number: '5551234567' }];
   const emergencyQ = {
     id: 'emergency',
@@ -236,11 +236,13 @@ test('F-1 the /find guide card: tenant, API, 911 and 988 merge like the results 
     hotlines: tenant,
   } as never;
   assert.deepEqual(
-    guideHotlines(tenant, emergencyQ).map((h) => h.number),
+    emergencyLineHotlines(tenant, hotlinesOf(emergencyQ)).map((h) => h.number),
     ['5551234567', '911', '988'],
   );
   assert.deepEqual(
-    guideHotlines(undefined, undefined).map((h) => h.number),
+    emergencyLineHotlines(undefined, hotlinesOf(undefined)).map(
+      (h) => h.number,
+    ),
     ['911', '988'],
   );
 });

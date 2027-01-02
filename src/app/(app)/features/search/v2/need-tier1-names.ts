@@ -96,7 +96,7 @@ const NEED_ANSWER_NAMES: ReadonlyMap<string, OwnWords> = new Map([
   ['N-FOD-01', { en: "Can't afford food", es: 'No puedo pagar comida' }],
 ]);
 
-export function answerName(
+export function answerLabelWithOverrides(
   option: { value?: string; label: string },
   language: string,
 ): string {

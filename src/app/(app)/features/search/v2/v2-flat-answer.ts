@@ -1,4 +1,4 @@
-import { legacyBlocksOf, type V2NewBlocks } from './v2-answer-blocks';
+import { toPageBlocks, type V2NewBlocks } from './v2-answer-blocks';
 import { pageQuestionOf, type V2AnswerQuestion } from './v2-answer-questions';
 import type { V2Hit, V2Hotline, V2Question, V2Response } from './v2-contract';
 
@@ -134,7 +134,7 @@ const asLegacySource = (result: V2FlatResult): Record<string, unknown> => {
   });
 };
 
-export const legacyHitOf = (result: V2FlatResult): V2Hit => ({
+export const toPageHit = (result: V2FlatResult): V2Hit => ({
   _id: result.id,
   _source: asLegacySource(result),
   ...withoutEmpty({
@@ -161,7 +161,7 @@ export function legacyBodyOf(answer: FlatAnswer): V2Response {
     crisis_more,
     ...rest
   } = answer;
-  const blocks = legacyBlocksOf(answer);
+  const blocks = toPageBlocks(answer);
   const state = {
     weakMatch: blocks.weak_match === true,
     urgencyInUse: answer.intent?.urgency?.state === 'use',
@@ -169,11 +169,11 @@ export function legacyBodyOf(answer: FlatAnswer): V2Response {
   return {
     ...rest,
     ...blocks,
-    ...(crisis_more && { crisis_more: crisis_more.map(legacyHitOf) }),
+    ...(crisis_more && { crisis_more: crisis_more.map(toPageHit) }),
     search: {
       hits: {
         total: total_items ?? results.length,
-        hits: results.map(legacyHitOf),
+        hits: results.map(toPageHit),
       },
     },
     clarification: {
