@@ -21,7 +21,6 @@ import { isValidCoordinate } from '@/utils/isValidCoordinate';
  */
 export type SearchResultsData = {
   results: ResultType[];
-  crisisLines?: { pinned: number; all: number };
   totalResults: number;
   /** `totalResults` was cut to the map's limit: more resources match than it says. */
   isTotalCapped: boolean;

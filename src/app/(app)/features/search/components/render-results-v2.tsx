@@ -1,7 +1,13 @@
 'use client';
 
-import { useAtom, useAtomValue, useSetAtom } from 'jotai';
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useAtom, useAtomValue } from 'jotai';
+import {
+  Fragment,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { LabeledLine } from '@/app/(app)/features/resource/components/resource-components/labeled-line';
@@ -13,14 +19,7 @@ import { useSearchResults } from '../context/search-results-context';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
 import {
   groupByMatchedNeeds,
-  defaultNeedTabOf,
-  inNeedTab,
   isWeakMatch,
-  needTabsFromApi,
-  needTabsOf,
-  resolveNeedTab,
-  tabScopeOf,
-  useNeedLabels,
   useV2Navigate,
   useV2Search,
   useV2Url,
@@ -33,19 +32,12 @@ import { CrisisCard, HotlineNumbers } from './emergency-box';
 import { emergencyLineHotlines } from '@/utils/emergency-hotlines';
 import { SearchRefineQuestion } from './search-follow-up';
 import { FoldLocations } from './fold-locations';
-import { tabNamesOf } from '../v2/need-tier1-names';
+import { needTabSwitchingAtom } from '../v2/need-tab-state';
 import {
-  needTabPickAtom,
-  needTabsAtom,
-  needTabsLoadingAtom,
-  nextNeedTabs,
-  pickedNeedTab,
-  NO_NEED_TABS,
-  tabTotalAtom,
-  needTabSwitchingAtom,
-  searchWithoutTab,
-  visibleCardIdsAtom,
-} from '../v2/need-tab-state';
+  TabbedResultsContext,
+  useTabbedResults,
+  useTabbedResultsOf,
+} from '../v2/use-tabbed-results';
 import { ClearFiltersPrompt } from './clear-filters-prompt';
 import { NoResultsCard } from './no-results-card';
 import { OrganizationLineView } from './organization-line';
@@ -58,7 +50,6 @@ import { V2ErrorCard } from './v2-error-card';
 import { useV2Failure } from './v2-failure-context';
 import {
   helpsWithItems,
-  v2Results,
   v2ResultsPending,
   nonCrisisCount,
   resultsNoteOf,
@@ -67,19 +58,14 @@ import { isV2QueryTooLong } from '../v2/query-length';
 import { resultsNavigationsAtom, useWaitSkeleton } from '../v2/results-loading';
 import { organizationLine } from '../v2/v2-organization-line';
 import { useCrisis } from '../v2/use-crisis';
-import { useLoadedPages } from '../v2/use-loaded-pages';
 import {
   EMERGENCY_QUESTION_ID,
   emptyShowsCrisisLines,
   hotlinesOf,
   needsNoMatchText,
   ALL_NEEDS_TAB,
-  ALL_RESULTS_TAB,
-  apiTabHitsOf,
 } from '../v2/v2-contract';
 import { isPartialAnswer } from '../v2/v2-answer-blocks';
-
-const NO_LEADING_LINES = { pinned: 0, all: 0 };
 
 const holdsCard = ({ _id, followers }: ResultType, id: string | null) =>
   _id === id || Boolean(followers?.some((follower) => follower._id === id));
@@ -88,82 +74,61 @@ type RenderResultsV2Props = {
   cardLayout: SearchCardLayoutConfig;
 };
 
-export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
+export function RenderResultsV2(props: RenderResultsV2Props) {
+  return useContext(TabbedResultsContext) ? (
+    <ResultsList {...props} />
+  ) : (
+    <OwnTabbedResults>
+      <ResultsList {...props} />
+    </OwnTabbedResults>
+  );
+}
+
+function OwnTabbedResults({ children }: { children: ReactNode }) {
+  const tabbed = useTabbedResultsOf({
+    base: useSearchResults(),
+    v2: null,
+    failed: false,
+  });
+  return (
+    <TabbedResultsContext.Provider value={tabbed}>
+      {children}
+    </TabbedResultsContext.Provider>
+  );
+}
+
+function ResultsList({ cardLayout }: RenderResultsV2Props) {
   const { t, i18n } = useTranslation('common');
   const { t: tSearch } = useTranslation('page-search');
   const distanceOf = useDistanceOf();
   const {
     results: fetched,
-    crisisLines = NO_LEADING_LINES,
     totalResults,
     currentPage,
     region,
   } = useSearchResults();
   const { data, placeBlocked, active, isPlaceholderData } = useV2Search();
   const { view, emergencyQ, leave } = useCrisis();
-  const highlighted = crisisLines.all > 0;
+  const {
+    results,
+    matchedById,
+    needLabels,
+    crisisLines,
+    highlighted,
+    activeTab,
+    showsTabs,
+    visibleIds,
+    tabScope,
+    scopedTotal,
+  } = useTabbedResults();
   const [pickedId, setPickedId] = useAtom(pickedCardIdAtom);
   const [moreAsked, setMoreAsked] = useState(false);
-  const extraLines = fetched.slice(crisisLines.pinned, crisisLines.all);
+  const extraLines = results.slice(crisisLines.pinned, crisisLines.all);
   const moreOpen =
     moreAsked || extraLines.some((line) => holdsCard(line, pickedId));
-  const crisisIds = useMemo(
-    () => fetched.slice(0, crisisLines.all).map(({ _id }) => _id),
-    [fetched, crisisLines.all],
-  );
-  const { extraHits, extraResults } = useLoadedPages();
   const appConfig = useAppConfig();
   const v2 = appConfig?.featureFlags?.enableV2Api === true;
-  const needLabels = useNeedLabels(data);
   const { needs, params, crisis } = useV2Url();
-  const tabNames = useMemo(
-    () => tabNamesOf(needLabels, data?.need_names, i18n.language),
-    [needLabels, data, i18n.language],
-  );
-  const tabText = {
-    all: tSearch('need_tabs_all', { defaultValue: 'All results' }),
-    every: tSearch('need_tabs_every', { defaultValue: 'All needs' }),
-  };
-  const apiTabs = useMemo(
-    () =>
-      v2 && !highlighted
-        ? needTabsFromApi(data?.need_tabs, needs, tabNames, tabText)
-        : [],
-    [v2, highlighted, data, needs, tabNames, tSearch],
-  );
-  const tabsFailed = v2 && !highlighted && data?.need_tabs_failed === true;
-  const pick = useAtomValue(needTabPickAtom);
-  const atomSearch = searchWithoutTab(params.toString());
-  const pickedTab = pickedNeedTab(pick, atomSearch, params.get('need_tab'));
-  const defaultTab = useMemo(() => {
-    const firstPage = data?.search.hits.hits ?? [];
-    return defaultNeedTabOf(
-      firstPage.filter((hit) => !crisisIds.includes(hit._id)),
-      needs,
-      data?.need_tabs,
-    );
-  }, [data, crisisIds, needs]);
-  const apiActiveTab = resolveNeedTab(apiTabs, pickedTab, defaultTab);
-  const apiTabHits = useMemo(
-    () =>
-      apiTabs.length > 0 ? apiTabHitsOf(data?.need_tabs, apiActiveTab) : null,
-    [apiTabs, data, apiActiveTab],
-  );
-  const apiTabResults = useMemo(
-    () =>
-      data && apiTabHits
-        ? (v2Results(
-            { ...data, search: { hits: { hits: apiTabHits } } },
-            [],
-            i18n.language,
-          )?.results ?? null)
-        : null,
-    [data, apiTabHits, i18n.language],
-  );
-  const results = useMemo(
-    () => (apiTabResults ? [...apiTabResults, ...extraResults] : fetched),
-    [apiTabResults, extraResults, fetched],
-  );
   const { failed, retry, retrying } = useV2Failure();
   const navigating = useAtomValue(resultsNavigationsAtom) > 0;
   const contactNumber = appConfig?.contact?.number;
@@ -189,18 +154,6 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     !failed && !pending && (isPlaceholderData || navigating),
   );
 
-  const matchedById = useMemo(
-    () =>
-      new Map(
-        [
-          ...(data?.search?.hits.hits ?? []),
-          ...(data?.crisis_more ?? []),
-          ...extraHits,
-          ...(apiTabHits ?? []),
-        ].map((hit) => [hit._id, hit.matched_needs]),
-      ),
-    [data, extraHits, apiTabHits],
-  );
   const groups = groupByMatchedNeeds(
     results.map((result) => ({ matched_needs: matchedById.get(result._id) })),
     needs,
@@ -210,131 +163,11 @@ export function RenderResultsV2({ cardLayout }: RenderResultsV2Props) {
     Array.isArray(hit.matched_needs),
   );
 
-  const cardHits = useMemo(
-    () =>
-      results.map((result) => ({
-        matched_needs: matchedById.get(result._id),
-      })),
-    [results, matchedById],
-  );
   const isCrisisAt = (i: number) => i < crisisLines.all;
   const isClosedAt = (i: number) =>
     !moreOpen && i >= crisisLines.pinned && i < crisisLines.all;
 
-  const tabs = useMemo(
-    () =>
-      apiTabs.length > 0
-        ? apiTabs
-        : v2 && (highlighted || !data?.need_tabs)
-          ? needTabsOf(
-              cardHits.slice(crisisLines.all),
-              needs,
-              tabNames,
-              tabText,
-              totalResults,
-              crisisLines.all,
-            )
-          : [],
-    [
-      apiTabs,
-      v2,
-      data,
-      cardHits,
-      highlighted,
-      crisisLines.all,
-      needs,
-      tabNames,
-      tSearch,
-      totalResults,
-    ],
-  );
-  const activeTab = resolveNeedTab(tabs, pickedTab, defaultTab);
   const switching = useAtomValue(needTabSwitchingAtom);
-  const setNeedTabs = useSetAtom(needTabsAtom);
-  const setNeedTabsLoading = useSetAtom(needTabsLoadingAtom);
-  useEffect(() => {
-    setNeedTabsLoading(isPlaceholderData);
-    return () => setNeedTabsLoading(false);
-  }, [isPlaceholderData, setNeedTabsLoading]);
-  const setVisibleIds = useSetAtom(visibleCardIdsAtom);
-  const showsTabs = tabs.length > 0;
-
-  const visibleIds = useMemo(
-    () =>
-      showsTabs && !apiTabResults
-        ? new Set(
-            results
-              .filter(
-                (_, i) =>
-                  i < crisisLines.all ||
-                  inNeedTab(cardHits[i], needs, activeTab),
-              )
-              .map((result) => result._id),
-          )
-        : null,
-    [
-      showsTabs,
-      apiTabResults,
-      results,
-      crisisLines.all,
-      cardHits,
-      needs,
-      activeTab,
-    ],
-  );
-
-  const setTabTotal = useSetAtom(tabTotalAtom);
-  const tabScope = useMemo(
-    () =>
-      tabScopeOf(
-        results.map((result) => result._id),
-        (id) => !visibleIds || visibleIds.has(id),
-      ),
-    [results, visibleIds],
-  );
-  const scopedTotal =
-    showsTabs && activeTab !== ALL_RESULTS_TAB
-      ? apiTabResults
-        ? (tabs.find((t) => t.key === activeTab)?.count ?? tabScope.count)
-        : tabScope.count
-      : null;
-  useEffect(() => {
-    setTabTotal(scopedTotal);
-    return () => setTabTotal(null);
-  }, [scopedTotal, setTabTotal]);
-  useEffect(() => {
-    setNeedTabs((previous) =>
-      nextNeedTabs(
-        previous,
-        {
-          tabs,
-          active: activeTab,
-          holdsOwnHits: apiTabResults !== null,
-          failed: tabsFailed,
-          search: atomSearch,
-        },
-        isPlaceholderData,
-      ),
-    );
-  }, [
-    tabs,
-    activeTab,
-    apiTabResults,
-    tabsFailed,
-    setNeedTabs,
-    isPlaceholderData,
-    atomSearch,
-  ]);
-  useEffect(() => {
-    setVisibleIds(visibleIds);
-  }, [visibleIds, setVisibleIds]);
-  useEffect(
-    () => () => {
-      setNeedTabs(NO_NEED_TABS);
-      setVisibleIds(null);
-    },
-    [setNeedTabs, setVisibleIds],
-  );
 
   const weak = isWeakMatch(data) && needs.length === 0;
   const noMatch =

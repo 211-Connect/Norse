@@ -1,6 +1,5 @@
 'use client';
 
-import { useAtomValue } from 'jotai';
 import { useSearchParams } from 'next/navigation';
 import {
   createContext,
@@ -17,35 +16,20 @@ import {
   SearchResultsProvider,
   useSearchResults,
 } from '../context/search-results-context';
+import { useV2Facets, useV2Search } from '../v2/use-v2-search';
 import {
-  apiTabCountOf,
-  needTabPickAtom,
-  needTabsAtom,
-  ownHitsTabOf,
-  pickedNeedTab,
-  searchWithoutTab,
-} from '../v2/need-tab-state';
-import { useV2Url, useV2Facets, useV2Search } from '../v2/use-v2-search';
-import {
-  apiTabHitsOf,
   emergencyQuestionOf,
-  shownTotalOf,
   type V2Response,
   ALL_RESULTS_TAB,
 } from '../v2/v2-contract';
-import { isPartialAnswer } from '../v2/v2-answer-blocks';
 import { searchResponsePins, v2PinsPageQuery } from '../v2/v2-pins';
-import { useCrisisView } from '../v2/use-crisis';
-import {
-  crisisFirst,
-  crisisLinesOf,
-  NO_CRISIS_LINES,
-  v2CallFailed,
-  v2Results,
-} from '../v2/v2-results';
+import { v2CallFailed, v2Results } from '../v2/v2-results';
 import { typedAddressOf } from '../v2/v2-typed-town';
-import { listWithLoaded } from '../v2/loaded-pages';
-import { LoadedPagesContext, useLoadMorePages } from '../v2/use-loaded-pages';
+import { LoadedPagesContext } from '../v2/use-loaded-pages';
+import {
+  TabbedResultsContext,
+  useTabbedResultsOf,
+} from '../v2/use-tabbed-results';
 import { ResultsEvents } from './results-events';
 import { V2FailureProvider } from './v2-failure-context';
 
@@ -89,61 +73,12 @@ export function V2ResultsBridge({
     placeBlocked,
     refetch,
   } = useV2Search();
-  const { search, tenantId } = useAppConfig();
+  const { tenantId, search } = useAppConfig();
   const params = useSearchParams()!;
   const { i18n } = useTranslation();
   const v2 = useMemo(
     () => v2Results(data, base.results, i18n.language),
     [data, base.results, i18n.language],
-  );
-
-  const tabState = useAtomValue(needTabsAtom);
-  const pick = useAtomValue(needTabPickAtom);
-  const { params: v2Params } = useV2Url();
-  const tabSearch = searchWithoutTab(v2Params.toString());
-  const pickedTab = pickedNeedTab(pick, tabSearch, params.get('need_tab'));
-  const apiTabKey = ownHitsTabOf(tabState, tabSearch, pickedTab);
-  const apiTabCount = apiTabCountOf(tabState, tabSearch, pickedTab);
-  const facets = useV2Facets(apiTabKey);
-  const apiTabFirst = useMemo(() => {
-    const hits = apiTabKey ? apiTabHitsOf(data?.need_tabs, apiTabKey) : null;
-    return data && hits
-      ? (v2Results({ ...data, search: { hits: { hits } } }, [], i18n.language)
-          ?.results ?? [])
-      : null;
-  }, [apiTabKey, data, i18n.language]);
-  const loaded = useLoadMorePages({
-    enabled: Boolean(v2) && !isPlaceholderData,
-    params: v2Params,
-    currentPage: base.currentPage,
-    limit: search.resultsLimit,
-    total: apiTabFirst ? (apiTabCount ?? 0) : (v2?.totalResults ?? 0),
-    tenantId,
-    language: i18n.language,
-    firstResults: apiTabFirst ?? v2?.results ?? [],
-    tab: apiTabFirst ? (apiTabKey ?? undefined) : undefined,
-    partial: isPartialAnswer(data),
-    reloading: isFetching,
-    reload: () => void refetch(),
-  });
-
-  const { view } = useCrisisView();
-  const crisis = useMemo(
-    () =>
-      v2 && view === 'high' && base.currentPage === 1
-        ? crisisLinesOf(data, v2.results, i18n.language)
-        : NO_CRISIS_LINES,
-    [v2, view, base.currentPage, data, i18n.language],
-  );
-  const listedResults = useMemo(
-    () =>
-      v2
-        ? crisisFirst(
-            listWithLoaded(v2.results, apiTabFirst, loaded.extraResults),
-            crisis,
-          )
-        : null,
-    [v2, apiTabFirst, loaded.extraResults, crisis],
   );
 
   const failed = v2CallFailed({
@@ -152,6 +87,9 @@ export function V2ResultsBridge({
     isError,
     failureCount,
   });
+  const tabbed = useTabbedResultsOf({ base, v2, failed });
+  const { tabKey, listedResults, loaded } = tabbed;
+  const facets = useV2Facets(tabKey);
 
   const events = failed
     ? null
@@ -162,8 +100,7 @@ export function V2ResultsBridge({
       : active
         ? null
         : base;
-  const pinsTab =
-    apiTabKey && apiTabKey !== ALL_RESULTS_TAB ? apiTabKey : undefined;
+  const pinsTab = tabKey && tabKey !== ALL_RESULTS_TAB ? tabKey : undefined;
   const v2PinsQuery = placeBlocked
     ? null
     : v2PinsPageQuery(params, {
@@ -208,12 +145,7 @@ export function V2ResultsBridge({
                     (isPlaceholderData || (!data && !isError)),
                   ...placeFromWords(data, base, search.defaultRadius),
                   results: listedResults ?? base.results,
-                  crisisLines: {
-                    pinned: crisis.pinned,
-                    all: crisis.lines.length,
-                  },
-                  totalResults:
-                    v2 && data ? shownTotalOf(data) : base.totalResults,
+                  totalResults: tabbed.totalResults,
                   isTotalCapped: v2 ? false : base.isTotalCapped,
                   filters: facets ?? base.filters,
                   pinsQuery: active ? v2PinsQuery : base.pinsQuery,
@@ -227,7 +159,9 @@ export function V2ResultsBridge({
           }
         >
           <LoadedPagesContext.Provider value={loaded}>
-            {children}
+            <TabbedResultsContext.Provider value={tabbed}>
+              {children}
+            </TabbedResultsContext.Provider>
           </LoadedPagesContext.Provider>
         </SearchResultsProvider>
       </V2FailureProvider>

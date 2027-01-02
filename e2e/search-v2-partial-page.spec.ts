@@ -3,7 +3,11 @@ import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import { expect, LOCALE, test, waitForSearchResultsSettled } from './helpers';
-import { SEARCH_NAV_TIMEOUT_MS, UI_SHELL_TIMEOUT_MS } from './timeouts';
+import {
+  PRESENCE_PROBE_TIMEOUT_MS,
+  SEARCH_NAV_TIMEOUT_MS,
+  UI_SHELL_TIMEOUT_MS,
+} from './timeouts';
 
 const tenant = getCurrentTenant();
 const PLACE = 'location=Seattle&coords=-122.3321,47.6062';
@@ -34,14 +38,20 @@ async function openSearch(page: Page) {
   await waitForSearchResultsSettled(page);
 }
 
-/** Runs a new search in the open page: the browser, not the server, asks. */
+/**
+ * Runs a new search in the open page: the browser, not the server, asks. It
+ * types again until the search starts: Enter before the page hydrates does
+ * nothing.
+ */
 async function searchFor(page: Page, text: string) {
   const input = page.getByTestId('search-inline-input');
-  await input.fill(text);
-  await input.press('Enter');
-  await page.waitForURL((url) => url.searchParams.get('query') === text, {
-    timeout: SEARCH_NAV_TIMEOUT_MS,
-  });
+  await expect(async () => {
+    await input.fill(text);
+    await input.press('Enter');
+    await page.waitForURL((url) => url.searchParams.get('query') === text, {
+      timeout: PRESENCE_PROBE_TIMEOUT_MS,
+    });
+  }).toPass({ timeout: SEARCH_NAV_TIMEOUT_MS });
 }
 
 async function stubSearch(
