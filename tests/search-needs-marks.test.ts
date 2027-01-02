@@ -7,7 +7,6 @@ import {
   crisisViewOf,
   followUpSafety,
   guideQuestionOf,
-  isTier1ListQuestion,
   nothingFitsOf,
   nextV2Params,
   otherChanges,
@@ -125,7 +124,6 @@ test('the kind of a question sets its answer rules, whatever its id says', () =>
     [],
   );
   assert.equal(guideQuestionOf(responseOf(start, renamed), 3)?.id, 'q1');
-  assert.equal(isTier1ListQuestion(renamed), true);
 
   const unnamed = { ...foodKinds, id: 'area:N-FOD', kind: undefined };
   assert.deepStrictEqual(answerChanges(unnamed, [], none, 'none').not_needed, [
@@ -310,17 +308,6 @@ test('an old passed_needs option from an older API still marks not_needed', () =
     not_needed: ['N-MON-02'],
     passed_needs: null,
   });
-});
-
-test('isTier1ListQuestion: start, spread and no_match only', () => {
-  assert.equal(isTier1ListQuestion(start), true);
-  assert.equal(isTier1ListQuestion(needQuestion('spread', AREAS)), true);
-  assert.equal(isTier1ListQuestion(needQuestion('no_match', AREAS)), true);
-  assert.equal(isTier1ListQuestion(foodKinds), false);
-  assert.equal(
-    isTier1ListQuestion(needQuestion('broaden:N-HOU', AREAS)),
-    false,
-  );
 });
 
 test('crisisAnswerOf reads crisis, with old links mapped', () => {

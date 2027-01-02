@@ -6,10 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { EmergencyPhone } from '../src/app/(app)/features/search/components/emergency-phone';
 import { preselectedLabels } from '../src/app/(app)/features/search/v2/question-types';
-import {
-  isUrgentQuestion,
-  questionSlotOf,
-} from '../src/app/(app)/features/search/v2/v2-contract';
+import { questionSlotOf } from '../src/app/(app)/features/search/v2/v2-contract';
 import { appConfigContext } from '../src/app/(app)/shared/context/app-config-context';
 
 const read = (path: string) => readFileSync(path, 'utf8');
@@ -58,14 +55,6 @@ test('B3: the soft crisis question has a soft red outline and no orange (Lucas 1
   ]) {
     assert.doesNotMatch(read(`${APP}${file}`), /orange/, file);
   }
-});
-
-test('B4/B5: only emergency and urgency questions are urgent; need questions stay beside', () => {
-  assert.equal(isUrgentQuestion({ type: 'emergency' }), true);
-  assert.equal(isUrgentQuestion({ type: 'urgency' }), true);
-  assert.equal(isUrgentQuestion({ type: 'confirm_urgency' }), true);
-  assert.equal(isUrgentQuestion({ type: 'need' }), false);
-  assert.equal(isUrgentQuestion({ type: undefined as never }), false);
 });
 
 test('B4: a computer renders every question in the results column, a phone in the panel', () => {

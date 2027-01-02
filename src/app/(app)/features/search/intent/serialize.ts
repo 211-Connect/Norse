@@ -103,6 +103,11 @@ function writerFilters(
   return out;
 }
 
+const areaDistanceSlot = (distance?: string): Slot<string> => {
+  const miles = areaDistance(distance);
+  return miles ? stated(String(miles)) : UNSTATED;
+};
+
 /**
  * The rules a search URL writer applies, and the only place they live:
  *
@@ -119,11 +124,6 @@ function writerFilters(
  * Writers apply them before serializing. Re-serializing a lifted URL does not, so a URL is never
  * rewritten by being read and written back.
  */
-const areaDistanceSlot = (distance?: string): Slot<string> => {
-  const miles = areaDistance(distance);
-  return miles ? stated(String(miles)) : UNSTATED;
-};
-
 export function applyWriterRules(
   intent: SearchIntent,
   envelope: SearchEnvelope,

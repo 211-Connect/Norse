@@ -3,7 +3,6 @@ import { test } from 'node:test';
 
 import {
   guessedAreaOf,
-  isTier1ListQuestion,
   v2BodyOf,
 } from '../src/app/(app)/features/search/v2/v2-contract';
 import {
@@ -76,14 +75,6 @@ test('the guessed area comes from kind area and about', () => {
   assert.equal(guessedAreaOf(area), 'N-FOD');
   assert.equal(guessedAreaOf(broaden), undefined);
   assert.equal(guessedAreaOf(start), undefined);
-});
-
-test('tier-1 list questions are found by kind', () => {
-  const got = read(apiQuestions).filter(isTier1ListQuestion);
-  assert.deepEqual(
-    got.map((q) => q.kind),
-    ['start', 'spread', 'no_match'],
-  );
 });
 
 test('short names read about, a Tier 1 code', () => {

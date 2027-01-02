@@ -73,7 +73,6 @@ const createLocationMarker = (kind: LocationKind) => {
   return new Marker({ element });
 };
 
-/** What a reader does to the map, as opposed to a fit or a popup moving it. */
 /** Waits out the gap between two cards so the map does not bounce back and forth. */
 const CARD_EASE_MS = 700;
 const CARD_FRAME_MAX_ZOOM = 15;

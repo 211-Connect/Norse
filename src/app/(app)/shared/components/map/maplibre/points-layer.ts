@@ -10,9 +10,9 @@ import { isValidCoordinate } from '@/utils/isValidCoordinate';
 
 import { type MarkerDef, toPlaceKey, toPlacesSignature } from '../map-shared';
 
-/** Every location of the search, light. Uploaded once per search, not per page. */
+/** Every location of the search. Uploaded once per search, not per page. */
 const ALL_SOURCE_ID = 'result-points';
-/** The list's current page, dark, drawn above: about 25 locations, uploaded per page. */
+/** The list's current page, drawn above: about 25 locations, uploaded per page. */
 const LIST_SOURCE_ID = 'result-points-list';
 /** The hovered circle and the one whose popup is open, drawn larger above all. */
 const ACTIVE_SOURCE_ID = 'result-points-active';
@@ -345,7 +345,7 @@ const addCircleLayers = (map: MapLibreMap, tone: Tone) => {
   });
 
   // Above this tone's single circles, as larger counts stack higher anyway, and
-  // below the next tone's, so a list circle covers a light count.
+  // below the next tone's, so a list circle covers another location's count.
   map.addLayer({
     id: ids.counts,
     type: 'symbol',
@@ -374,7 +374,7 @@ const uploaded = new WeakMap<MapLibreMap, string>();
 const places = new WeakMap<MapLibreMap, Map<string, Place>>();
 
 /**
- * Draws every location light and the list's current page dark above it. A new
+ * Draws every location and the list's current page above them. A new
  * page re-uploads only its own locations: the rest are kept while they're the
  * same places, which turning the page doesn't change.
  */

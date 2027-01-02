@@ -21,21 +21,12 @@ import {
   translatedHotline,
   withCommunityLine,
 } from '@/utils/emergency-hotlines';
-import { hotlinesOf, type V2Hotline } from '../v2/v2-contract';
-import type { V2Question } from '../v2/v2-contract';
+import type { V2Hotline } from '../v2/v2-contract';
 
 const CHIP =
   'relative inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs no-underline after:absolute after:-inset-y-2 after:inset-x-0 after:content-[""] focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none';
 
 export { DEFAULT_HOTLINES, emergencyLineHotlines };
-
-export const popupHotlines = (hotlines: V2Hotline[], tenant?: V2Hotline[]) =>
-  emergencyLineHotlines(tenant, hotlines);
-
-export const guideHotlines = (
-  tenant: readonly unknown[] | null | undefined,
-  emergencyQ?: Pick<V2Question, 'hotlines'>,
-): V2Hotline[] => emergencyLineHotlines(tenant, hotlinesOf(emergencyQ));
 
 export function EmergencyLine({
   hotlines,

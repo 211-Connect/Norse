@@ -5,7 +5,6 @@ import { test } from 'node:test';
 import {
   answerChanges,
   pickedNeedChips,
-  withoutNeed,
   pushTrail,
   cardWording,
   emergencyQuestionOf,
@@ -19,8 +18,6 @@ import {
   crisisWasLeft,
   EMERGENCY_QUESTION_ID,
   isV2Body,
-  noMatchQuestionOf,
-  countTone,
   OPTION_LIMIT,
   visibleOptions,
   pinsToTop,
@@ -660,13 +657,12 @@ test('Other text on another question marks its open options unanswered', () => {
   assert.deepStrictEqual(changes.unanswered, ['N-FOD', 'N-HOU', 'N-MON']);
 });
 
-test('isWeakMatch and noMatchQuestionOf read the response', () => {
+test('isWeakMatch reads the response', () => {
   const base = {
     clarification: { rules_version: 'r', questions: [noMatch] },
   } as unknown as V2Response;
   assert.equal(isWeakMatch(base), false);
   assert.equal(isWeakMatch({ ...base, weak_match: true }), true);
-  assert.equal(noMatchQuestionOf(base)?.id, 'no_match');
 });
 
 test('nextV2Params: a new query text also drops asked (Question 22.3)', () => {
@@ -678,13 +674,6 @@ test('nextV2Params: a new query text also drops asked (Question 22.3)', () => {
   assert.equal(next.get('location'), 'Sampleton');
   const same = nextV2Params(current, { query: ' rent ' });
   assert.equal(same.get('asked'), 'U-1,start');
-});
-
-test('countTone: null and absent draw nothing, 0 is red', () => {
-  assert.equal(countTone(null), 'none');
-  assert.equal(countTone(undefined), 'none');
-  assert.equal(countTone(0), 'zero');
-  assert.equal(countTone(12), 'some');
 });
 
 test('visibleOptions: no option is dropped for its words', () => {
@@ -1020,11 +1009,6 @@ test('pickedNeedChips: keeps need order and drops codes without a label', () => 
     { code: 'b', label: 'Food' },
   ]);
   assert.deepEqual(pickedNeedChips([], labels), []);
-});
-
-test('withoutNeed: removes one code and keeps the rest', () => {
-  assert.deepEqual(withoutNeed(['a', 'b', 'c'], 'b'), { needs: ['a', 'c'] });
-  assert.deepEqual(withoutNeed(['a'], 'a'), { needs: [] });
 });
 
 test('pushTrail: appends an entry', () => {

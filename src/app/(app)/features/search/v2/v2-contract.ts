@@ -230,9 +230,6 @@ export type QuestionStyle = 'emergency' | V2Style;
 export const styleOf = (q: PlacementInput): QuestionStyle =>
   canonicalType(q.type) === 'emergency' ? 'emergency' : styleOfQuestion(q);
 
-export const isUrgentQuestion = (q: Pick<V2Question, 'type'>) =>
-  canonicalType(q.type) !== 'need';
-
 export const goesAboveResults = (q: PlacementInput, inCrisis: boolean) =>
   canonicalType(q.type) === 'emergency' ||
   (!inCrisis && placementOf(q) === 'before_results');
@@ -281,9 +278,6 @@ export const isNoMatchQuestion = (q: Pick<V2Question, 'kind'>) =>
 
 export const isWeakMatch = (response?: V2Response) =>
   response?.weak_match === true;
-
-export const noMatchQuestionOf = (response?: V2Response) =>
-  response?.clarification.questions.find(isNoMatchQuestion);
 
 export type CrisisView = 'high' | 'medium' | 'none';
 
@@ -717,11 +711,6 @@ export const needsNoMatchText = (
   return names.length > 0 ? `for ${names.join(' or ')}` : 'for your answers';
 };
 
-export const withoutNeed = (
-  needs: readonly string[],
-  code: string,
-): V2Changes => ({ needs: needs.filter((n) => n !== code) });
-
 export type TrailAnswer = { value: string; label: string };
 
 export type TrailEntry = {
@@ -810,15 +799,6 @@ export type NeedMarks = {
 };
 
 export type AnswerHow = 'skip' | 'none';
-
-const TIER1_LIST_KINDS = new Set<V2Question['kind']>([
-  'start',
-  'spread',
-  'no_match',
-]);
-
-export const isTier1ListQuestion = (q: Pick<V2Question, 'kind'>) =>
-  TIER1_LIST_KINDS.has(q.kind);
 
 export const guessedAreaOf = (
   q: Pick<V2Question, 'kind' | 'about'>,
@@ -1221,26 +1201,6 @@ export function visibleOptions<T extends FoldableOption>(
   return { shown, hidden: options.length - shown.length };
 }
 
-export const countTone = (
-  count: number | null | undefined,
-): 'none' | 'zero' | 'some' =>
-  typeof count !== 'number' || !Number.isFinite(count)
-    ? 'none'
-    : count === 0
-      ? 'zero'
-      : 'some';
-
 export const optionDescription = (
   option: Pick<V2Option, 'description'>,
 ): string | undefined => option.description?.trim() || undefined;
-
-const URGENCY_TAGS: Record<string, string> = {
-  'U-1': 'Needed today',
-  'U-2': 'Deadline coming',
-  'U-3': 'Not urgent',
-  'U-4': 'Planning ahead',
-};
-
-export const urgencyTagOf = (
-  urgency: string | null | undefined,
-): string | undefined => URGENCY_TAGS[urgency ?? ''];

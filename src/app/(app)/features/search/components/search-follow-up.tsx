@@ -75,7 +75,6 @@ import {
   questionSlotOf,
   BLOCKING_OPTION_LIMIT,
   canonicalType,
-  countTone,
   followUpSafety,
   optionDescription,
   otherChanges,
@@ -203,33 +202,6 @@ const QUIET = {
   button: '',
 };
 
-export function OptionCount({
-  count,
-  className,
-}: {
-  count?: number | null;
-  className?: string;
-}) {
-  const { t } = useTranslation('common');
-  const tone = countTone(count);
-  if (tone === 'none') return null;
-  return (
-    <span
-      data-testid="option-count"
-      data-tone={tone}
-      className={cn(
-        'text-xs font-normal',
-        tone === 'zero'
-          ? 'font-semibold text-red-700'
-          : 'text-muted-foreground',
-        className,
-      )}
-    >
-      {t('search.v2_option_services_count', { count: count as number })}
-    </span>
-  );
-}
-
 export function AnswersInfo({
   answers,
   className,
@@ -354,20 +326,6 @@ export function PickMark({ on }: { on: boolean }) {
     >
       {on && <Check className="size-3.5" />}
     </span>
-  );
-}
-
-export function PicksStatus({
-  count,
-  total,
-}: {
-  count: number;
-  total: number;
-}) {
-  return (
-    <p className="sr-only" role="status">
-      {count > 0 ? `${count} picked, ${resultCount(total)}.` : ''}
-    </p>
   );
 }
 
