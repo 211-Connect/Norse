@@ -21,6 +21,19 @@ type Hit = DirectBody['results'][number];
 
 const leaders = (hits: Hit[]) => hits.filter((hit) => !hit.folded);
 const ids = (hits: Hit[]) => hits.map((hit) => hit.id);
+const nameOf = (hit: Hit) => `${hit.service_name} (${hit.organization_name})`;
+const textOf = (hit: Hit) => JSON.stringify(hit).toLowerCase();
+const topFive = async (query: string) =>
+  leaders(
+    (
+      await api.search({
+        query,
+        ...SEATTLE_POINT,
+        distance: '25',
+        limit: '5',
+      })
+    ).results,
+  );
 const repeats = (values: unknown[]) => values.length - new Set(values).size;
 const oldParameters = (body: DirectBody) =>
   (body.notices ?? [])
@@ -631,4 +644,29 @@ test.describe('v2 search API, called directly', () => {
       ).toEqual([]);
     });
   }
+
+  // A person types a word that few services use, such as "homebound", and wants the services that use it first.
+  test('a rare word puts the services that hold it first', async () => {
+    const top = await topFive('homebound');
+
+    expect(top.length, 'services for "homebound"').toBe(5);
+    expect(
+      top.filter((hit) => !textOf(hit).includes('homebound')).map(nameOf),
+      'services in the first 5 that do not hold "homebound"',
+    ).toEqual([]);
+  });
+
+  // A person types a part of the name of an organization and wants that organization, not services with a like meaning.
+  test('a part of an organization name puts that organization first', async () => {
+    const top = await topFive('el centro');
+
+    expect(top.length, 'services for "el centro"').toBe(5);
+    expect(
+      top
+        .slice(0, 3)
+        .filter((hit) => !hit.organization_name?.includes('El Centro'))
+        .map(nameOf),
+      'services of other organizations in the first 3 for "el centro"',
+    ).toEqual([]);
+  });
 });
