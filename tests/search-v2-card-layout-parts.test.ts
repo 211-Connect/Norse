@@ -28,7 +28,7 @@ test('two layout settings give two orders, each without its left-out parts', () 
     ),
     {
       closed: ['hours', 'description'],
-      opened: ['phone', 'categories', 'address'],
+      opened: ['eligibility', 'phone', 'categories', 'address'],
     },
   );
   assert.deepEqual(
@@ -43,7 +43,19 @@ test('two layout settings give two orders, each without its left-out parts', () 
     ),
     {
       closed: ['eligibility', 'description'],
-      opened: ['website', 'applicationProcess'],
+      opened: ['hours', 'website', 'applicationProcess'],
+    },
+  );
+});
+
+test('eligibility and hours the setting leaves out open first under More info', () => {
+  assert.deepEqual(
+    partsOf(
+      layout('serviceName', 'description', 'address', 'phone', 'actionButtons'),
+    ),
+    {
+      closed: ['serviceName', 'description'],
+      opened: ['eligibility', 'hours', 'address', 'phone'],
     },
   );
 });
