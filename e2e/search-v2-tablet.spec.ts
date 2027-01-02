@@ -636,6 +636,53 @@ for (const width of UPRIGHT) {
   }
 }
 
+const headerState = (page: Page) =>
+  page.evaluate(() => {
+    const row = document.querySelector<HTMLElement>(
+      '[data-testid="search-toolbar-row"]',
+    )!;
+    const { position } = getComputedStyle(row);
+    const { top, height } = row.getBoundingClientRect();
+    return {
+      scrolled: window.scrollY,
+      pinned: position === 'fixed' || position === 'sticky',
+      top: Math.round(top),
+      height: Math.round(height),
+      searchBar: Boolean(
+        document.querySelector('[data-testid="search-sticky-bar"]'),
+      ),
+    };
+  });
+
+for (const width of UPRIGHT) {
+  // A person scrolling on an upright tablet sees the search rows go with the
+  // page and then one row, with no pinned stage between the two.
+  test(`upright ${width}: the header has two states on scroll, down and up`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openResults(page, width);
+    const start = await headerState(page);
+    const down = [...Array(22).keys()].map((step) => step * 20);
+    const wrong: Awaited<ReturnType<typeof headerState>>[] = [];
+    let oneRow = 0;
+    for (const scrolled of [...down, ...[...down].reverse()]) {
+      await scrollResults(page, scrolled);
+      await page.waitForTimeout(150);
+      const now = await headerState(page);
+      const isFull =
+        !now.pinned &&
+        now.height === start.height &&
+        Math.abs(now.top - (start.top - now.scrolled)) <= 1;
+      const isOneRow = now.pinned && now.top === 0 && now.height < 70;
+      if (isOneRow) oneRow += 1;
+      if (now.searchBar || !(isFull || isOneRow)) wrong.push(now);
+    }
+    expect(wrong).toEqual([]);
+    expect(oneRow).toBeGreaterThan(0);
+  });
+}
+
 for (const width of SIDEWAYS) {
   for (const locale of LANGUAGES) {
     // A person scrolling on a sideways tablet wants the logo row to leave with

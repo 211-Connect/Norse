@@ -1,6 +1,6 @@
 import { type RefObject, useEffect } from 'react';
 
-const ROW_SELECTOR = '[data-held-with-search]';
+export const HELD_ROW_SELECTOR = '[data-held-with-search]';
 
 export function useHeldHeight(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -8,7 +8,7 @@ export function useHeldHeight(ref: RefObject<HTMLElement | null>) {
     if (!form) return;
     let frame = 0;
     let pressed = false;
-    const row = form.closest<HTMLElement>(ROW_SELECTOR);
+    const row = form.closest<HTMLElement>(HELD_ROW_SELECTOR);
     const held = row ? [form, row] : [form];
     const focusedHeights = new Map<HTMLElement, number>();
     const hasFocus = () => form.contains(document.activeElement);
