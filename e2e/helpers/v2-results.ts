@@ -10,6 +10,10 @@ import {
   UI_SHELL_TIMEOUT_MS,
 } from '../timeouts';
 
+/** The server then leaves the first answer to the browser, where a test can replace it. */
+export const askForFirstPageFromBrowser = (page: Page) =>
+  page.setExtraHTTPHeaders({ 'next-url': `/${LOCALE}` });
+
 export function v2Url(path: string, params: Record<string, string> = {}) {
   const base = baseURL.endsWith('/') ? baseURL : `${baseURL}/`;
   const url = new URL(`${LOCALE}/${path}`, base);

@@ -559,7 +559,7 @@ test('a place example that does not fit ends in dots on a phone', async ({
 test.describe('v2 guide place step', () => {
   test.skip(!areas?.county, 'needs area fixtures');
   test.skip(
-    !isLocationRequired(),
+    () => !isLocationRequired(),
     'the guide holds its place step only where a place is required',
   );
 

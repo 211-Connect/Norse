@@ -2,7 +2,13 @@ import type { Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
-import { expect, getSearchMap, LOCALE, test } from './helpers';
+import {
+  askForFirstPageFromBrowser,
+  expect,
+  getSearchMap,
+  LOCALE,
+  test,
+} from './helpers';
 import { SEARCH_NAV_TIMEOUT_MS } from './timeouts';
 
 /**
@@ -36,6 +42,7 @@ const answer = () => ({
 });
 
 async function serveAnswer(page: Page) {
+  await askForFirstPageFromBrowser(page);
   await page.route(/\/api\/v2-search/, (route) =>
     route.fulfill({ json: answer() }),
   );
