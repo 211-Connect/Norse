@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { DialButton } from '../src/app/(app)/features/search/components/dial-button';
 import { NoResultsCall } from '../src/app/(app)/features/search/components/no-results-call';
-import { usesV2Results } from '../src/app/(app)/features/search/utils/uses-v2-results';
+import { isV2Enabled as usesV2Results } from '../src/app/(app)/features/search/v2/enabled';
 import { LocalizedLink } from '../src/app/(app)/shared/components/LocalizedLink';
 
 type El = { type: unknown; props: Record<string, unknown> };

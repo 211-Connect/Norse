@@ -1,12 +1,12 @@
 'use client';
 
+import { isV2Enabled } from '@/app/(app)/features/search/v2/enabled';
 import dynamic from 'next/dynamic';
 
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 
 import { useSearchResults } from '../context/search-results-context';
 import { SearchCardLayoutConfig } from '../types/card-layout-config';
-import { usesV2Results } from '../utils/uses-v2-results';
 import { CardLayoutRenderer } from './card-layout-renderer';
 import { NoResultsCard } from './no-results-card';
 
@@ -20,7 +20,7 @@ const RenderResultsV2 = dynamic(() =>
 
 export function RenderResults({ cardLayout }: RenderResultsProps) {
   const appConfig = useAppConfig();
-  if (usesV2Results(appConfig)) {
+  if (isV2Enabled(appConfig)) {
     return <RenderResultsV2 cardLayout={cardLayout} />;
   }
   return <RenderResultsV1 cardLayout={cardLayout} />;

@@ -1,5 +1,6 @@
 'use client';
 
+import { isV2Enabled } from '@/app/(app)/features/search/v2/enabled';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import {
   Fragment,
@@ -139,7 +140,7 @@ function ResultsList({ cardLayout }: RenderResultsV2Props) {
   const moreOpen =
     moreAsked || extraLines.some((line) => holdsCard(line, pickedId));
   const appConfig = useAppConfig();
-  const v2 = appConfig?.featureFlags?.enableV2Api === true;
+  const v2 = isV2Enabled(appConfig);
   const { needs, params, crisis } = useV2Url();
   const { failed, retry, retrying } = useV2Failure();
   const navigating = useAtomValue(resultsNavigationsAtom) > 0;

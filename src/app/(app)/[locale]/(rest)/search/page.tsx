@@ -69,7 +69,7 @@ const getPageData = cache(async function (
       toFindResourcesQuery(intent, { v2: appConfig.featureFlags.enableV2Api }),
       appConfig,
     ),
-    appConfig.featureFlags.enableV2Api === true,
+    isV2Enabled(appConfig),
   );
   const widgetId = (
     Array.isArray(rawParams.widgetId)
@@ -90,7 +90,7 @@ const getPageData = cache(async function (
   }
 
   if (
-    appConfig.featureFlags.enableV2Api === true &&
+    isV2Enabled(appConfig) &&
     searchQuery.location &&
     searchQuery.coordinates &&
     !searchQuery.region
