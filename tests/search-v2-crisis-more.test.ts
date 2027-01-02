@@ -65,6 +65,16 @@ test('another location of a listed service is the same service, and its card kee
   assert.deepEqual(ids(shown[1].followers!), ['s2']);
 });
 
+// A person in a crisis must read each service once, also when the API sends a
+// pinned service again among the extra crisis lines.
+test('a pinned service that comes again as an extra line stands once', () => {
+  const data = answer(
+    [pin('a'), hit('b')],
+    [hit('a2', { _source: { service_id: 'service-a' }, in_results: true })],
+  );
+  assert.deepEqual(ids(pageOf(data).shown), ['a', 'b']);
+});
+
 test('no crisis pins, no crisis_more or no answer: the list stays as it is', () => {
   const list = [hit('a'), hit('b')];
   assert.deepEqual(ids(pageOf(answer(list, [hit('x')])).shown), ['a', 'b']);
