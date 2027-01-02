@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { baseURL } from '../playwright.config';
 import { getCurrentTenant } from './fixtures/tenants';
 import {
+  askForFirstPageFromBrowser,
   expect,
   getSearchMap,
   LOCALE,
@@ -234,9 +235,6 @@ async function mapBounds(page: Page) {
 }
 
 const SHORT_PAGE = 5;
-
-const askForFirstPageFromBrowser = (page: Page) =>
-  page.setExtraHTTPHeaders({ 'next-url': `/${LOCALE}` });
 
 const savedBeforePublish = (pins: (Pin & { group_key?: string })[]) =>
   pins.map(({ group_key: _dropped, ...pin }) => ({
