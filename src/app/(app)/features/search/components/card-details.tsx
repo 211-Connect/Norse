@@ -27,13 +27,13 @@ import { detailsIdOf } from '../hooks/useCardOpen';
 import { useCloseOnClickAway } from '../hooks/useCloseOnClickAway';
 import { useDirectionsOrigin } from '../hooks/useDirectionsOrigin';
 import { SearchCardComponentId } from '../types/card-component-ids';
+import { getSearchCardComponentById } from './card-component-registry';
 import { AddressComponent } from './search-card-components/address';
-import { ApplicationProcessComponent } from './search-card-components/application-process';
 import { CardOpenButton } from './search-card-components/card-open-button';
 import { CardShareButton } from './search-card-components/card-share-button';
 import { useAlwaysOpenCard } from './search-card-components/compact-card-context';
-import { CategoriesComponent } from './search-card-components/categories';
 import { DetailsLink } from './search-card-components/details-link';
+import type { SearchCardComponentProps } from './search-card-components/types';
 
 const ROW_BUTTON =
   'h-auto min-h-9 w-full gap-1 px-1 py-2 whitespace-normal max-md:min-h-11';
@@ -42,17 +42,15 @@ const CONTACT_LINK =
 
 function ContactRow({
   icon: Icon,
-  id,
   label,
   children,
 }: {
-  id: 'address' | 'phone' | 'website' | 'email';
   icon: typeof Phone;
   label: string;
   children: ReactNode;
 }) {
   return (
-    <div data-component-id={id} className="flex min-w-0 items-start gap-2">
+    <div className="flex min-w-0 items-start gap-2">
       <Icon
         className="text-primary mt-1.5 size-4 shrink-0 max-md:mt-3.5"
         aria-hidden="true"
@@ -72,7 +70,6 @@ function PhoneRow({ result }: { result: ResultType }) {
 
   return (
     <ContactRow
-      id="phone"
       icon={Phone}
       label={t('call_to_action.phone', { defaultValue: 'Phone' })}
     >
@@ -106,11 +103,7 @@ function WebsiteRow({ result }: { result: ResultType }) {
   if (!result.website) return null;
 
   return (
-    <ContactRow
-      id="website"
-      icon={Globe}
-      label={t('call_to_action.view_website')}
-    >
+    <ContactRow icon={Globe} label={t('call_to_action.view_website')}>
       <ReferralButton
         asChild
         variant="link"
@@ -146,16 +139,11 @@ function AddressRow({
   const directionsOrigin = useDirectionsOrigin();
 
   if (!result.address || result.virtual) {
-    return (
-      <div data-component-id="address">
-        <AddressComponent result={result} distance={distance} />
-      </div>
-    );
+    return <AddressComponent result={result} distance={distance} />;
   }
 
   return (
     <ContactRow
-      id="address"
       icon={MapPin}
       label={t('call_to_action.address', { defaultValue: 'Address' })}
     >
@@ -180,61 +168,35 @@ function EmailRow({ result }: { result: ResultType }) {
   if (!result.email) return null;
 
   return (
-    <ContactRow
-      id="email"
-      icon={Mail}
-      label={t('call_to_action.email', { defaultValue: 'Email' })}
-    >
-      <a
-        href={`mailto:${result.email}`}
-        className={cn(buttonVariants({ variant: 'link' }), CONTACT_LINK)}
+    <div data-component-id="email">
+      <ContactRow
+        icon={Mail}
+        label={t('call_to_action.email', { defaultValue: 'Email' })}
       >
-        {result.email}
-      </a>
-    </ContactRow>
+        <a
+          href={`mailto:${result.email}`}
+          className={cn(buttonVariants({ variant: 'link' }), CONTACT_LINK)}
+        >
+          {result.email}
+        </a>
+      </ContactRow>
+    </div>
   );
 }
 
-const CONTACT_PARTS: string[] = [
-  SearchCardComponentId.ADDRESS,
-  SearchCardComponentId.PHONE,
-  SearchCardComponentId.WEBSITE,
+const CONTACT_ROWS: Record<string, ComponentType<SearchCardComponentProps>> = {
+  [SearchCardComponentId.ADDRESS]: AddressRow,
+  [SearchCardComponentId.PHONE]: PhoneRow,
+  [SearchCardComponentId.WEBSITE]: WebsiteRow,
+};
+
+const PRINTED_FROM_A_CLOSED_CARD: string[] = [
+  ...Object.keys(CONTACT_ROWS),
+  SearchCardComponentId.CATEGORIES,
 ];
 
-function OpenedPart({
-  id,
-  result,
-  distance,
-  isOpen,
-}: {
-  id: string;
-  result: ResultType;
-  distance?: string;
-  isOpen: boolean;
-}) {
-  switch (id) {
-    case SearchCardComponentId.ADDRESS:
-      return <AddressRow result={result} distance={distance} />;
-    case SearchCardComponentId.PHONE:
-      return <PhoneRow result={result} />;
-    case SearchCardComponentId.WEBSITE:
-      return <WebsiteRow result={result} />;
-    case SearchCardComponentId.APPLICATION_PROCESS:
-      return isOpen ? (
-        <div data-component-id={id}>
-          <ApplicationProcessComponent result={result} />
-        </div>
-      ) : null;
-    case SearchCardComponentId.CATEGORIES:
-      return (
-        <div data-component-id={id}>
-          <CategoriesComponent result={result} />
-        </div>
-      );
-    default:
-      return null;
-  }
-}
+export const compactCardComponent = (componentId: string) =>
+  CONTACT_ROWS[componentId] ?? getSearchCardComponentById(componentId);
 
 export function CardDetails({
   parts,
@@ -250,17 +212,16 @@ export function CardDetails({
   const { isOpen, details } = useCloseOnClickAway(result._id);
   const isAlwaysOpen = useAlwaysOpenCard();
   const linkRef = useRef<HTMLDivElement>(null);
-  const afterContacts =
-    parts.findLastIndex((id) => CONTACT_PARTS.includes(id)) + 1;
-  const openedPart = (id: string) => (
-    <OpenedPart
-      key={id}
-      id={id}
-      result={result}
-      distance={distance}
-      isOpen={isOpen}
-    />
-  );
+  const afterContacts = parts.findLastIndex((id) => id in CONTACT_ROWS) + 1;
+  const openedPart = (id: string) => {
+    const Part = compactCardComponent(id);
+    const isDrawn = isOpen || PRINTED_FROM_A_CLOSED_CARD.includes(id);
+    return Part && isDrawn ? (
+      <div key={id} data-component-id={id}>
+        <Part result={result} distance={distance} />
+      </div>
+    ) : null;
+  };
 
   return (
     <>

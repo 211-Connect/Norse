@@ -122,10 +122,12 @@ export function isSiteNoindex(): boolean {
   return JSON.parse(readLoadedConfig(NOINDEX_ENV)) === true;
 }
 
+export function siteCardLayout(): string[] | null {
+  return JSON.parse(readLoadedConfig(CARD_COMPONENTS_ENV));
+}
+
 export function cardLayoutShows(componentId: string): boolean {
-  const configured: string[] | null = JSON.parse(
-    readLoadedConfig(CARD_COMPONENTS_ENV),
-  );
+  const configured = siteCardLayout();
   return configured === null || configured.includes(componentId);
 }
 
