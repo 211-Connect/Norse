@@ -686,28 +686,11 @@ for (const viewport of [DESKTOP, PHONE]) {
       test(`${outside.name} closes the list, the box and shrinks the header`, async ({
         page,
       }) => {
-        test.skip(
-          outside.map && viewport === PHONE,
-          'the phone Map view has no search box (checked below)',
-        );
         await openExpandedBox(page, { map: outside.map });
         await outside.act(page);
         await expectCollapsed(page);
       });
     }
-
-    test('the phone Map view has no search box, so the box and the map are never open together', async ({
-      page,
-    }) => {
-      test.skip(viewport !== PHONE, 'phone only');
-      await openResults(page);
-      const mapButton = page
-        .getByTestId('results-view-toggle')
-        .getByRole('button', { name: 'Map' });
-      await mapButton.click();
-      await expect(mapButton).toHaveAttribute('aria-pressed', 'true');
-      await expect(searchInput(page)).toBeHidden();
-    });
 
     test('the suggestion list fades in when it opens', async ({ page }) => {
       await openResults(page);
