@@ -848,13 +848,15 @@ const selectedPin = async (page: Page) => {
   return { x: box.x + x, y: box.y + y };
 };
 
+const PIN_IN_SIGHT_PX = 12;
+
 const tapLowestPin = async (page: Page) => {
   const map = getSearchMap(page);
   await expect(map).toHaveAttribute('data-map-ready', 'true', {
     timeout: SEARCH_NAV_TIMEOUT_MS,
   });
   const markers = map.locator('.custom-marker');
-  const lowestInMap = await map.evaluate((element) => {
+  const lowestInMap = await map.evaluate((element, edge) => {
     const box = element.getBoundingClientRect();
     const viewBar = document.querySelector(
       '[data-testid="results-view-toggle"]',
@@ -869,12 +871,15 @@ const tapLowestPin = async (page: Page) => {
           bottom: end,
         } = marker.getBoundingClientRect();
         const isInside =
-          left > box.left && right < box.right && top > box.top && end < bottom;
+          left > box.left + edge &&
+          right < box.right - edge &&
+          top > box.top + edge &&
+          end < bottom - edge;
         return isInside ? top : 0;
       },
     );
     return tops.indexOf(Math.max(...tops));
-  });
+  }, PIN_IN_SIGHT_PX);
   const lowest = markers.nth(lowestInMap);
   const before = (await lowest.boundingBox())!;
   await lowest.dispatchEvent('click');

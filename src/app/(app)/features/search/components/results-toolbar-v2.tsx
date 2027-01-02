@@ -1,7 +1,7 @@
 'use client';
 
 import { useAtomValue } from 'jotai';
-import { type MouseEvent, type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 import {
@@ -18,7 +18,6 @@ import {
 } from '@/app/(app)/shared/components/safe-exit-link';
 import { useAppConfig } from '@/app/(app)/shared/hooks/use-app-config';
 import { cn } from '@/app/(app)/shared/lib/utils';
-import { SEARCH_INPUT_ID } from '@/app/(app)/shared/lib/constants';
 import { menuToolsHostAtom } from '@/app/(app)/shared/store/dialogs';
 import { toolbarHostAtom } from '../v2/desktop-slots';
 import { useV2Url } from '../v2/use-v2-search';
@@ -32,15 +31,6 @@ import { ToolbarFilterButton } from './toolbar-filter-button';
 const BAR_RAISE_PX = 10;
 const NEXT_STEPS =
   '[&_button]:!h-9 [&_button]:!rounded-full [&_button]:!border [&_button]:!border-primary [&_button]:!px-3 [&_button]:!text-sm [&_button]:!text-primary';
-
-const keepBoxFocusUntilClick = (event: MouseEvent<HTMLElement>) => {
-  if (
-    document.activeElement?.id === SEARCH_INPUT_ID &&
-    event.currentTarget.contains(event.target as Node)
-  ) {
-    event.preventDefault();
-  }
-};
 
 export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
   const { params } = useV2Url();
@@ -81,8 +71,6 @@ export function ResultsToolbarV2({ tools }: { tools: ReactNode }) {
       <div
         className="flex min-w-0 flex-wrap items-center gap-2 md:max-lg:group-data-compact/toolbar:flex-nowrap xl:group-has-[#search-input:focus]/view:flex-nowrap xl:group-has-[#search-input:focus]/view:items-start"
         data-testid="results-bar"
-        onMouseDown={keepBoxFocusUntilClick}
-        data-collapse-on-click
       >
         <div
           className={cn(

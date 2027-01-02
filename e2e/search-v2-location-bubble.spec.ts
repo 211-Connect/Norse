@@ -215,8 +215,8 @@ async function watchDot(page: Page) {
     const record = () => {
       const dot = document.querySelector('[data-testid="location-dot"]');
       if (dot) {
-        const { x, y } = dot.getBoundingClientRect();
-        seen.push({ x, y });
+        const { x, y, width, height } = dot.getBoundingClientRect();
+        seen.push({ x: x + width / 2, y: y + height / 2 });
       }
       if (performance.now() < end) requestAnimationFrame(record);
     };

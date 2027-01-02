@@ -14,6 +14,7 @@ import {
   settledBox,
   test,
 } from './helpers';
+import { openSearchBox } from './helpers/search-box';
 import {
   AUTOCOMPLETE_TIMEOUT_MS,
   KEYBOARD_UI_STABILITY_MS,
@@ -282,8 +283,7 @@ for (const viewport of [DESKTOP, PHONE]) {
       page,
     }) => {
       await openResults(page);
-      const input = page.getByTestId('search-inline-input');
-      await input.click();
+      const input = await openSearchBox(page);
       await input.fill('zzqxv unmatched words');
       await input.press('Enter');
       await expect
@@ -566,38 +566,47 @@ async function expectCollapsed(page: Page) {
     .toBeLessThan(COLLAPSED_BOX_MAX_PX);
 }
 
-async function recordPanelOpacity(page: Page, run: () => Promise<void>) {
-  await page.evaluate(() => {
-    const frames: Array<number | null> = [];
-    (window as any).__panelFrames = frames;
-    (window as any).__panelRecording = true;
-    const effectiveOpacity = () => {
-      let node = document.querySelector(
-        '[data-testid="search-need-suggestions"] [role="listbox"]',
-      );
-      if (!node) return null;
-      let opacity = 1;
-      for (; node; node = node.parentElement) {
-        opacity *= Number(getComputedStyle(node).opacity);
-      }
-      return opacity;
-    };
-    const tick = () => {
-      frames.push(effectiveOpacity());
-      if ((window as any).__panelRecording) requestAnimationFrame(tick);
-    };
-    tick();
-  });
-  await run();
-  await page.waitForTimeout(ANIMATION_WINDOW_MS);
-  return page.evaluate(() => {
-    (window as any).__panelRecording = false;
-    return (window as any).__panelFrames as Array<number | null>;
-  });
+async function resultsPointBelowSuggestions(page: Page) {
+  const list = await settledBox(suggestionList(page));
+  const listBottom = list.y + list.height + 8;
+  for (const card of await visibleCards(page).all()) {
+    const box = (await card.boundingBox())!;
+    if (box.y + box.height > listBottom + 8) {
+      return { x: box.x + 4, y: Math.max(box.y, listBottom) + 4 };
+    }
+  }
+  throw new Error('no result card reaches below the suggestion list');
 }
 
-const inBetween = (frames: Array<number | null>) =>
-  frames.filter((value) => value !== null && value > 0.02 && value < 0.98);
+type Fade = { from: number; to: number };
+
+async function recordPanelFades(page: Page) {
+  await page.evaluate(() => {
+    const fades: Fade[] = [];
+    (window as any).__panelFades = fades;
+    const record = () => {
+      const list = document.querySelector(
+        '[data-testid="search-need-suggestions"] [role="listbox"]',
+      );
+      for (let node = list; node; node = node.parentElement) {
+        for (const { effect } of node.getAnimations()) {
+          const frames = (effect as KeyframeEffect).getKeyframes();
+          const opacities = frames.map((frame) => Number(frame.opacity));
+          const lasts = Number(effect!.getComputedTiming().duration) > 0;
+          if (lasts && !opacities.some(Number.isNaN)) {
+            fades.push({ from: opacities[0], to: opacities.at(-1)! });
+          }
+        }
+      }
+    };
+    new MutationObserver(record).observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ['data-state'],
+    });
+  });
+  return () => page.evaluate(() => (window as any).__panelFades as Fade[]);
+}
 
 const OUTSIDE_ACTIONS: Array<{
   name: string;
@@ -630,8 +639,8 @@ const OUTSIDE_ACTIONS: Array<{
     name: 'a scroll of the results list',
     map: false,
     act: async (page) => {
-      const box = (await visibleCards(page).first().boundingBox())!;
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      const { x, y } = await resultsPointBelowSuggestions(page);
+      await page.mouse.move(x, y);
       await page.mouse.wheel(0, 400);
     },
   },
@@ -639,16 +648,8 @@ const OUTSIDE_ACTIONS: Array<{
     name: 'a click on a result card',
     map: false,
     act: async (page) => {
-      const listBottom =
-        (await suggestionList(page).boundingBox())!.y +
-        (await suggestionList(page).boundingBox())!.height;
-      for (const card of await visibleCards(page).all()) {
-        const box = (await card.boundingBox())!;
-        if (box.y > listBottom + 8) {
-          return page.mouse.click(box.x + 4, box.y + 4);
-        }
-      }
-      throw new Error('no result card below the suggestion list');
+      const { x, y } = await resultsPointBelowSuggestions(page);
+      await page.mouse.click(x, y);
     },
   },
 ];
@@ -685,37 +686,21 @@ for (const viewport of [DESKTOP, PHONE]) {
       test(`${outside.name} closes the list, the box and shrinks the header`, async ({
         page,
       }) => {
-        test.skip(
-          outside.map && viewport === PHONE,
-          'the phone Map view has no search box (checked below)',
-        );
         await openExpandedBox(page, { map: outside.map });
         await outside.act(page);
         await expectCollapsed(page);
       });
     }
 
-    test('the phone Map view has no search box, so the box and the map are never open together', async ({
-      page,
-    }) => {
-      test.skip(viewport !== PHONE, 'phone only');
-      await openResults(page);
-      const mapButton = page
-        .getByTestId('results-view-toggle')
-        .getByRole('button', { name: 'Map' });
-      await mapButton.click();
-      await expect(mapButton).toHaveAttribute('aria-pressed', 'true');
-      await expect(searchInput(page)).toBeHidden();
-    });
-
     test('the suggestion list fades in when it opens', async ({ page }) => {
       await openResults(page);
+      const fades = await recordPanelFades(page);
       await searchInput(page).click();
-      const frames = await recordPanelOpacity(page, () =>
-        searchInput(page).fill(tenant.broadQuery.slice(0, 2)),
-      );
-      expect(inBetween(frames).length).toBeGreaterThan(0);
-      expect(frames.at(-1)).toBeGreaterThan(0.98);
+      await searchInput(page).fill(tenant.broadQuery.slice(0, 2));
+      await expect(suggestionList(page)).toBeVisible({
+        timeout: AUTOCOMPLETE_TIMEOUT_MS,
+      });
+      await expect.poll(fades).toContainEqual({ from: 0, to: 1 });
     });
 
     test('the suggestion list fades out when it closes', async ({ page }) => {
@@ -724,11 +709,10 @@ for (const viewport of [DESKTOP, PHONE]) {
       const scrollResults = OUTSIDE_ACTIONS.find((action) =>
         action.name.includes('results list'),
       )!;
-      const frames = await recordPanelOpacity(page, () =>
-        scrollResults.act(page),
-      );
-      expect(inBetween(frames).length).toBeGreaterThan(0);
-      expect(frames.at(-1)).toBeNull();
+      const fades = await recordPanelFades(page);
+      await scrollResults.act(page);
+      await expect.poll(fades).toContainEqual({ from: 1, to: 0 });
+      await expect(suggestionList(page)).toHaveCount(0);
     });
   });
 }
