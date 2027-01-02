@@ -132,7 +132,7 @@ test('question box: a large title in the page, smaller once pinned', () => {
   const card = read(`${APP}features/search/components/search-follow-up.tsx`);
   assert.match(
     card,
-    /pinned\s*\? 'text-lg max-md:text-base'\s*: 'text-\[1\.375rem\] leading-snug'/,
+    /stuck\s*\? 'text-lg max-md:text-base'\s*: 'text-\[1\.375rem\] leading-snug'/,
   );
 });
 
