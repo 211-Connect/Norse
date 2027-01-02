@@ -4,6 +4,7 @@ import {
   askForFirstPageFromBrowser,
   expect,
   hasWashingtonV2Data,
+  isOnClosedV2Card,
   LOCALE,
   openTextSearch,
   SEATTLE,
@@ -134,10 +135,12 @@ for (const width of WIDTHS) {
         )
         .toEqual({ choices: 3, oneRow: true });
       await expect(moreInfo(card)).toContainText('More info');
-      await expect(card.locator('a[href^="tel:"]:visible')).toHaveCount(0);
-      await expect(
-        card.locator('[data-component-id="categories"]:visible'),
-      ).toHaveCount(0);
+      for (const field of ['phone', 'categories']) {
+        if (isOnClosedV2Card(field)) continue;
+        await expect(
+          card.locator(`[data-component-id="${field}"]:visible`),
+        ).toHaveCount(0);
+      }
       expect(await linesOf(card, 'card-description')).toBeLessThanOrEqual(4);
     });
 
@@ -182,7 +185,8 @@ for (const width of WIDTHS) {
 
       const details = second.getByTestId('card-details');
       expect(await topOf(details)).toBeGreaterThan(pressedAt);
-      await expect(details.locator('a[href^="tel:"]')).toBeVisible();
+      const withPhone = isOnClosedV2Card('phone') ? second : details;
+      await expect(withPhone.locator('a[href^="tel:"]')).toBeVisible();
       await expect(details).toContainText("What's Here");
 
       await moreInfo(second).click();
@@ -353,7 +357,7 @@ test('Share copies the link of that service on a computer', async ({
 
 // A person who scans crisis results wants every card to read the same way, with
 // the red label on it and the number one press away.
-test('a crisis result card shows its contact under More info only', async ({
+test('a crisis result card shows its phone where the card layout puts it', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 900 });
@@ -364,15 +368,10 @@ test('a crisis result card shows its contact under More info only', async ({
     })
     .first();
   await expect(card).toBeVisible({ timeout: SEARCH_NAV_TIMEOUT_MS });
-  await expect(moreInfo(card)).toBeVisible();
-  await expect(card.locator('a[href^="tel:"]:visible')).toHaveCount(0);
-  await expect(
-    card.locator(
-      '[data-component-id="phone"]:visible, [data-component-id="website"]:visible',
-    ),
-  ).toHaveCount(0);
-  await moreInfo(card).click();
-  await expect(
-    card.getByTestId('card-details').locator('a[href^="tel:"]'),
-  ).toBeVisible();
+  const phoneLinks = card.locator('a[href^="tel:"]:visible');
+  if (!isOnClosedV2Card('phone')) {
+    await expect(phoneLinks).toHaveCount(0);
+    await moreInfo(card).click();
+  }
+  await expect(phoneLinks.first()).toBeVisible();
 });

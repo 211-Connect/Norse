@@ -1,7 +1,14 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { baseURL } from '../playwright.config';
-import { expect, getSearchMap, LOCALE, siteCardLayout, test } from './helpers';
+import {
+  CLOSED_CARD_WITHOUT_SETTING,
+  expect,
+  getSearchMap,
+  LOCALE,
+  siteCardLayout,
+  test,
+} from './helpers';
 
 /** Skips for tenants without v2. */
 
@@ -40,10 +47,9 @@ const FIELDS = [
   'applicationProcess',
   'categories',
 ];
-const CLOSED_WITHOUT_SETTING = ['description', 'eligibility', 'hours'];
 
 function siteCardFields() {
-  const shown = (siteCardLayout() ?? CLOSED_WITHOUT_SETTING).filter((id) =>
+  const shown = (siteCardLayout() ?? CLOSED_CARD_WITHOUT_SETTING).filter((id) =>
     FIELDS.includes(id),
   );
   return { shown, leftOut: FIELDS.filter((id) => !shown.includes(id)) };
